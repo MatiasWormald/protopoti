@@ -1,0 +1,172 @@
+class_name GestorPartida
+extends Node
+## Gestiona la partida del mundo de prueba (lo crea el generador del mundo):
+##   - Al empezar carga la partida guardada, si hay (como en Valheim, el mundo continúa).
+##   - Autoguarda cada `intervalo_autoguardado` segundos cuando es seguro (no muerto ni en pelea),
+##     y al cerrar la ventana.
+##   - F5 guarda, F9 vuelve a cargar la partida. Esc abre el menú de pausa.
+##   - Qué partida es la decide el menú principal (Guardado.ruta); las partidas se ven,
+##     cargan y eliminan desde ahí.
+
+@export var intervalo_autoguardado := 120.0
+@export var cargar_al_iniciar := true
+
+var _t_autoguardado := 0.0
+var _cargando := false
+var pausa: MenuPausa
+
+
+func _ready() -> void:
+	_t_autoguardado = intervalo_autoguardado
+	pausa = MenuPausa.new()
+	pausa.gestor = self
+	add_child(pausa)
+	if cargar_al_iniciar:
+		# Diferido: así el jugador, el HUD y el mundo ya están listos.
+		call_deferred("_cargar_al_iniciar")
+
+
+func _cargar_al_iniciar() -> void:
+	if not Guardado.existe():
+		# Partida nueva: se guarda ya, para que aparezca en la lista del menú.
+		Guardado.tiempo_jugado = 0.0
+		# Un par de frames para que la miniatura ya muestre el mundo.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if is_inside_tree():
+			guardar(true, false)
+		return
+	var r := Guardado.leer()
+	var datos: Dictionary = r["datos"]
+	if datos.is_empty():
+		_aviso(r["error"] if r["error"] != "" else "No se pudo cargar la partida")
+		return
+	var mundo := get_parent()
+	if int(datos["semilla"]) != int(mundo.get("semilla")):
+		# Otra semilla: hay que generar ese mundo antes de aplicar la partida.
+		GeneradorMundo.semilla_pendiente = int(datos["semilla"])
+		get_tree().call_deferred("reload_current_scene")
+		return
+	_aplicar(datos, r["de_respaldo"])
+
+
+func _process(delta: float) -> void:
+	Guardado.tiempo_jugado += delta
+	_t_autoguardado -= delta
+	if _t_autoguardado <= 0.0:
+		if es_seguro_guardar():
+			guardar(true)
+			_t_autoguardado = intervalo_autoguardado
+		else:
+			_t_autoguardado = 10.0  # se reintenta en un rato
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	match (event as InputEventKey).physical_keycode:
+		KEY_F5:
+			if es_seguro_guardar(true):
+				guardar(false)
+			get_viewport().set_input_as_handled()
+		KEY_F9:
+			cargar()
+			get_viewport().set_input_as_handled()
+		KEY_F3:
+			_aviso("Calidad gráfica: %s" % Calidad.siguiente(get_tree()))
+			get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and es_seguro_guardar():
+		guardar(true)
+
+
+## No se guarda muerto, cargando ni en mitad de una pelea (si es_manual, sí en pelea).
+func es_seguro_guardar(es_manual: bool = false) -> bool:
+	var j := get_tree().get_first_node_in_group("jugador")
+	if _cargando or j == null or bool(j.get("muerto")):
+		if es_manual:
+			_aviso("Ahora no se puede guardar")
+		return false
+	if es_manual:
+		return true
+	if float(j.get("_tiempo_sin_dano")) < 10.0:
+		return false
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		var estado = e.get("estado")
+		# PERSEGUIR, PREPARAR, ATACAR o RECUPERAR = hay pelea.
+		if estado != null and int(estado) in [2, 4, 5, 6]:
+			return false
+	return true
+
+
+func guardar(automatico: bool, avisar: bool = true) -> Error:
+	var e := Guardado.escribir(Guardado.capturar(get_parent()))
+	if e != OK:
+		_aviso("¡No se pudo guardar la partida! (error %d)" % e)
+	else:
+		Partidas.guardar_miniatura(Guardado.ruta, get_viewport())
+		if avisar:
+			_aviso("Partida guardada" + (" (autoguardado)" if automatico else ""))
+	return e
+
+
+func cargar() -> bool:
+	var r := Guardado.leer()
+	var datos: Dictionary = r["datos"]
+	if datos.is_empty():
+		_aviso(r["error"] if r["error"] != "" else "No hay ninguna partida guardada")
+		return false
+	if int(datos["semilla"]) != int(get_parent().get("semilla")):
+		GeneradorMundo.semilla_pendiente = int(datos["semilla"])
+		get_tree().call_deferred("reload_current_scene")
+		return true
+	_aplicar(datos, r["de_respaldo"])
+	return true
+
+
+func _aplicar(datos: Dictionary, de_respaldo: bool) -> void:
+	_cargando = true
+	var j := get_tree().get_first_node_in_group("jugador")
+	if j and j.get("constructor"):
+		j.get("constructor").call("salir")
+	Guardado.aplicar(get_parent(), datos)
+	Guardado.nombre_partida = String(datos.get("nombre", Guardado.nombre_partida))
+	Guardado.tiempo_jugado = float(datos.get("tiempo_jugado", 0.0))
+	_cargando = false
+	_t_autoguardado = intervalo_autoguardado
+	_aviso("Partida cargada (copia de seguridad)" if de_respaldo else "Partida cargada")
+
+
+## Guarda sin el menú de pausa en pantalla (para que la miniatura muestre el mundo).
+func _guardar_al_salir() -> void:
+	if not es_seguro_guardar(true):
+		return
+	if pausa and pausa.visible:
+		pausa.ocultar_un_momento()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	guardar(true, false)
+
+
+## Guarda (si se puede) y vuelve al menú principal.
+func salir_al_menu() -> void:
+	await _guardar_al_salir()
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file("res://ui/menu_principal.tscn")
+
+
+## Guarda (si se puede) y cierra el juego.
+func salir_del_juego() -> void:
+	await _guardar_al_salir()
+	get_tree().quit()
+
+
+func _aviso(texto: String) -> void:
+	var j := get_tree().get_first_node_in_group("jugador")
+	var hud = j.get("hud") if j else null
+	if hud:
+		hud.call("mostrar_golpe", texto)
+	print(texto)

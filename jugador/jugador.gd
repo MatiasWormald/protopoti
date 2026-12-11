@@ -1,0 +1,1787 @@
+extends CharacterBody3D
+## Jugador en tercera persona con un sistema de combate basado en datos.
+## Cada arma (DatosArma) define sus combos con recursos DatosAtaque,
+## así que para crear armas o movimientos nuevos no hace falta tocar este script.
+##
+## Controles:
+##   Click izq.  -> combo ligero (corriendo = ataque en carrera, en el aire = ataque aéreo)
+##   Click der.  -> combo pesado (a mitad del combo ligero = remate)
+##   1 / 2 / 3   -> elegir arma        Q -> siguiente arma
+##   Ctrl izq.   -> esquivar (rodar, invulnerable un instante)
+##   F (mantener)-> bloquear. Bloquear JUSTO antes del golpe = PARADA (aturde y expone al enemigo)
+##   Tab / rueda -> fijar objetivo (lock-on)
+
+@export var velocidad: float = 5.0
+@export var velocidad_correr: float = 9.0
+@export var fuerza_salto: float = 5.0
+@export var gravedad: float = 9.8
+@export var sensibilidad_mouse: float = 0.003
+@export var intervalo_afk: float = 30.0
+@export var velocidad_giro: float = 10.0
+
+# Zoom de cámara
+@export var zoom_min: float = 1.5
+@export var zoom_max: float = 8.0
+@export var zoom_paso: float = 0.5
+@export var zoom_suavidad: float = 10.0
+
+# ---------------------------------------------------------
+# COMBATE
+# ---------------------------------------------------------
+
+@export_group("Combate")
+## Armas disponibles. Si se deja vacío se cargan las de Armas/Datos.
+@export var armas: Array[DatosArma] = []
+## Cuánto tiempo se recuerda un click para encadenar el siguiente golpe.
+@export var ventana_buffer_combo: float = 0.30
+## Mezcla entre animaciones de ataque.
+@export var mezcla_ataques: float = 0.06
+## Qué tan rápido se frena el avance de una estocada.
+@export var friccion_avance: float = 8.0
+## Dibuja una esfera roja donde golpea cada ataque (para ajustar alcances).
+@export var mostrar_hitbox: bool = false
+
+@export_group("Estamina")
+## Estamina sin haber comido. La comida la sube (ver supervivencia/estomago.gd).
+@export var estamina_base: float = 60.0
+@export var regen_estamina: float = 25.0
+@export var retraso_regen: float = 0.8
+@export var gasto_correr: float = 10.0
+
+@export_group("Esquiva")
+@export var velocidad_esquiva: float = 11.0
+@export var duracion_esquiva: float = 0.4
+## Parte de la esquiva en la que eres invulnerable (desde el inicio).
+@export var duracion_invulnerable: float = 0.3
+@export var estamina_esquiva: float = 20.0
+@export var enfriamiento_esquiva: float = 0.15
+## Gira el modelo en una voltereta. Desactívalo si tu personaje tiene animación de rodar.
+@export var voltereta_visual: bool = true
+## Nombre de una animación de rodar (si la creas en Blender). Vacío = sin animación.
+@export var anim_esquiva: StringName = &""
+
+@export_group("Movimiento al atacar")
+## Velocidad al moverte mientras atacas, como fracción de caminar (estilo Valheim).
+@export_range(0.0, 1.0, 0.05) var velocidad_al_atacar: float = 0.25
+## Velocidad de giro mientras atacas, como fracción de la normal (corregir la dirección del golpe).
+@export_range(0.0, 1.0, 0.05) var giro_al_atacar: float = 0.2
+
+@export_group("Bloqueo")
+## Velocidad de movimiento mientras bloqueas (multiplicador).
+@export_range(0.1, 1.0, 0.05) var velocidad_bloqueando: float = 0.4
+## Solo se bloquean golpes que vienen dentro de este ángulo frontal.
+@export_range(30.0, 360.0, 5.0) var angulo_bloqueo: float = 200.0
+## Aturdimiento al quedarte sin estamina mientras bloqueas.
+@export var tiempo_guardia_rota: float = 1.0
+## Nombre de una animación de bloqueo (si la creas). Vacío = solo indicador visual.
+@export var anim_bloqueo: StringName = &""
+## Animaciones de brazos para bloquear y hacer parada (se mezclan sobre caminar/idle).
+@export var animaciones_defensa: PackedScene = preload("res://jugador/modelo/PersonajeT001_defensa.glb")
+
+@export_group("Vida")
+## Vida sin haber comido. Como en Valheim, comer sube la vida máxima: sin comer eres frágil.
+@export var vida_base: float = 50.0
+## Vida por segundo que se recupera sola (las comidas suman más).
+@export var regen_vida_base: float = 0.5
+## Segundos sin recibir daño antes de empezar a regenerar vida.
+@export var retraso_regen_vida: float = 3.0
+## Tiempo sin control tras recibir un golpe.
+@export var tiempo_aturdido_golpe: float = 0.35
+@export var tiempo_reaparecer: float = 3.0
+
+@export_group("Sensación (juice)")
+## Intensidad de la sacudida de cámara (0 = desactivada). Opción de accesibilidad.
+@export_range(0.0, 1.0, 0.05) var intensidad_sacudida: float = 1.0
+## Trauma que se pierde por segundo (tiempo real).
+@export var decaimiento_trauma: float = 1.4
+## Desplazamiento máximo de la cámara al sacudir (metros).
+@export var sacudida_max_offset: Vector2 = Vector2(0.3, 0.2)
+## Giro máximo de la cámara al sacudir (radianes).
+@export var sacudida_max_giro: float = 0.04
+
+@export_group("Fijar objetivo")
+@export var distancia_fijar: float = 20.0
+@export var velocidad_camara_fijada: float = 8.0
+
+const RUTAS_ARMAS_POR_DEFECTO := [
+	"res://armas/hacha.tres",
+	"res://armas/espada.tres",
+]
+
+
+# ---------------------------------------------------------
+# SALTO
+# ---------------------------------------------------------
+
+const TIEMPO_COYOTE := 0.1
+const TIEMPO_BUFFER := 0.1
+
+
+# ---------------------------------------------------------
+# NOMBRES DE ANIMACIONES
+# ---------------------------------------------------------
+
+const ANIM_IDLE := "AFK"
+const ANIM_CAMINAR := "Caminar"
+const ANIM_CORRER := "Correr"
+const ANIM_SALTO := "Salto"
+const ANIM_AFK := "Idle"
+
+
+# ---------------------------------------------------------
+# REFERENCIAS
+# ---------------------------------------------------------
+
+@onready var modelo: Node3D = $PersonajeT001
+@onready var animation_player: AnimationPlayer = $PersonajeT001/AnimationPlayer
+@onready var pivote_camara: Node3D = $PivoteCamara
+@onready var brazo_camara: SpringArm3D = $PivoteCamara/SpringArm3D
+@onready var mano: Node3D = get_node_or_null("PersonajeT001/Esqueleto/Skeleton3D/BoneAttachment3D")
+@onready var esqueleto: Skeleton3D = get_node_or_null("PersonajeT001/Esqueleto/Skeleton3D")
+var capa_defensa: CapaDefensa
+
+## Inventario provisional: tipo de objeto -> cantidad. Es el punto de enganche del
+## sistema de supervivencia (peso, ranuras, crafteo vendrán después).
+var inventario: Dictionary[String, int] = {}
+## Objetos que has tenido alguna vez: desbloquean las recetas que los usan.
+var conocidos: Dictionary[String, bool] = {}
+var estomago: Estomago
+var menu: MenuSupervivencia
+var constructor: Constructor
+## Distancia para usar puertas y otros objetos con E.
+const RADIO_INTERACCION := 3.2
+var _interactuable: Node3D
+## Máximos actuales = base + comida. Los calcula _actualizar_maximos().
+var vida_max := 50.0
+var estamina_max := 60.0
+var _tiempo_sin_dano := 0.0
+## Radio en el que una estación (banco, fogata) cuenta como "cerca".
+const RADIO_ESTACION := 5.5
+
+signal inventario_cambiado
+var _ciclo: Node
+
+
+# ---------------------------------------------------------
+# VARIABLES GENERALES
+# ---------------------------------------------------------
+
+var zoom_objetivo: float = 4.0
+
+var tiempo_quieto := 0.0
+var tiempo_coyote := 0.0
+var buffer_salto := 0.0
+
+var animacion_actual := ""
+
+var en_aire := false
+var afk_reproduciendo := false
+var corriendo_ahora := false
+var direccion_input := Vector3.ZERO
+
+var hud: HudCombate
+
+
+# ---------------------------------------------------------
+# VARIABLES DE COMBATE
+# ---------------------------------------------------------
+
+var indice_arma := 0
+
+var atacando := false
+var ataque_actual: DatosAtaque
+## "ligero", "pesado", "corriendo", "aereo" o "remate"
+var tipo_combo := ""
+var indice_combo := 0
+
+var buffer_tipo := ""
+var buffer_tiempo := 0.0
+
+var golpeados: Array[Node] = []
+var ventana_cerrada := false
+var velocidad_avance := Vector3.ZERO
+var _hitstop_id := 0
+## Trauma de cámara (0-1). La sacudida es trauma², así los golpes leves casi no mueven.
+var trauma := 0.0
+var _t_sacudida := 0.0
+@onready var camara: Camera3D = $PivoteCamara/SpringArm3D/Camera3D
+
+var estamina := 100.0
+var tiempo_sin_gastar := 0.0
+
+
+# ---------------------------------------------------------
+# ESQUIVA / VIDA / OBJETIVO
+# ---------------------------------------------------------
+
+var esquivando := false
+var tiempo_esquiva := 0.0
+var enfriamiento := 0.0
+var direccion_esquiva := Vector3.ZERO
+
+var vida := 100.0
+var muerto := false
+var aturdido := 0.0
+var posicion_inicial := Vector3.ZERO
+
+var objetivo_fijado: Node3D
+var marcador_objetivo: Label3D
+
+var bloqueando := false
+var tiempo_bloqueo := 0.0
+var escudo_visual: MeshInstance3D
+var material_escudo: StandardMaterial3D
+
+
+func _ready() -> void:
+
+	$PivoteCamara/SpringArm3D/Camera3D.current = true
+
+	# Evita que la cámara choque con el propio jugador
+	brazo_camara.add_excluded_object(get_rid())
+	brazo_camara.spring_length = zoom_objetivo
+
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+	_registrar_acciones()
+
+	# -----------------------------------------------------
+	# ARMAS
+	# -----------------------------------------------------
+
+	if armas.is_empty():
+		for ruta in RUTAS_ARMAS_POR_DEFECTO:
+			var arma := load(ruta) as DatosArma
+			if arma:
+				armas.append(arma)
+
+	# -----------------------------------------------------
+	# ANIMACIONES EN BUCLE / DE UNA SOLA EJECUCIÓN
+	# -----------------------------------------------------
+
+	for nombre in [ANIM_IDLE, ANIM_CAMINAR, ANIM_CORRER]:
+		if animation_player.has_animation(nombre):
+			animation_player.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
+
+	var sin_bucle: Array = [ANIM_SALTO, ANIM_AFK]
+	for arma in armas:
+		for atk in _todos_los_ataques(arma):
+			sin_bucle.append(atk.animacion)
+
+	for nombre in sin_bucle:
+		if animation_player.has_animation(nombre):
+			animation_player.get_animation(nombre).loop_mode = Animation.LOOP_NONE
+
+	animation_player.animation_finished.connect(_on_animacion_terminada)
+
+	# -----------------------------------------------------
+	# HUD
+	# -----------------------------------------------------
+
+	hud = HudCombate.new()
+	add_child(hud)
+
+	estomago = Estomago.new()
+	estomago.name = "Estomago"
+	add_child(estomago)
+	estomago.cambio.connect(_actualizar_maximos)
+	hud.estomago = estomago
+	_actualizar_maximos()
+
+	menu = MenuSupervivencia.new()
+	add_child(menu)
+	menu.jugador = self
+
+	constructor = Constructor.new()
+	constructor.name = "Constructor"
+	constructor.jugador = self
+	add_child(constructor)
+
+	estamina = estamina_max
+	vida = vida_max
+	posicion_inicial = global_position
+	add_to_group("jugador")
+
+	marcador_objetivo = Label3D.new()
+	marcador_objetivo.text = "▼"
+	marcador_objetivo.font_size = 96
+	marcador_objetivo.outline_size = 10
+	marcador_objetivo.modulate = Color(1, 0.25, 0.2)
+	marcador_objetivo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marcador_objetivo.no_depth_test = true
+	marcador_objetivo.top_level = true
+	marcador_objetivo.visible = false
+	add_child(marcador_objetivo)
+
+	_crear_escudo_visual()
+
+	# Capa de animación de brazos para bloquear / parar.
+	if esqueleto and animaciones_defensa:
+		capa_defensa = CapaDefensa.new()
+		capa_defensa.name = "CapaDefensa"
+		capa_defensa.cargar(animaciones_defensa)
+		esqueleto.add_child(capa_defensa)
+
+	if hud:
+		hud.set_vida(vida, vida_max)
+
+	if not armas.is_empty():
+		_equipar(0)
+
+	print("Animaciones disponibles: ", animation_player.get_animation_list())
+
+
+# ---------------------------------------------------------
+# INPUT
+# ---------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+
+	var capturado := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+	# Esc: cierra lo que esté abierto (mochila, construcción) o abre el menú de pausa.
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if menu.visible:
+			menu.cerrar()
+		elif constructor.activo:
+			constructor.salir()
+		else:
+			var pausa := get_tree().get_first_node_in_group("menu_pausa")
+			if pausa:
+				pausa.call("abrir")
+			else:
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_viewport().set_input_as_handled()
+		return
+
+	if muerto:
+		return
+
+	if event.is_action_pressed("inventario"):
+		menu.alternar()
+		return
+
+	if event.is_action_pressed("construir"):
+		var aviso := constructor.alternar()
+		if aviso != "" and hud:
+			hud.mostrar_golpe(aviso)
+		return
+
+	if event.is_action_pressed("interactuar") and _interactuable:
+		if _interactuable.has_meta("estacion"):
+			# Banco o fogata: se abre la mochila con las recetas de esa estación.
+			menu.abrir()
+		else:
+			_interactuable.call("interactuar", self)
+		return
+
+	# En modo construcción los clics, R, Q y los números son del constructor.
+	if constructor.manejar_input(event):
+		return
+
+	# -----------------------------------------------------
+	# ESQUIVA Y FIJAR OBJETIVO
+	# -----------------------------------------------------
+
+	if event.is_action_pressed("dodge"):
+		_solicitar_esquiva()
+		return
+
+	if event.is_action_pressed("lock_on"):
+		_alternar_fijar_objetivo()
+		return
+
+	# -----------------------------------------------------
+	# ATAQUES
+	# -----------------------------------------------------
+
+	if capturado and event.is_action_pressed("attack"):
+		_solicitar_ataque("ligero")
+		return
+
+	if capturado and event.is_action_pressed("heavy_attack"):
+		_solicitar_ataque("pesado")
+		return
+
+	# -----------------------------------------------------
+	# CAMBIO DE ARMA
+	# -----------------------------------------------------
+
+	if event.is_action_pressed("arma_siguiente") and not armas.is_empty():
+		_equipar((indice_arma + 1) % armas.size())
+		return
+
+	for i in 5:
+		if event.is_action_pressed("arma_%d" % (i + 1)) and i < armas.size():
+			_equipar(i)
+			return
+
+	# -----------------------------------------------------
+	# CÁMARA
+	# -----------------------------------------------------
+
+	if event is InputEventMouseMotion and capturado:
+
+		# Con objetivo fijado la cámara gira sola.
+		if objetivo_fijado == null:
+			pivote_camara.rotate_y(-event.relative.x * sensibilidad_mouse)
+
+		pivote_camara.rotation.x = clampf(
+			pivote_camara.rotation.x - event.relative.y * sensibilidad_mouse,
+			deg_to_rad(-80),
+			deg_to_rad(50)
+		)
+
+	# -----------------------------------------------------
+	# MOUSE
+	# -----------------------------------------------------
+
+	if event is InputEventMouseButton and event.pressed:
+
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom_objetivo = clampf(zoom_objetivo - zoom_paso, zoom_min, zoom_max)
+
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom_objetivo = clampf(zoom_objetivo + zoom_paso, zoom_min, zoom_max)
+
+		elif not menu.visible:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+	# -----------------------------------------------------
+	# ESCAPE
+	# -----------------------------------------------------
+
+
+
+# ---------------------------------------------------------
+# FÍSICA
+# ---------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+
+	# -----------------------------------------------------
+	# ZOOM
+	# -----------------------------------------------------
+
+	brazo_camara.spring_length = lerp(
+		brazo_camara.spring_length,
+		zoom_objetivo,
+		zoom_suavidad * delta
+	)
+
+	# -----------------------------------------------------
+	# GRAVEDAD
+	# -----------------------------------------------------
+
+	if not is_on_floor():
+		velocity.y -= gravedad * delta
+		tiempo_coyote -= delta
+	else:
+		if velocity.y < 0.0:
+			velocity.y = 0.0
+		tiempo_coyote = TIEMPO_COYOTE
+
+	# -----------------------------------------------------
+	# SALTO
+	# -----------------------------------------------------
+
+	if Input.is_action_just_pressed("jump"):
+		buffer_salto = TIEMPO_BUFFER
+	else:
+		buffer_salto -= delta
+
+	# No permitir salto durante el ataque, la esquiva o el aturdimiento
+	if not atacando and not esquivando and aturdido <= 0.0 and not muerto \
+	and buffer_salto > 0.0 and tiempo_coyote > 0.0:
+		velocity.y = fuerza_salto
+		buffer_salto = 0.0
+		tiempo_coyote = 0.0
+
+	# -----------------------------------------------------
+	# MOVIMIENTO
+	# -----------------------------------------------------
+
+	var input_dir := Input.get_vector(
+		"move_left",
+		"move_right",
+		"move_forward",
+		"move_backward"
+	)
+
+	var yaw := Basis(Vector3.UP, pivote_camara.global_rotation.y)
+
+	direccion_input = (yaw * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
+
+	if muerto or aturdido > 0.0:
+		direccion_input = Vector3.ZERO
+
+	var moviendo := direccion_input.length() > 0.0
+
+	# -----------------------------------------------------
+	# CORRER (gasta estamina)
+	# -----------------------------------------------------
+
+	corriendo_ahora = (
+		moviendo
+		and Input.is_action_pressed("run")
+		and estamina > 0.0
+		and not atacando
+		and not esquivando
+		and not Input.is_action_pressed("block")
+	)
+
+	if corriendo_ahora:
+		_gastar_estamina(gasto_correr * delta)
+
+	var multiplicador := 1.0
+	var arma := _arma_actual()
+	if arma:
+		multiplicador = arma.multiplicador_velocidad
+
+	var vel_actual := (velocidad_correr if corriendo_ahora else velocidad) * multiplicador
+
+	_procesar_bloqueo(delta)
+	if bloqueando:
+		vel_actual = velocidad * multiplicador * velocidad_bloqueando
+
+	# -----------------------------------------------------
+	# VELOCIDAD HORIZONTAL
+	# -----------------------------------------------------
+
+	if esquivando:
+
+		velocity.x = direccion_esquiva.x * velocidad_esquiva
+		velocity.z = direccion_esquiva.z * velocidad_esquiva
+
+	elif (atacando and ataque_actual) or aturdido > 0.0 or muerto:
+
+		# Avance de estocadas o retroceso al recibir un golpe.
+		velocidad_avance = velocidad_avance.lerp(Vector3.ZERO, friccion_avance * delta)
+
+		# Mientras atacas puedes moverte, pero muy despacio (estilo Valheim).
+		var libre := Vector3.ZERO
+		if atacando and ataque_actual:
+			var fraccion := 0.5 if ataque_actual.permite_moverse else velocidad_al_atacar
+			libre = direccion_input * velocidad * multiplicador * fraccion
+
+		velocity.x = velocidad_avance.x + libre.x
+		velocity.z = velocidad_avance.z + libre.z
+
+	else:
+
+		velocity.x = direccion_input.x * vel_actual
+		velocity.z = direccion_input.z * vel_actual
+
+	# -----------------------------------------------------
+	# GIRAR PERSONAJE
+	# -----------------------------------------------------
+
+	var puede_girar: bool = not esquivando and aturdido <= 0.0
+
+	# Atacando se puede girar, pero lento: corrige la dirección sin girar en seco.
+	var giro := velocidad_giro
+	if atacando and ataque_actual and not ataque_actual.permite_moverse:
+		giro = velocidad_giro * giro_al_atacar
+
+	if puede_girar:
+
+		# Con objetivo fijado se mira al enemigo (salvo al correr).
+		if objetivo_fijado and not corriendo_ahora:
+			var hacia := objetivo_fijado.global_position - global_position
+			hacia.y = 0.0
+			if hacia.length() > 0.1:
+				modelo.rotation.y = lerp_angle(
+					modelo.rotation.y,
+					atan2(hacia.x, hacia.z),
+					giro * delta
+				)
+
+		elif bloqueando:
+			# Bloqueando se mira hacia la cámara (se puede retroceder sin girarse).
+			var frente := -pivote_camara.global_basis.z
+			modelo.rotation.y = lerp_angle(
+				modelo.rotation.y,
+				atan2(frente.x, frente.z),
+				giro * delta
+			)
+
+		elif moviendo:
+			modelo.rotation.y = lerp_angle(
+				modelo.rotation.y,
+				atan2(direccion_input.x, direccion_input.z),
+				giro * delta
+			)
+
+	# -----------------------------------------------------
+	# COMBATE
+	# -----------------------------------------------------
+
+	if buffer_tiempo > 0.0:
+		buffer_tiempo -= delta
+		if buffer_tiempo <= 0.0:
+			buffer_tipo = ""
+
+	if atacando:
+		_procesar_ataque()
+
+	_procesar_esquiva(delta)
+	_actualizar_objetivo_fijado(delta)
+
+	if aturdido > 0.0:
+		aturdido -= delta
+
+	_actualizar_estamina(delta)
+
+	# -----------------------------------------------------
+	# ANIMACIONES NORMALES
+	# -----------------------------------------------------
+
+	_actualizar_animacion(moviendo, corriendo_ahora, delta)
+
+	move_and_slide()
+
+
+# =========================================================
+# COMBATE
+# =========================================================
+
+func _arma_actual() -> DatosArma:
+	if armas.is_empty():
+		return null
+	return armas[indice_arma]
+
+
+func _todos_los_ataques(arma: DatosArma) -> Array[DatosAtaque]:
+	var lista: Array[DatosAtaque] = []
+	lista.append_array(arma.combo_ligero)
+	lista.append_array(arma.combo_pesado)
+	for extra in [arma.ataque_corriendo, arma.ataque_aereo, arma.remate]:
+		if extra:
+			lista.append(extra)
+	return lista
+
+
+func _solicitar_ataque(tipo: String) -> void:
+
+	var arma := _arma_actual()
+	if arma == null or esquivando or aturdido > 0.0 or muerto or bloqueando:
+		return
+
+	# Ya está atacando: guardamos el click para encadenar.
+	if atacando:
+		buffer_tipo = tipo
+		buffer_tiempo = ventana_buffer_combo
+		return
+
+	var atk: DatosAtaque = null
+	var nuevo_tipo := tipo
+
+	if tipo == "ligero":
+
+		if not is_on_floor():
+			atk = arma.ataque_aereo
+			nuevo_tipo = "aereo"
+
+		elif corriendo_ahora and arma.ataque_corriendo:
+			atk = arma.ataque_corriendo
+			nuevo_tipo = "corriendo"
+
+		elif not arma.combo_ligero.is_empty():
+			atk = arma.combo_ligero[0]
+			nuevo_tipo = "ligero"
+
+	elif tipo == "pesado":
+
+		if not is_on_floor():
+			return
+
+		if not arma.combo_pesado.is_empty():
+			atk = arma.combo_pesado[0]
+
+	if atk:
+		_iniciar_ataque(atk, nuevo_tipo, 0)
+
+
+## Devuelve [ataque, tipo, indice] del siguiente golpe, o [] si no hay.
+func _siguiente_ataque(tipo: String) -> Array:
+
+	var arma := _arma_actual()
+
+	match tipo_combo:
+
+		"ligero":
+			if tipo == "ligero" and indice_combo + 1 < arma.combo_ligero.size():
+				return [arma.combo_ligero[indice_combo + 1], "ligero", indice_combo + 1]
+			if tipo == "pesado":
+				if indice_combo >= 1 and arma.remate:
+					return [arma.remate, "remate", 0]
+				if not arma.combo_pesado.is_empty():
+					return [arma.combo_pesado[0], "pesado", 0]
+
+		"pesado":
+			if tipo == "pesado" and indice_combo + 1 < arma.combo_pesado.size():
+				return [arma.combo_pesado[indice_combo + 1], "pesado", indice_combo + 1]
+			if tipo == "ligero" and not arma.combo_ligero.is_empty():
+				return [arma.combo_ligero[0], "ligero", 0]
+
+		"corriendo":
+			# Tras el ataque en carrera se sigue con el 2º golpe del combo ligero.
+			if tipo == "ligero" and arma.combo_ligero.size() > 1:
+				return [arma.combo_ligero[1], "ligero", 1]
+
+	return []
+
+
+func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
+
+	if not animation_player.has_animation(atk.animacion):
+		push_warning("No existe la animación '%s'. Disponibles: %s"
+			% [atk.animacion, animation_player.get_animation_list()])
+		return false
+
+	# Sin estamina no se puede atacar (pero sí con un poco).
+	if estamina <= 0.0:
+		return false
+
+	_gastar_estamina(atk.estamina)
+
+	atacando = true
+	ataque_actual = atk
+	tipo_combo = tipo
+	indice_combo = indice
+
+	buffer_tipo = ""
+	buffer_tiempo = 0.0
+	golpeados.clear()
+	ventana_cerrada = false
+
+	afk_reproduciendo = false
+	tiempo_quieto = 0.0
+
+	# Orientar el golpe: al objetivo fijado, hacia donde apunta el input, o hacia la cámara.
+	var adelante := direccion_input
+	if objetivo_fijado:
+		adelante = objetivo_fijado.global_position - global_position
+		adelante.y = 0.0
+		adelante = adelante.normalized()
+	if adelante == Vector3.ZERO and atk.orientar_a_camara:
+		adelante = -pivote_camara.global_basis.z
+		adelante.y = 0.0
+		adelante = adelante.normalized()
+
+	if adelante != Vector3.ZERO:
+		modelo.rotation.y = atan2(adelante.x, adelante.z)
+
+	velocidad_avance = _adelante_modelo() * atk.avance
+
+	if atk.impulso_vertical != 0.0:
+		velocity.y = atk.impulso_vertical
+
+	# Reproducir (si es la misma animación, reiniciarla).
+	var misma := animation_player.current_animation == atk.animacion
+	animacion_actual = atk.animacion
+	animation_player.play(atk.animacion, mezcla_ataques, atk.velocidad)
+	if misma:
+		animation_player.seek(0.0, true)
+
+	if hud:
+		hud.mostrar_golpe("%s  (%s %d)" % [atk.nombre, tipo_combo, indice_combo + 1])
+
+	return true
+
+
+func _procesar_ataque() -> void:
+
+	var atk := ataque_actual
+	var fps := _arma_actual().fps_animacion
+	var pos := animation_player.current_animation_position
+
+	var t_golpe := atk.segundos(atk.frame_golpe, fps)
+	var t_activo_fin := atk.segundos(atk.frame_golpe + atk.frames_activos, fps)
+	var t_cancelar := atk.segundos(atk.get_frame_cancelar(), fps)
+	var t_fin := atk.segundos(atk.frame_fin, fps)
+
+	# -----------------------------------------------------
+	# GOLPE ACTIVO
+	# -----------------------------------------------------
+
+	if pos >= t_golpe and not ventana_cerrada:
+		_aplicar_hitbox()
+
+	if pos >= t_activo_fin:
+		ventana_cerrada = true
+
+	# -----------------------------------------------------
+	# ENCADENAR
+	# -----------------------------------------------------
+
+	if pos >= t_cancelar and buffer_tipo != "":
+
+		var sig := _siguiente_ataque(buffer_tipo)
+		buffer_tipo = ""
+
+		if not sig.is_empty() and _iniciar_ataque(sig[0], sig[1], sig[2]):
+			return
+
+	# -----------------------------------------------------
+	# FIN
+	# -----------------------------------------------------
+
+	if pos >= t_fin:
+		_terminar_ataque()
+
+
+func _terminar_ataque() -> void:
+
+	atacando = false
+	ataque_actual = null
+	tipo_combo = ""
+	indice_combo = 0
+	buffer_tipo = ""
+	velocidad_avance = Vector3.ZERO
+	animacion_actual = ""
+
+
+func _adelante_modelo() -> Vector3:
+	var z := modelo.global_basis.z
+	z.y = 0.0
+	return z.normalized()
+
+
+func _aplicar_hitbox() -> void:
+
+	var atk := ataque_actual
+	var adelante := _adelante_modelo()
+	# global_position es el centro de la cápsula del jugador (altura del pecho).
+	var centro := global_position + adelante * atk.alcance
+
+	var esfera := SphereShape3D.new()
+	esfera.radius = atk.radio
+
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	consulta.shape = esfera
+	consulta.transform = Transform3D(Basis.IDENTITY, centro)
+	consulta.exclude = [get_rid()]
+	consulta.collide_with_areas = true
+
+	if mostrar_hitbox:
+		_dibujar_hitbox(centro, atk.radio)
+
+	var resultados := get_world_3d().direct_space_state.intersect_shape(consulta, 16)
+	var impacto := false
+	var critico := false
+
+	for r in resultados:
+
+		var objetivo: Node = r.collider
+
+		# Si chocamos con un Area3D hija de un enemigo, usar el padre.
+		if not objetivo.has_method("recibir_dano") and objetivo.get_parent().has_method("recibir_dano"):
+			objetivo = objetivo.get_parent()
+
+		if not objetivo.has_method("recibir_dano") or objetivo in golpeados:
+			continue
+
+		var hacia: Vector3 = (objetivo as Node3D).global_position - global_position
+		hacia.y = 0.0
+
+		if atk.angulo_arco < 360.0 and hacia.length() > 0.3:
+			if rad_to_deg(adelante.angle_to(hacia.normalized())) > atk.angulo_arco * 0.5:
+				continue
+
+		golpeados.append(objetivo)
+
+		var dir_empuje := hacia.normalized() if hacia.length() > 0.01 else adelante
+		var fuerza := dir_empuje * atk.empuje + Vector3.UP * atk.empuje_vertical
+
+		var dano_final := atk.dano
+		var arma_actual := _arma_actual()
+		if objetivo.get("expuesto") and arma_actual:
+			dano_final *= arma_actual.multiplicador_critico
+			critico = true
+
+		objetivo.call("recibir_dano", dano_final, fuerza, self)
+		impacto = true
+
+	if critico:
+		if hud:
+			hud.mostrar_golpe("¡CRÍTICO!")
+		_feedback("grande")
+	elif impacto:
+		# Golpes con más hitstop (pesados) también sacuden más.
+		agregar_trauma(clampf(0.15 + atk.hitstop * 3.0, 0.15, 0.6))
+		if atk.hitstop > 0.0:
+			_hitstop(atk.hitstop)
+
+
+## Congela el tiempo un instante. Si llegan dos seguidos, solo el más reciente lo restaura.
+func _hitstop(duracion: float, lentitud: float = 0.05) -> void:
+
+	_hitstop_id += 1
+	var mi_id := _hitstop_id
+	Engine.time_scale = lentitud
+	# ignore_time_scale = true: el temporizador corre en tiempo real aunque el juego esté lento.
+	await get_tree().create_timer(duracion, true, false, true).timeout
+	if mi_id == _hitstop_id:
+		Engine.time_scale = 1.0
+
+
+func _exit_tree() -> void:
+	# Si el jugador sale del árbol durante un hitstop, no dejar el juego en cámara lenta.
+	Engine.time_scale = 1.0
+
+
+## Paquetes de feedback proporcionales: pequeno, medio, grande.
+func _feedback(nivel: String) -> void:
+	match nivel:
+		"pequeno":
+			agregar_trauma(0.15)
+		"medio":
+			agregar_trauma(0.4)
+			_hitstop(0.05)
+		"grande":
+			agregar_trauma(0.8)
+			_hitstop(0.12)
+
+
+func agregar_trauma(cantidad: float) -> void:
+	trauma = clampf(trauma + cantidad, 0.0, 1.0)
+
+
+func _process(delta: float) -> void:
+
+	_process_supervivencia(delta)
+
+	if trauma <= 0.0 or camara == null:
+		return
+
+	# Tiempo real: la sacudida sigue decayendo durante el hitstop.
+	var dt_real := delta / maxf(Engine.time_scale, 0.0001)
+	trauma = maxf(trauma - decaimiento_trauma * dt_real, 0.0)
+	var sacudida := trauma * trauma * intensidad_sacudida
+	_t_sacudida += dt_real * 30.0
+
+	# Senos a frecuencias distintas: suave, sin el "zumbido" de lo aleatorio por frame.
+	camara.h_offset = sacudida_max_offset.x * sacudida * sin(_t_sacudida * 1.7)
+	camara.v_offset = sacudida_max_offset.y * sacudida * sin(_t_sacudida * 2.3)
+	camara.rotation.z = sacudida_max_giro * sacudida * sin(_t_sacudida * 1.1)
+
+	if trauma == 0.0:
+		camara.h_offset = 0.0
+		camara.v_offset = 0.0
+		camara.rotation.z = 0.0
+
+
+func _dibujar_hitbox(centro: Vector3, radio: float) -> void:
+
+	var malla := MeshInstance3D.new()
+	var esfera := SphereMesh.new()
+	esfera.radius = radio
+	esfera.height = radio * 2.0
+
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 0, 0, 0.3)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	esfera.material = mat
+
+	malla.mesh = esfera
+	_escena_actual().add_child(malla)
+	malla.global_position = centro
+	get_tree().create_timer(0.15).timeout.connect(malla.queue_free)
+
+
+# ---------------------------------------------------------
+# ARMAS
+# ---------------------------------------------------------
+
+func _equipar(indice: int) -> void:
+
+	if atacando or indice < 0 or indice >= armas.size():
+		return
+
+	indice_arma = indice
+	var arma := armas[indice]
+
+	if mano:
+		for hijo in mano.get_children():
+			hijo.queue_free()
+
+		if arma.modelo:
+			var instancia: Node3D = arma.modelo.instantiate()
+			mano.add_child(instancia)
+			instancia.transform = arma.transform_en_mano
+
+	if hud:
+		hud.set_arma(arma.nombre, indice, armas.size())
+
+
+# ---------------------------------------------------------
+# ESTAMINA
+# ---------------------------------------------------------
+
+func _gastar_estamina(cantidad: float) -> void:
+	estamina = maxf(estamina - cantidad, 0.0)
+	tiempo_sin_gastar = 0.0
+
+
+func _actualizar_estamina(delta: float) -> void:
+
+	tiempo_sin_gastar += delta
+
+	if not atacando and not corriendo_ahora and not esquivando and not bloqueando and tiempo_sin_gastar >= retraso_regen:
+		estamina = minf(estamina + regen_estamina * delta, estamina_max)
+
+	if hud:
+		hud.set_estamina(estamina, estamina_max)
+
+
+# =========================================================
+# ESQUIVA
+# =========================================================
+
+var _tween_voltereta: Tween
+
+
+func _solicitar_esquiva() -> void:
+
+	if esquivando or muerto or aturdido > 0.0 or enfriamiento > 0.0:
+		return
+
+	if not is_on_floor() or estamina <= 0.0:
+		return
+
+	# Se puede cancelar un ataque con la esquiva, pero solo después del corte.
+	if atacando:
+		if not ventana_cerrada:
+			return
+		_terminar_ataque()
+
+	_gastar_estamina(estamina_esquiva)
+
+	var con_direccion := direccion_input != Vector3.ZERO
+
+	if con_direccion:
+		# Rodar hacia donde apunta el input.
+		direccion_esquiva = direccion_input
+		modelo.rotation.y = atan2(direccion_input.x, direccion_input.z)
+	else:
+		# Sin input: paso atrás.
+		direccion_esquiva = -_adelante_modelo()
+
+	esquivando = true
+	tiempo_esquiva = 0.0
+
+	if anim_esquiva != &"" and animation_player.has_animation(anim_esquiva):
+		animacion_actual = anim_esquiva
+		animation_player.play(anim_esquiva, 0.05)
+
+	if voltereta_visual and con_direccion:
+		if _tween_voltereta:
+			_tween_voltereta.kill()
+		modelo.rotation.x = 0.0
+		_tween_voltereta = create_tween()
+		_tween_voltereta.tween_property(modelo, "rotation:x", TAU, duracion_esquiva * 0.9)
+		_tween_voltereta.tween_callback(func(): modelo.rotation.x = 0.0)
+
+
+func _procesar_esquiva(delta: float) -> void:
+
+	if enfriamiento > 0.0:
+		enfriamiento -= delta
+
+	if not esquivando:
+		return
+
+	tiempo_esquiva += delta
+
+	if tiempo_esquiva >= duracion_esquiva:
+		_terminar_esquiva()
+
+
+func _terminar_esquiva() -> void:
+
+	esquivando = false
+	enfriamiento = enfriamiento_esquiva
+	animacion_actual = ""
+
+	if _tween_voltereta:
+		_tween_voltereta.kill()
+	if not muerto:
+		modelo.rotation.x = 0.0
+
+
+func es_invulnerable() -> bool:
+	return esquivando and tiempo_esquiva < duracion_invulnerable
+
+
+# =========================================================
+# VIDA
+# =========================================================
+
+## Lo llaman los enemigos. Devuelve false si el golpe fue esquivado.
+func recibir_dano(dano: float, fuerza: Vector3, _atacante: Node = null) -> bool:
+
+	if muerto:
+		return false
+
+	if es_invulnerable():
+		if hud:
+			hud.mostrar_golpe("¡Esquivado!")
+		return false
+
+	# ---- Bloqueo / parada ----
+	if bloqueando and _golpe_desde_el_frente(_atacante):
+
+		var imparable: bool = _atacante != null and _atacante.get("imparable") == true
+		var arma := _arma_actual()
+
+		if imparable:
+			if hud:
+				hud.mostrar_golpe("¡Imparable! Esquívalo")
+
+		elif arma and tiempo_bloqueo <= arma.ventana_parada:
+			_parada(_atacante, arma)
+			return false
+
+		elif arma:
+			var coste := dano * arma.estamina_por_dano
+			var reducido := dano * (1.0 - arma.reduccion_bloqueo)
+
+			if estamina >= coste:
+				_gastar_estamina(coste)
+				velocidad_avance = Vector3(fuerza.x, 0.0, fuerza.z) * 0.4
+				aturdido = 0.1
+				_destello_escudo(Color(0.6, 0.8, 1.0))
+				_feedback("pequeno")
+				if hud:
+					hud.mostrar_golpe("Bloqueado")
+				_aplicar_dano(reducido)
+				return true
+
+			# Sin estamina: se rompe la guardia.
+			estamina = 0.0
+			bloqueando = false
+			if capa_defensa:
+				capa_defensa.detener()
+			agregar_trauma(0.6)
+			if hud:
+				hud.mostrar_golpe("¡Guardia rota!")
+			_aplicar_dano(reducido)
+			aturdido = tiempo_guardia_rota
+			velocidad_avance = Vector3(fuerza.x, 0.0, fuerza.z)
+			return true
+
+	if esquivando:
+		_terminar_esquiva()
+
+	if atacando:
+		_terminar_ataque()
+
+	vida -= dano
+	_tiempo_sin_dano = 0.0
+	aturdido = tiempo_aturdido_golpe
+	velocidad_avance = Vector3(fuerza.x, 0.0, fuerza.z)
+	velocity.y = maxf(velocity.y, fuerza.y)
+
+	_feedback("medio")
+
+	if hud:
+		hud.set_vida(vida, vida_max)
+		hud.mostrar_dano()
+
+	if vida <= 0.0:
+		_morir()
+
+	return true
+
+
+func _morir() -> void:
+
+	muerto = true
+	if menu:
+		menu.cerrar()
+	if constructor:
+		constructor.salir()
+	if capa_defensa:
+		capa_defensa.detener()
+	vida = 0.0
+	objetivo_fijado = null
+	animacion_actual = ""
+
+	if hud:
+		hud.mostrar_golpe("Has caído...")
+
+	var tween := create_tween()
+	tween.tween_property(modelo, "rotation:x", -PI / 2.0, 0.5)
+
+	await get_tree().create_timer(tiempo_reaparecer).timeout
+
+	global_position = posicion_inicial
+	velocity = Vector3.ZERO
+	velocidad_avance = Vector3.ZERO
+	modelo.rotation.x = 0.0
+	# Como en Valheim, al morir pierdes la comida: vuelves con la vida y estamina base.
+	estomago.vaciar()
+	vida = vida_max
+	estamina = estamina_max
+	aturdido = 0.0
+	muerto = false
+
+	if hud:
+		hud.set_vida(vida, vida_max)
+
+
+
+
+# =========================================================
+# FIJAR OBJETIVO
+# =========================================================
+
+func _alternar_fijar_objetivo() -> void:
+
+	if objetivo_fijado:
+		objetivo_fijado = null
+		return
+
+	var frente_camara := -pivote_camara.global_basis.z
+	frente_camara.y = 0.0
+	frente_camara = frente_camara.normalized()
+
+	var mejor: Node3D = null
+	var mejor_puntaje := INF
+
+	for candidato in get_tree().get_nodes_in_group("enemigos"):
+
+		if not _objetivo_valido(candidato):
+			continue
+
+		var hacia: Vector3 = candidato.global_position - global_position
+		var distancia := hacia.length()
+		if distancia > distancia_fijar:
+			continue
+
+		hacia.y = 0.0
+		var angulo := 0.0
+		if hacia.length() > 0.01:
+			angulo = frente_camara.angle_to(hacia.normalized())
+
+		# Preferir lo que está cerca y delante de la cámara.
+		var puntaje := distancia + angulo * 8.0
+		if puntaje < mejor_puntaje:
+			mejor_puntaje = puntaje
+			mejor = candidato
+
+	objetivo_fijado = mejor
+
+
+func _objetivo_valido(nodo) -> bool:
+	return (
+		is_instance_valid(nodo)
+		and nodo is Node3D
+		and nodo.is_inside_tree()
+		and not nodo.get("muerto")
+	)
+
+
+func _actualizar_objetivo_fijado(delta: float) -> void:
+
+	if objetivo_fijado and (
+		not _objetivo_valido(objetivo_fijado)
+		or global_position.distance_to(objetivo_fijado.global_position) > distancia_fijar * 1.3
+	):
+		objetivo_fijado = null
+
+	marcador_objetivo.visible = objetivo_fijado != null
+
+	if objetivo_fijado == null:
+		return
+
+	var altura = objetivo_fijado.get("altura_marcador")
+	if altura == null:
+		altura = 2.5
+	marcador_objetivo.global_position = objetivo_fijado.global_position + Vector3.UP * altura
+
+	# Girar la cámara hacia el objetivo.
+	var hacia := objetivo_fijado.global_position - global_position
+	hacia.y = 0.0
+	if hacia.length() > 0.1:
+		pivote_camara.rotation.y = lerp_angle(
+			pivote_camara.rotation.y,
+			atan2(-hacia.x, -hacia.z),
+			velocidad_camara_fijada * delta
+		)
+
+
+# ---------------------------------------------------------
+# ACCIONES DE INPUT (se crean si no existen en el proyecto)
+# ---------------------------------------------------------
+
+func _registrar_acciones() -> void:
+	_accion_mouse("heavy_attack", MOUSE_BUTTON_RIGHT)
+	_accion_tecla("arma_siguiente", KEY_Q)
+	_accion_tecla("arma_1", KEY_1)
+	_accion_tecla("arma_2", KEY_2)
+	_accion_tecla("arma_3", KEY_3)
+	_accion_tecla("arma_4", KEY_4)
+	_accion_tecla("arma_5", KEY_5)
+	_accion_tecla("inventario", KEY_I)
+	_accion_tecla("construir", KEY_B)
+	_accion_tecla("interactuar", KEY_E)
+	_accion_tecla("dodge", KEY_CTRL)
+	_accion_tecla("block", KEY_F)
+	_accion_tecla("lock_on", KEY_TAB)
+	_accion_mouse("lock_on", MOUSE_BUTTON_MIDDLE)
+
+
+## Solo añade el evento si la acción no existía o la creamos nosotros
+## (si la definiste en Proyecto > Configuración > Mapa de entrada, se respeta la tuya).
+var _acciones_creadas: Array[StringName] = []
+
+
+func _puede_anadir(nombre: StringName) -> bool:
+	if not InputMap.has_action(nombre):
+		InputMap.add_action(nombre)
+		_acciones_creadas.append(nombre)
+	return nombre in _acciones_creadas
+
+
+func _accion_tecla(nombre: StringName, tecla: Key) -> void:
+	if not _puede_anadir(nombre):
+		return
+	var ev := InputEventKey.new()
+	ev.physical_keycode = tecla
+	InputMap.action_add_event(nombre, ev)
+
+
+func _accion_mouse(nombre: StringName, boton: MouseButton) -> void:
+	if not _puede_anadir(nombre):
+		return
+	var ev := InputEventMouseButton.new()
+	ev.button_index = boton
+	InputMap.action_add_event(nombre, ev)
+
+
+# ---------------------------------------------------------
+# ANIMACIONES NORMALES
+# ---------------------------------------------------------
+
+func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> void:
+
+	# Mientras ataca, esquiva o está muerto, no cambiar la animación.
+	if atacando or esquivando or muerto:
+		return
+
+	# Con animación de bloqueo propia, mantenerla mientras se bloquea.
+	if bloqueando and anim_bloqueo != &"":
+		return
+
+	# -----------------------------------------------------
+	# SALTO
+	# -----------------------------------------------------
+
+	if not is_on_floor():
+
+		tiempo_quieto = 0.0
+		afk_reproduciendo = false
+
+		if not en_aire:
+			en_aire = true
+			_reproducir(ANIM_SALTO)
+
+		return
+
+	en_aire = false
+
+	# -----------------------------------------------------
+	# MOVIMIENTO
+	# -----------------------------------------------------
+
+	if moviendo:
+
+		tiempo_quieto = 0.0
+		afk_reproduciendo = false
+
+		_reproducir(ANIM_CORRER if corriendo else ANIM_CAMINAR)
+		return
+
+	# -----------------------------------------------------
+	# QUIETO / AFK
+	# -----------------------------------------------------
+
+	if afk_reproduciendo:
+		return
+
+	_reproducir(ANIM_IDLE)
+
+	tiempo_quieto += delta
+
+	if tiempo_quieto >= intervalo_afk:
+		afk_reproduciendo = true
+		_reproducir(ANIM_AFK)
+
+
+# ---------------------------------------------------------
+# ANIMACIÓN TERMINADA
+# ---------------------------------------------------------
+
+func _on_animacion_terminada(nombre: StringName) -> void:
+
+	# Si la animación de ataque termina antes que frame_fin, cerrar el ataque.
+	if atacando and ataque_actual and nombre == ataque_actual.animacion:
+		_terminar_ataque()
+
+	elif nombre == ANIM_AFK:
+		afk_reproduciendo = false
+		tiempo_quieto = 0.0
+		animacion_actual = ""
+
+
+# ---------------------------------------------------------
+# REPRODUCIR ANIMACIÓN NORMAL
+# ---------------------------------------------------------
+
+func _reproducir(nombre: String) -> void:
+
+	if animacion_actual != nombre and animation_player.has_animation(nombre):
+		animacion_actual = nombre
+		animation_player.play(nombre, 0.2)
+
+
+# =========================================================
+# BLOQUEO Y PARADA
+# =========================================================
+
+func _procesar_bloqueo(delta: float) -> void:
+
+	var quiere := (
+		Input.is_action_pressed("block")
+		and not atacando
+		and not esquivando
+		and not muerto
+		and aturdido <= 0.0
+		and is_on_floor()
+		and estamina > 0.0
+	)
+
+	if quiere and not bloqueando:
+		bloqueando = true
+		tiempo_bloqueo = 0.0
+		if capa_defensa:
+			capa_defensa.reproducir("Bloqueo", true)
+		if anim_bloqueo != &"" and animation_player.has_animation(anim_bloqueo):
+			animacion_actual = anim_bloqueo
+			animation_player.play(anim_bloqueo, 0.08)
+
+	elif not quiere and bloqueando:
+		bloqueando = false
+		animacion_actual = ""
+		if capa_defensa:
+			capa_defensa.detener()
+
+	if bloqueando:
+		tiempo_bloqueo += delta
+
+	if escudo_visual:
+		escudo_visual.visible = bloqueando
+		if bloqueando:
+			escudo_visual.global_position = global_position + _adelante_modelo() * 0.8
+			escudo_visual.global_rotation = Vector3(PI / 2.0, modelo.global_rotation.y, 0.0)
+
+
+func _golpe_desde_el_frente(atacante: Node) -> bool:
+
+	if atacante == null or not atacante is Node3D or angulo_bloqueo >= 360.0:
+		return true
+
+	var hacia: Vector3 = (atacante as Node3D).global_position - global_position
+	hacia.y = 0.0
+	if hacia.length() < 0.1:
+		return true
+
+	return rad_to_deg(_adelante_modelo().angle_to(hacia.normalized())) <= angulo_bloqueo * 0.5
+
+
+func _parada(atacante: Node, arma: DatosArma) -> void:
+
+	# Animación de parada: barrido del arma y vuelta a la guardia si sigues bloqueando.
+	if capa_defensa:
+		capa_defensa.reproducir("Parry", false, "Bloqueo" if bloqueando else "")
+
+	if atacante and atacante.has_method("recibir_parada"):
+		atacante.call("recibir_parada", arma.aturdimiento_parada)
+
+	# Una parada devuelve algo de estamina: premia el buen tiempo.
+	estamina = minf(estamina + 15.0, estamina_max)
+
+	_destello_escudo(Color(1.0, 0.95, 0.6))
+	agregar_trauma(0.35)
+	_hitstop(0.15)
+
+	if hud:
+		hud.mostrar_golpe("¡PARADA!  Contraataca")
+
+
+func _aplicar_dano(cantidad: float) -> void:
+
+	vida -= cantidad
+	_tiempo_sin_dano = 0.0
+	if hud:
+		hud.set_vida(vida, vida_max)
+	if vida <= 0.0:
+		_morir()
+
+
+func _crear_escudo_visual() -> void:
+
+	var disco := CylinderMesh.new()
+	disco.top_radius = 0.7
+	disco.bottom_radius = 0.7
+	disco.height = 0.03
+
+	material_escudo = StandardMaterial3D.new()
+	material_escudo.albedo_color = Color(0.5, 0.75, 1.0, 0.22)
+	material_escudo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material_escudo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disco.material = material_escudo
+
+	escudo_visual = MeshInstance3D.new()
+	escudo_visual.mesh = disco
+	escudo_visual.top_level = true
+	escudo_visual.visible = false
+	add_child(escudo_visual)
+
+
+func _destello_escudo(color_destello: Color) -> void:
+
+	if material_escudo == null:
+		return
+
+	var normal := Color(0.5, 0.75, 1.0, 0.22)
+	color_destello.a = 0.8
+	material_escudo.albedo_color = color_destello
+	var tween := create_tween()
+	tween.tween_property(material_escudo, "albedo_color", normal, 0.25)
+
+
+## Nodo donde añadir efectos sueltos (números, avisos). Funciona aunque no haya escena principal.
+func _escena_actual() -> Node:
+	var escena := get_tree().current_scene
+	return escena if escena else get_tree().root
+
+
+# =========================================================
+# SUPERVIVENCIA
+# =========================================================
+
+## Casillas de la mochila (8 x 4). Cada casilla guarda hasta `pila` objetos iguales.
+const CASILLAS := 32
+var _t_aviso_lleno := 0.0
+
+
+static func pila_de(tipo: String) -> int:
+	var obj := Catalogo.objeto(tipo)
+	return maxi(obj.pila, 1) if obj else 50
+
+
+## Casillas que ocupa un inventario (cada tipo ocupa ceil(cantidad / pila)).
+static func casillas_de(inv: Dictionary) -> int:
+	var total := 0
+	for tipo in inv:
+		var n := int(inv[tipo])
+		if n > 0:
+			total += ceili(float(n) / float(pila_de(tipo)))
+	return total
+
+
+func casillas_usadas() -> int:
+	return casillas_de(inventario)
+
+
+## Cuántos de `cantidad` caben en la mochila.
+func cabe(tipo: String, cantidad: int) -> int:
+	var p := pila_de(tipo)
+	var n := int(inventario.get(tipo, 0))
+	var hueco_en_pila := ceili(float(n) / float(p)) * p - n
+	var libres := maxi(CASILLAS - casillas_usadas(), 0)
+	return mini(cantidad, hueco_en_pila + libres * p)
+
+
+## Lo llaman los Recogible al pasar por encima. Devuelve cuántos se guardaron (0 = mochila llena).
+func recoger(tipo: String, cantidad: int) -> int:
+	var n := cabe(tipo, cantidad)
+	if n <= 0:
+		_avisar_lleno()
+		return 0
+	inventario[tipo] = inventario.get(tipo, 0) + n
+	conocidos[tipo] = true
+	if hud:
+		hud.mostrar_recogida(tipo, n, inventario[tipo])
+		hud.set_inventario(inventario)
+	inventario_cambiado.emit()
+	return n
+
+
+## Como recoger, pero lo que no cabe se cae al suelo a tus pies (para no perderlo).
+func dar(tipo: String, cantidad: int) -> void:
+	var sobra := cantidad - recoger(tipo, cantidad)
+	for i in sobra:
+		var r := Recogible.crear(tipo, 1, true)
+		r.retraso_recoger = 1.5
+		_escena_actual().add_child(r)
+		r.global_position = global_position + Vector3(randf_range(-0.8, 0.8), -1.2, randf_range(-0.8, 0.8))
+
+
+func _avisar_lleno() -> void:
+	var ahora := Time.get_ticks_msec() / 1000.0
+	if hud and ahora - _t_aviso_lleno > 1.5:
+		_t_aviso_lleno = ahora
+		hud.mostrar_golpe("Mochila llena")
+
+
+func _quitar(tipo: String, cantidad: int) -> void:
+	inventario[tipo] = inventario.get(tipo, 0) - cantidad
+	if inventario[tipo] <= 0:
+		inventario.erase(tipo)
+
+
+func _process_supervivencia(delta: float) -> void:
+	if _ciclo == null:
+		_ciclo = get_tree().get_first_node_in_group("ciclo_dia")
+	if _ciclo and hud:
+		hud.set_hora(_ciclo.call("texto_hora"), _ciclo.call("es_de_noche"))
+
+	_buscar_interactuable()
+
+	# La comida baja poco a poco: los máximos se recalculan cada frame.
+	if estomago and not estomago.ranuras.is_empty():
+		_actualizar_maximos()
+
+	# Regeneración de vida: base + lo que den las comidas.
+	_tiempo_sin_dano += delta
+	if not muerto and vida < vida_max and _tiempo_sin_dano >= retraso_regen_vida:
+		var regen := regen_vida_base + (estomago.regen_vida() if estomago else 0.0)
+		vida = minf(vida + regen * delta, vida_max)
+		if hud:
+			hud.set_vida(vida, vida_max)
+
+
+## El objeto usable con E más cercano (puertas). Muestra el aviso en el HUD.
+func _buscar_interactuable() -> void:
+	var mejor: Node3D = null
+	var mejor_d := RADIO_INTERACCION
+	for nodo in get_tree().get_nodes_in_group("interactuables"):
+		var n3 := nodo as Node3D
+		if n3 == null:
+			continue
+		var d := (n3.global_position + Vector3(0, 1.4, 0)).distance_to(global_position)
+		if d < mejor_d:
+			mejor_d = d
+			mejor = n3
+	_interactuable = mejor
+	if hud:
+		var texto := ""
+		if mejor and mejor.has_meta("estacion"):
+			texto = "E: cocinar" if mejor.get_meta("estacion") == "fogata" else "E: usar el banco de trabajo"
+		elif mejor:
+			texto = String(mejor.call("texto_interaccion"))
+		hud.set_interaccion(texto)
+
+
+func _actualizar_maximos() -> void:
+	vida_max = vida_base + (estomago.bonus_vida() if estomago else 0.0)
+	estamina_max = estamina_base + (estomago.bonus_estamina() if estomago else 0.0)
+	vida = minf(vida, vida_max)
+	estamina = minf(estamina, estamina_max)
+	if hud:
+		hud.set_vida(vida, vida_max)
+		hud.set_estamina(estamina, estamina_max)
+
+
+## Come un objeto del inventario. Devuelve "" si se comió, o el motivo si no.
+func comer(tipo: String) -> String:
+	if inventario.get(tipo, 0) <= 0:
+		return "No tienes"
+	var datos := Catalogo.objeto(tipo)
+	var motivo := estomago.comer(datos)
+	if motivo != "":
+		if hud:
+			hud.mostrar_golpe(motivo)
+		return motivo
+	_quitar(tipo, 1)
+	# Al comer se recupera de golpe lo que la comida añade.
+	vida = minf(vida + datos.vida, vida_max)
+	estamina = minf(estamina + datos.estamina, estamina_max)
+	if hud:
+		hud.mostrar_golpe("Comes: " + datos.nombre)
+		hud.set_inventario(inventario)
+		hud.set_vida(vida, vida_max)
+	inventario_cambiado.emit()
+	return ""
+
+
+## Estaciones de fabricación a menos de RADIO_ESTACION ("banco", "fogata"...).
+func estaciones_cerca() -> Array[String]:
+	var lista: Array[String] = []
+	for nodo in get_tree().get_nodes_in_group("estaciones"):
+		var n3 := nodo as Node3D
+		if n3 and n3.global_position.distance_to(global_position) <= RADIO_ESTACION:
+			var nombre_est := String(n3.get_meta("estacion", ""))
+			if nombre_est != "" and not nombre_est in lista:
+				lista.append(nombre_est)
+	return lista
+
+
+## Recetas que ya conoces (has tenido alguno de sus ingredientes) y no has agotado.
+func recetas_visibles() -> Array[DatosReceta]:
+	var lista: Array[DatosReceta] = []
+	for r in Catalogo.recetas():
+		if r.arma and r.arma in armas:
+			continue
+		var res := Catalogo.objeto(r.resultado)
+		if res and res.unico and inventario.get(r.resultado, 0) > 0:
+			continue
+		for id in r.ingredientes:
+			if conocidos.has(id):
+				lista.append(r)
+				break
+	return lista
+
+
+## Fabrica una receta. Todo o nada: primero se comprueba, luego se gasta y se entrega.
+func fabricar(receta: DatosReceta) -> String:
+	var motivo := Catalogo.motivo_no_fabricable(receta, inventario, estaciones_cerca(), armas)
+	if motivo != "":
+		if hud:
+			hud.mostrar_golpe(motivo)
+		return motivo
+
+	# Todo o nada: se comprueba que el resultado quepa contando lo que liberan los ingredientes.
+	if not receta.arma:
+		var simulado := inventario.duplicate()
+		for id in receta.ingredientes:
+			simulado[id] = int(simulado.get(id, 0)) - receta.ingredientes[id]
+		simulado[receta.resultado] = int(simulado.get(receta.resultado, 0)) + receta.cantidad
+		if casillas_de(simulado) > CASILLAS:
+			if hud:
+				hud.mostrar_golpe("Mochila llena")
+			return "Mochila llena"
+
+	for id in receta.ingredientes:
+		_quitar(id, receta.ingredientes[id])
+
+	if receta.arma:
+		armas.append(receta.arma)
+		_equipar(armas.size() - 1)
+		if hud:
+			hud.mostrar_golpe("¡Nueva arma: %s! (tecla %d)" % [receta.arma.nombre, armas.size()])
+	else:
+		inventario[receta.resultado] = inventario.get(receta.resultado, 0) + receta.cantidad
+		conocidos[receta.resultado] = true
+		if hud:
+			hud.mostrar_recogida(receta.resultado, receta.cantidad, inventario[receta.resultado])
+
+	if hud:
+		hud.set_inventario(inventario)
+	inventario_cambiado.emit()
+	return ""

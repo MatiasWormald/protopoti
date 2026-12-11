@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemigos/enemigo.gd" id="1_enemigo"]
+
+[node name="Acechador" type="CharacterBody3D"]
+script = ExtResource("1_enemigo")
+nombre_enemigo = "Acechador"
+vida_max = 35.0
+aguante = 8.0
+velocidad_caminar = 2.5
+velocidad_perseguir = 5.5
+velocidad_giro = 10.0
+rango_vision = 12.0
+rango_ataque = 4.0
+dano = 8.0
+empuje = 4.0
+tiempo_preparar = 0.35
+duracion_ataque = 0.3
+avance_ataque = 13.0
+radio_golpe = 1.0
+arco_golpe = 70.0
+tiempo_recuperar = 0.6
+escala = 0.8
+color = Color(0.2, 0.22, 0.35, 1)
+color_ojos = Color(0.3, 0.8, 1, 1)
+distancia_rodear = 5.5

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DatosObjeto" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/datos_objeto.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "martillo"
+nombre = "Martillo"
+descripcion = "Herramienta para construir. Pulsa B para entrar en modo construcción."
+unico = true
+pila = 1

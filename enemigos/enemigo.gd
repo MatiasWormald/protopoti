@@ -1,0 +1,758 @@
+class_name Enemigo
+extends CharacterBody3D
+## Enemigo cuerpo a cuerpo con IA por estados:
+##   PATRULLA -> ALERTA (!) -> PERSEGUIR -> PREPARAR (aviso: brillan los ojos) -> ATACAR -> RECUPERAR
+##   Si te pierde de vista: BUSCAR (?) en tu última posición conocida y luego vuelve a patrullar.
+## Percepción justa: ve en un cono delante suyo, no ve a través de paredes (raycast),
+## tarda un instante en reaccionar y solo persigue lo que vio por última vez.
+## Como mucho `max_atacantes` enemigos atacan a la vez; el resto te rodea esperando turno.
+## Si recibe suficiente daño seguido ("aguante") queda ATURDIDO y se cancela su ataque.
+## El cuerpo se crea por código; cuando tengas modelos, pon tu .glb como hijo
+## y desactiva `cuerpo_provisional`.
+## Las variantes (Bandido, Bruto, Acechador) son la misma escena con otros valores.
+## Una PARADA del jugador lo deja aturdido y EXPUESTO: el siguiente golpe es crítico.
+## Los ataques imparables (ojos morados) no se pueden bloquear ni parar: hay que esquivarlos.
+
+enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, ATURDIDO, MUERTO }
+
+@export var nombre_enemigo: String = "Bandido"
+
+@export_group("Vida")
+@export var vida_max: float = 60.0
+## Daño acumulado necesario para aturdirlo (cancela su ataque).
+@export var aguante: float = 20.0
+@export var tiempo_aturdido: float = 0.6
+@export var tiempo_reaparecer: float = 8.0
+
+@export_group("Movimiento")
+@export var velocidad_caminar: float = 1.5
+@export var velocidad_perseguir: float = 3.5
+@export var velocidad_giro: float = 6.0
+## Distancia a la que te detecta mientras patrulla.
+@export var rango_vision: float = 14.0
+## En combate te sigue viendo hasta esta distancia (mayor que rango_vision para no parpadear).
+@export var rango_olvidar: float = 22.0
+@export var radio_patrulla: float = 5.0
+@export var gravedad: float = 9.8
+@export var friccion: float = 6.0
+
+@export_group("Percepción")
+## Ángulo del cono de visión mientras patrulla (en combate ve en 360°).
+@export_range(10.0, 360.0, 5.0) var angulo_vision: float = 140.0
+## A esta distancia te nota aunque estés detrás (te oye).
+@export var radio_oido: float = 2.5
+## Cada cuánto mira (segundos). Mirar cada frame es caro e innecesario.
+@export var intervalo_percepcion: float = 0.12
+## Tiempo entre verte y empezar a perseguirte (deja reaccionar al jugador).
+@export var tiempo_reaccion: float = 0.4
+## Tiempo buscándote en tu última posición antes de rendirse.
+@export var tiempo_busqueda: float = 4.0
+
+@export_group("Grupo")
+## Máximo de enemigos atacando a la vez (los demás rodean).
+@export var max_atacantes: int = 2
+## Distancia a la que rodea al jugador mientras espera turno.
+@export var distancia_rodear: float = 3.5
+## Distancia mínima que intenta mantener con otros enemigos.
+@export var radio_separacion: float = 1.6
+
+@export_group("Ataque")
+@export var rango_ataque: float = 1.8
+@export var dano: float = 12.0
+@export var empuje: float = 6.0
+## Tiempo de aviso antes del golpe: es la ventana para esquivar.
+@export var tiempo_preparar: float = 0.6
+@export var duracion_ataque: float = 0.35
+## Momento del golpe dentro de duracion_ataque (0 a 1).
+@export_range(0.0, 1.0) var momento_golpe: float = 0.35
+## Embestida hacia delante al atacar.
+@export var avance_ataque: float = 5.0
+@export var radio_golpe: float = 1.3
+@export_range(10.0, 360.0, 5.0) var arco_golpe: float = 120.0
+## Tiempo vulnerable tras atacar: es la ventana para contraatacar.
+@export var tiempo_recuperar: float = 0.8
+## Cuántos ataques seguidos hace antes de recuperarse (combo del enemigo).
+@export var golpes_por_combo: int = 1
+## Probabilidad (0-1) de que un ataque sea imparable (ojos morados, hay que esquivar).
+@export_range(0.0, 1.0, 0.05) var probabilidad_imparable: float = 0.0
+@export var color_imparable: Color = Color(0.8, 0.2, 1.0)
+
+@export_group("Aspecto")
+@export var cuerpo_provisional: bool = true
+@export var escala: float = 1.0
+@export var color: Color = Color(0.35, 0.4, 0.3)
+@export var color_ojos: Color = Color(1.0, 0.2, 0.1)
+
+var estado: Estado = Estado.PATRULLA
+var tiempo_estado := 0.0
+var vida: float
+var muerto := false
+var dano_acumulado := 0.0
+## El ataque actual no se puede bloquear (lo lee el jugador).
+var imparable := false
+## Aturdido por una parada: el siguiente golpe que reciba es crítico (lo lee el jugador).
+var expuesto := false
+var duracion_aturdido_actual := 0.6
+var golpe_hecho := false
+var golpes_restantes := 0
+var posicion_inicial: Vector3
+var destino_patrulla: Vector3
+var empuje_actual := Vector3.ZERO
+
+# Pizarra (blackboard) de percepción: la escribe _percibir(), la leen los estados.
+var puede_ver := false
+var ultima_pos_conocida := Vector3.ZERO
+var _t_percepcion := 0.0
+var _signo_rodeo := 1.0
+var aviso: Label3D
+
+## Altura del marcador de "objetivo fijado" (lo lee el jugador).
+var altura_marcador := 2.6
+
+var jugador: Node3D
+
+# Partes del cuerpo provisional
+var raiz_visual: Node3D
+var brazo: Node3D
+var material_cuerpo: StandardMaterial3D
+var material_ojos: StandardMaterial3D
+var etiqueta: Label3D
+
+
+func _ready() -> void:
+
+	add_to_group("enemigos")
+
+	vida = vida_max
+	posicion_inicial = global_position
+	destino_patrulla = posicion_inicial
+	altura_marcador = 2.6 * escala
+
+	_crear_colision()
+
+	if cuerpo_provisional:
+		_crear_cuerpo()
+
+	etiqueta = Label3D.new()
+	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiqueta.position.y = 2.3 * escala
+	etiqueta.font_size = 40
+	etiqueta.outline_size = 8
+	etiqueta.visible = false
+	add_child(etiqueta)
+
+	aviso = Label3D.new()
+	aviso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	aviso.position.y = 2.9 * escala
+	aviso.font_size = 96
+	aviso.outline_size = 14
+	aviso.modulate = Color(1, 0.85, 0.2)
+	aviso.visible = false
+	add_child(aviso)
+
+	# Repartir la percepción entre frames y el sentido de rodeo entre enemigos.
+	_t_percepcion = randf() * intervalo_percepcion
+	_signo_rodeo = 1.0 if randf() < 0.5 else -1.0
+
+
+# =========================================================
+# CICLO
+# =========================================================
+
+func _physics_process(delta: float) -> void:
+
+	if jugador == null or not is_instance_valid(jugador):
+		jugador = get_tree().get_first_node_in_group("jugador") as Node3D
+
+	if not is_on_floor():
+		velocity.y -= gravedad * delta
+
+	tiempo_estado += delta
+	empuje_actual = empuje_actual.lerp(Vector3.ZERO, friccion * delta)
+
+	_t_percepcion -= delta
+	if _t_percepcion <= 0.0 and not muerto:
+		_t_percepcion = intervalo_percepcion
+		_percibir()
+
+	var deseada := Vector3.ZERO
+
+	match estado:
+		Estado.PATRULLA:
+			deseada = _patrullar()
+		Estado.ALERTA:
+			_alerta(delta)
+		Estado.PERSEGUIR:
+			deseada = _perseguir(delta)
+		Estado.BUSCAR:
+			deseada = _buscar(delta)
+		Estado.PREPARAR:
+			_preparar(delta)
+		Estado.ATACAR:
+			_atacar()
+		Estado.RECUPERAR:
+			if tiempo_estado >= tiempo_recuperar:
+				_cambiar_estado(Estado.PERSEGUIR)
+		Estado.ATURDIDO:
+			if tiempo_estado >= duracion_aturdido_actual:
+				_cambiar_estado(Estado.PERSEGUIR)
+		Estado.MUERTO:
+			pass
+
+	velocity.x = deseada.x + empuje_actual.x
+	velocity.z = deseada.z + empuje_actual.z
+
+	move_and_slide()
+
+
+func _cambiar_estado(nuevo: Estado) -> void:
+
+	estado = nuevo
+	expuesto = false
+	tiempo_estado = 0.0
+
+	if aviso:
+		aviso.visible = nuevo == Estado.ALERTA or nuevo == Estado.BUSCAR
+		aviso.text = "!" if nuevo == Estado.ALERTA else "?"
+
+	match nuevo:
+
+		Estado.PREPARAR:
+			imparable = randf() < probabilidad_imparable
+			_brillo_ojos(true)
+			# Levanta el arma por encima de la cabeza.
+			_mover_brazo(-200.0, tiempo_preparar * 0.8)
+			_inclinar(-12.0, tiempo_preparar)
+
+		Estado.ATACAR:
+			golpe_hecho = false
+			empuje_actual = _adelante() * avance_ataque
+			# Tajo hacia delante y abajo.
+			_mover_brazo(-70.0, duracion_ataque * 0.5)
+			_inclinar(15.0, duracion_ataque * 0.4)
+
+		Estado.RECUPERAR, Estado.PERSEGUIR, Estado.PATRULLA, Estado.ALERTA, Estado.BUSCAR:
+			_brillo_ojos(false)
+			_mover_brazo(0.0, 0.3)
+			_inclinar(0.0, 0.3)
+
+		Estado.ATURDIDO:
+			_brillo_ojos(false)
+			_mover_brazo(20.0, 0.1)
+			_inclinar(-20.0, 0.1)
+
+
+# =========================================================
+# ESTADOS
+# =========================================================
+
+func _jugador_disponible() -> bool:
+	return jugador != null and not jugador.get("muerto")
+
+
+func _distancia_jugador() -> float:
+	if jugador == null:
+		return INF
+	return global_position.distance_to(jugador.global_position)
+
+
+func _patrullar() -> Vector3:
+
+	if puede_ver:
+		_cambiar_estado(Estado.ALERTA)
+		return Vector3.ZERO
+
+	var hacia := destino_patrulla - global_position
+	hacia.y = 0.0
+
+	# Al llegar, esperar un poco y elegir otro punto.
+	if hacia.length() < 0.5:
+		if tiempo_estado > 2.0:
+			var angulo := randf() * TAU
+			destino_patrulla = posicion_inicial + Vector3(cos(angulo), 0, sin(angulo)) * randf() * radio_patrulla
+			tiempo_estado = 0.0
+		return Vector3.ZERO
+
+	_girar_hacia(hacia, get_physics_process_delta_time())
+	return hacia.normalized() * velocidad_caminar
+
+
+func _alerta(delta: float) -> void:
+
+	# Mira hacia donde te vio y reacciona tras un instante.
+	var hacia := ultima_pos_conocida - global_position
+	hacia.y = 0.0
+	_girar_hacia(hacia, delta)
+
+	if tiempo_estado >= tiempo_reaccion:
+		_cambiar_estado(Estado.PERSEGUIR if puede_ver else Estado.BUSCAR)
+
+
+func _perseguir(delta: float) -> Vector3:
+
+	if not _jugador_disponible():
+		destino_patrulla = posicion_inicial
+		_cambiar_estado(Estado.PATRULLA)
+		return Vector3.ZERO
+
+	# Te perdió de vista: ir a tu última posición conocida (no a la real).
+	if not puede_ver:
+		_cambiar_estado(Estado.BUSCAR)
+		return Vector3.ZERO
+
+	var hacia := jugador.global_position - global_position
+	hacia.y = 0.0
+	var distancia := hacia.length()
+	_girar_hacia(hacia, delta)
+
+	var hay_turno := _atacantes_activos() < max_atacantes
+
+	if distancia <= rango_ataque and hay_turno:
+		golpes_restantes = golpes_por_combo
+		_cambiar_estado(Estado.PREPARAR)
+		return Vector3.ZERO
+
+	# Sin turno: rodear al jugador a cierta distancia esperando su oportunidad.
+	if not hay_turno and distancia <= distancia_rodear + 1.0:
+		var tangente := Vector3(-hacia.z, 0.0, hacia.x).normalized() * _signo_rodeo
+		var radial := hacia.normalized() * clampf(distancia - distancia_rodear, -1.0, 1.0)
+		var rodeo := (tangente * 0.7 + radial).normalized() * velocidad_caminar
+		return rodeo + _separacion() * velocidad_caminar
+
+	return (hacia.normalized() + _separacion() * 0.6).normalized() * velocidad_perseguir
+
+
+func _buscar(delta: float) -> Vector3:
+
+	if puede_ver:
+		_cambiar_estado(Estado.PERSEGUIR)
+		return Vector3.ZERO
+
+	if tiempo_estado >= tiempo_busqueda:
+		destino_patrulla = posicion_inicial
+		_cambiar_estado(Estado.PATRULLA)
+		return Vector3.ZERO
+
+	var hacia := ultima_pos_conocida - global_position
+	hacia.y = 0.0
+
+	# Llegó: mirar alrededor.
+	if hacia.length() < 1.0:
+		rotation.y += 1.5 * delta
+		return Vector3.ZERO
+
+	_girar_hacia(hacia, delta)
+	return (hacia.normalized() + _separacion() * 0.5).normalized() * velocidad_perseguir * 0.8
+
+
+# =========================================================
+# PERCEPCIÓN Y GRUPO
+# =========================================================
+
+func _en_combate() -> bool:
+	return estado in [Estado.PERSEGUIR, Estado.BUSCAR, Estado.PREPARAR,
+		Estado.ATACAR, Estado.RECUPERAR, Estado.ATURDIDO]
+
+
+## De lo barato a lo caro: distancia, cono de visión y por último un raycast.
+func _percibir() -> void:
+
+	puede_ver = false
+	if not _jugador_disponible():
+		return
+
+	var hacia := jugador.global_position - global_position
+	var rango := rango_olvidar if _en_combate() else rango_vision
+	if hacia.length_squared() > rango * rango:
+		return
+
+	# Fuera de combate solo ve hacia delante (salvo que estés muy cerca: te oye).
+	var plano := Vector3(hacia.x, 0.0, hacia.z)
+	if not _en_combate() and plano.length() > radio_oido and angulo_vision < 360.0:
+		if rad_to_deg(_adelante().angle_to(plano.normalized())) > angulo_vision * 0.5:
+			return
+
+	if _linea_de_vision():
+		puede_ver = true
+		ultima_pos_conocida = jugador.global_position
+
+
+## Raycast a la cabeza y al pecho del jugador; basta con ver uno de los dos.
+func _linea_de_vision() -> bool:
+
+	var espacio := get_world_3d().direct_space_state
+	var ojos := global_position + Vector3.UP * (1.7 * escala)
+	var excluir: Array[RID] = [get_rid()]
+	for otro in get_tree().get_nodes_in_group("enemigos"):
+		if otro is CollisionObject3D:
+			excluir.append((otro as CollisionObject3D).get_rid())
+
+	for altura in [1.0, 0.2]:
+		var consulta := PhysicsRayQueryParameters3D.create(ojos, jugador.global_position + Vector3.UP * altura)
+		consulta.exclude = excluir
+		var golpe := espacio.intersect_ray(consulta)
+		if golpe.is_empty() or golpe.collider == jugador:
+			return true
+
+	return false
+
+
+## Cuántos enemigos (aparte de este) están preparando o lanzando un ataque.
+func _atacantes_activos() -> int:
+	var cuenta := 0
+	for otro in get_tree().get_nodes_in_group("enemigos"):
+		if otro != self and otro is Enemigo:
+			var e := otro as Enemigo
+			if e.estado == Estado.PREPARAR or e.estado == Estado.ATACAR:
+				cuenta += 1
+	return cuenta
+
+
+## Empuje suave para no amontonarse con otros enemigos.
+func _separacion() -> Vector3:
+	var fuerza := Vector3.ZERO
+	for otro in get_tree().get_nodes_in_group("enemigos"):
+		if otro == self or not otro is Node3D:
+			continue
+		var lejos := global_position - (otro as Node3D).global_position
+		lejos.y = 0.0
+		var d := lejos.length()
+		if d > 0.01 and d < radio_separacion:
+			fuerza += lejos.normalized() * (1.0 - d / radio_separacion)
+	return fuerza
+
+
+func _preparar(delta: float) -> void:
+
+	# Sigue apuntando al jugador durante el aviso (más lento al final).
+	if jugador and tiempo_estado < tiempo_preparar * 0.7:
+		var hacia := jugador.global_position - global_position
+		hacia.y = 0.0
+		_girar_hacia(hacia, delta)
+
+	if tiempo_estado >= tiempo_preparar:
+		_cambiar_estado(Estado.ATACAR)
+
+
+func _atacar() -> void:
+
+	if not golpe_hecho and tiempo_estado >= duracion_ataque * momento_golpe:
+		golpe_hecho = true
+		_comprobar_golpe()
+
+	if tiempo_estado >= duracion_ataque:
+		golpes_restantes -= 1
+		if golpes_restantes > 0 and _jugador_disponible() and _distancia_jugador() <= rango_ataque * 1.8:
+			# Siguiente golpe del combo con un aviso más corto.
+			_cambiar_estado(Estado.PREPARAR)
+			tiempo_estado = tiempo_preparar * 0.5
+		else:
+			_cambiar_estado(Estado.RECUPERAR)
+
+
+func _comprobar_golpe() -> void:
+
+	if not _jugador_disponible():
+		return
+
+	var adelante := _adelante()
+	var centro := global_position + adelante * radio_golpe * 0.7
+	var hacia := jugador.global_position - global_position
+	hacia.y = 0.0
+
+	var distancia_centro := Vector2(
+		jugador.global_position.x - centro.x,
+		jugador.global_position.z - centro.z
+	).length()
+
+	if distancia_centro > radio_golpe + 0.4:
+		return
+
+	if arco_golpe < 360.0 and hacia.length() > 0.3:
+		if rad_to_deg(adelante.angle_to(hacia.normalized())) > arco_golpe * 0.5:
+			return
+
+	var fuerza := hacia.normalized() * empuje + Vector3.UP * 2.0
+	if jugador.has_method("recibir_dano"):
+		jugador.call("recibir_dano", dano, fuerza, self)
+
+
+# =========================================================
+# RECIBIR DAÑO
+# =========================================================
+
+func recibir_dano(cantidad: float, fuerza: Vector3, atacante: Node = null) -> void:
+
+	if muerto:
+		return
+
+	vida -= cantidad
+	var era_expuesto := expuesto
+	expuesto = false
+	empuje_actual += Vector3(fuerza.x, 0, fuerza.z)
+	velocity.y = maxf(velocity.y, fuerza.y)
+
+	_numero_flotante(cantidad)
+	_destello()
+	_actualizar_etiqueta()
+
+	if vida <= 0.0:
+		_morir()
+		return
+
+	# Si alguien le pega, se da cuenta aunque esté patrullando.
+	if atacante is Node3D and estado in [Estado.PATRULLA, Estado.ALERTA, Estado.BUSCAR]:
+		jugador = atacante as Node3D
+		puede_ver = true
+		ultima_pos_conocida = jugador.global_position
+		_cambiar_estado(Estado.PERSEGUIR)
+
+	if era_expuesto:
+		return
+
+	# Aguante: suficientes golpes seguidos lo aturden.
+	dano_acumulado += cantidad
+	if dano_acumulado >= aguante:
+		dano_acumulado = 0.0
+		duracion_aturdido_actual = tiempo_aturdido
+		_cambiar_estado(Estado.ATURDIDO)
+
+	# El aguante se recupera si deja de recibir golpes.
+	var este_dano := dano_acumulado
+	await get_tree().create_timer(1.5).timeout
+	if dano_acumulado == este_dano:
+		dano_acumulado = 0.0
+
+
+func _morir() -> void:
+
+	muerto = true
+	_cambiar_estado(Estado.MUERTO)
+	_brillo_ojos(false)
+	if _tween_inclinar:
+		_tween_inclinar.kill()
+	_mover_brazo(0.0, 0.3)
+	etiqueta.text = "%s derrotado" % nombre_enemigo
+	collision_layer = 0
+
+	if raiz_visual:
+		var tween := create_tween()
+		tween.tween_property(raiz_visual, "rotation_degrees:x", -90.0, 0.5)
+		tween.tween_property(raiz_visual, "position:y", -0.3 * escala, 0.3)
+
+	await get_tree().create_timer(tiempo_reaparecer).timeout
+
+	# Reaparecer en su punto inicial.
+	global_position = posicion_inicial
+	velocity = Vector3.ZERO
+	empuje_actual = Vector3.ZERO
+	vida = vida_max
+	dano_acumulado = 0.0
+	collision_layer = 1
+	muerto = false
+	if raiz_visual:
+		raiz_visual.rotation_degrees.x = 0.0
+		raiz_visual.position.y = 0.0
+	etiqueta.visible = false
+	_cambiar_estado(Estado.PATRULLA)
+
+
+# =========================================================
+# UTILIDADES
+# =========================================================
+
+func _adelante() -> Vector3:
+	var z := global_basis.z
+	z.y = 0.0
+	return z.normalized()
+
+
+func _girar_hacia(direccion: Vector3, delta: float) -> void:
+	if direccion.length() < 0.05:
+		return
+	rotation.y = lerp_angle(rotation.y, atan2(direccion.x, direccion.z), velocidad_giro * delta)
+
+
+func _actualizar_etiqueta() -> void:
+	etiqueta.visible = true
+	var llenos := int(ceilf(clampf(vida / vida_max, 0.0, 1.0) * 10.0))
+	etiqueta.text = "%s\n%s%s" % [nombre_enemigo, "■".repeat(llenos), "□".repeat(10 - llenos)]
+
+
+func _numero_flotante(cantidad: float) -> void:
+
+	var numero := Label3D.new()
+	numero.text = str(roundi(cantidad))
+	numero.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	numero.font_size = 72
+	numero.outline_size = 12
+	numero.modulate = Color(1, 0.85, 0.3) if estado == Estado.ATURDIDO else Color(1, 0.3, 0.2)
+	_escena_actual().add_child(numero)
+	numero.global_position = global_position + Vector3(randf_range(-0.4, 0.4), 2.2 * escala, 0)
+
+	var tween := numero.create_tween().set_parallel()
+	tween.tween_property(numero, "global_position:y", numero.global_position.y + 1.2, 0.7)
+	tween.tween_property(numero, "modulate:a", 0.0, 0.7)
+	tween.chain().tween_callback(numero.queue_free)
+
+
+# =========================================================
+# CUERPO PROVISIONAL (sustituir por un modelo más adelante)
+# =========================================================
+
+func _crear_colision() -> void:
+	var forma := CapsuleShape3D.new()
+	forma.radius = 0.45 * escala
+	forma.height = 1.9 * escala
+	var colision := CollisionShape3D.new()
+	colision.shape = forma
+	colision.position.y = 0.95 * escala
+	add_child(colision)
+
+
+func _crear_cuerpo() -> void:
+
+	raiz_visual = Node3D.new()
+	add_child(raiz_visual)
+
+	material_cuerpo = StandardMaterial3D.new()
+	material_cuerpo.albedo_color = color
+
+	material_ojos = StandardMaterial3D.new()
+	material_ojos.albedo_color = Color(0.1, 0.1, 0.1)
+	material_ojos.emission_enabled = true
+	material_ojos.emission = color_ojos
+	material_ojos.emission_energy_multiplier = 0.0
+
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.45 * escala
+	torso.height = 1.5 * escala
+	torso.material = material_cuerpo
+	_parte(raiz_visual, torso, Vector3(0, 0.75, 0) * escala)
+
+	var cabeza := SphereMesh.new()
+	cabeza.radius = 0.3 * escala
+	cabeza.height = 0.6 * escala
+	cabeza.material = material_cuerpo
+	_parte(raiz_visual, cabeza, Vector3(0, 1.75, 0) * escala)
+
+	var ojo := BoxMesh.new()
+	ojo.size = Vector3(0.1, 0.06, 0.05) * escala
+	ojo.material = material_ojos
+	_parte(raiz_visual, ojo, Vector3(-0.11, 1.8, 0.27) * escala)
+	_parte(raiz_visual, ojo, Vector3(0.11, 1.8, 0.27) * escala)
+
+	# Brazo con arma: gira desde el hombro al atacar.
+	brazo = Node3D.new()
+	brazo.position = Vector3(0.55, 1.35, 0) * escala
+	raiz_visual.add_child(brazo)
+
+	var antebrazo := BoxMesh.new()
+	antebrazo.size = Vector3(0.18, 0.7, 0.18) * escala
+	antebrazo.material = material_cuerpo
+	_parte(brazo, antebrazo, Vector3(0, -0.35, 0) * escala)
+
+	var mat_arma := StandardMaterial3D.new()
+	mat_arma.albedo_color = Color(0.55, 0.55, 0.6)
+	mat_arma.metallic = 0.8
+	var arma := BoxMesh.new()
+	arma.size = Vector3(0.08, 0.12, 1.2) * escala
+	arma.material = mat_arma
+	_parte(brazo, arma, Vector3(0, -0.7, 0.55) * escala)
+
+
+func _parte(padre: Node3D, malla: Mesh, posicion: Vector3) -> MeshInstance3D:
+	var instancia := MeshInstance3D.new()
+	instancia.mesh = malla
+	instancia.position = posicion
+	padre.add_child(instancia)
+	return instancia
+
+
+var _tween_brazo: Tween
+var _tween_inclinar: Tween
+
+
+func _mover_brazo(grados: float, duracion: float) -> void:
+	if brazo == null:
+		return
+	if _tween_brazo:
+		_tween_brazo.kill()
+	_tween_brazo = create_tween()
+	_tween_brazo.tween_property(brazo, "rotation_degrees:x", grados, maxf(duracion, 0.01))
+
+
+func _inclinar(grados: float, duracion: float) -> void:
+	if raiz_visual == null or muerto:
+		return
+	if _tween_inclinar:
+		_tween_inclinar.kill()
+	_tween_inclinar = create_tween()
+	_tween_inclinar.tween_property(raiz_visual, "rotation_degrees:x", grados, maxf(duracion, 0.01))
+
+
+func _brillo_ojos(encendido: bool) -> void:
+	if material_ojos:
+		material_ojos.emission = color_imparable if (encendido and imparable) else color_ojos
+		material_ojos.emission_energy_multiplier = (10.0 if imparable else 6.0) if encendido else 0.0
+
+
+var _tween_aplastar: Tween
+
+
+func _destello() -> void:
+	if material_cuerpo == null:
+		return
+	material_cuerpo.albedo_color = Color.WHITE
+	var tween := create_tween()
+	tween.tween_property(material_cuerpo, "albedo_color", color, 0.15)
+
+	# Aplastar y estirar: se encoge al recibir el golpe y rebota con sobreimpulso.
+	if raiz_visual:
+		if _tween_aplastar:
+			_tween_aplastar.kill()
+		raiz_visual.scale = Vector3(1.15, 0.82, 1.15)
+		_tween_aplastar = create_tween()
+		_tween_aplastar.tween_property(raiz_visual, "scale", Vector3.ONE, 0.2) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# =========================================================
+# PARADA
+# =========================================================
+
+## Lo llama el jugador cuando hace una parada perfecta.
+func recibir_parada(duracion: float) -> void:
+
+	if muerto:
+		return
+
+	dano_acumulado = 0.0
+	duracion_aturdido_actual = duracion
+	_cambiar_estado(Estado.ATURDIDO)
+	expuesto = true
+
+	# Retrocede tambaleándose.
+	empuje_actual = -_adelante() * 3.0
+	_mover_brazo(60.0, 0.12)
+	_inclinar(-25.0, 0.15)
+
+	var aviso := Label3D.new()
+	aviso.text = "¡EXPUESTO!"
+	aviso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	aviso.font_size = 64
+	aviso.outline_size = 12
+	aviso.modulate = Color(1, 0.9, 0.3)
+	_escena_actual().add_child(aviso)
+	aviso.global_position = global_position + Vector3.UP * (2.6 * escala)
+
+	var tween := aviso.create_tween().set_parallel()
+	tween.tween_property(aviso, "global_position:y", aviso.global_position.y + 0.8, duracion)
+	tween.tween_property(aviso, "modulate:a", 0.0, duracion)
+	tween.chain().tween_callback(aviso.queue_free)
+
+
+## Nodo donde añadir efectos sueltos (números, avisos). Funciona aunque no haya escena principal.
+func _escena_actual() -> Node:
+	var escena := get_tree().current_scene
+	return escena if escena else get_tree().root

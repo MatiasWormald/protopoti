@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_mango"]
+albedo_color = Color(0.36, 0.24, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_piedra"]
+albedo_color = Color(0.48, 0.48, 0.46, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_atadura"]
+albedo_color = Color(0.55, 0.45, 0.3, 1)
+
+[sub_resource type="CylinderMesh" id="Cil_mango"]
+material = SubResource("Mat_mango")
+top_radius = 0.045
+bottom_radius = 0.055
+height = 1.6
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Cil_punta"]
+material = SubResource("Mat_piedra")
+top_radius = 0.0
+bottom_radius = 0.09
+height = 0.55
+radial_segments = 6
+
+[sub_resource type="BoxMesh" id="Box_atadura"]
+material = SubResource("Mat_atadura")
+size = Vector3(0.16, 0.2, 0.16)
+
+[node name="Pico" type="Node3D"]
+
+[node name="Mango" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("Cil_mango")
+
+[node name="PuntaA" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.34, -0.94, 0, 0.94, 0.34, 0, 0, 0, 1, 0.25, 1.33, 0)
+mesh = SubResource("Cil_punta")
+
+[node name="PuntaB" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.34, 0.94, 0, -0.94, 0.34, 0, 0, 0, 1, -0.25, 1.33, 0)
+mesh = SubResource("Cil_punta")
+
+[node name="Atadura" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("Box_atadura")

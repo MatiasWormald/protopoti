@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemigos/enemigo.gd" id="1_enemigo"]
+
+[node name="Bruto" type="CharacterBody3D"]
+script = ExtResource("1_enemigo")
+nombre_enemigo = "Bruto"
+vida_max = 160.0
+aguante = 40.0
+tiempo_aturdido = 1.0
+velocidad_caminar = 1.0
+velocidad_perseguir = 2.2
+velocidad_giro = 3.0
+rango_vision = 10.0
+rango_ataque = 2.6
+dano = 28.0
+empuje = 12.0
+tiempo_preparar = 1.1
+duracion_ataque = 0.5
+avance_ataque = 3.0
+radio_golpe = 2.4
+arco_golpe = 200.0
+tiempo_recuperar = 1.4
+escala = 1.45
+color = Color(0.45, 0.3, 0.25, 1)
+color_ojos = Color(1, 0.55, 0.1, 1)
+probabilidad_imparable = 0.4
+distancia_rodear = 4.5
+max_atacantes = 2

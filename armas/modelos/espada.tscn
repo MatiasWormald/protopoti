@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_hoja"]
+albedo_color = Color(0.8, 0.82, 0.88, 1)
+metallic = 0.9
+roughness = 0.25
+
+[sub_resource type="StandardMaterial3D" id="Mat_mango"]
+albedo_color = Color(0.3, 0.18, 0.1, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_guarda"]
+albedo_color = Color(0.7, 0.55, 0.2, 1)
+metallic = 0.7
+
+[sub_resource type="BoxMesh" id="Box_hoja"]
+material = SubResource("Mat_hoja")
+size = Vector3(0.18, 2.2, 0.05)
+
+[sub_resource type="BoxMesh" id="Box_guarda"]
+material = SubResource("Mat_guarda")
+size = Vector3(0.6, 0.08, 0.12)
+
+[sub_resource type="CylinderMesh" id="Cil_mango"]
+material = SubResource("Mat_mango")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.9
+
+[node name="Espada" type="Node3D"]
+
+[node name="Hoja" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("Box_hoja")
+
+[node name="Guarda" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("Box_guarda")
+
+[node name="Mango" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("Cil_mango")

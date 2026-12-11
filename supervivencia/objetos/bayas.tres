@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DatosObjeto" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/datos_objeto.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bayas"
+nombre = "Bayas"
+descripcion = "Crudas. Dan sobre todo estamina."
+es_comida = true
+vida = 8.0
+estamina = 22.0
+duracion = 480.0
+regen_vida = 0.0

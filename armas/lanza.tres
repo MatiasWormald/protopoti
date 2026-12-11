@@ -1,0 +1,142 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://armas/datos_arma.gd" id="1_arma"]
+[ext_resource type="Script" path="res://armas/datos_ataque.gd" id="2_ataque"]
+[ext_resource type="PackedScene" path="res://armas/modelos/lanza.tscn" id="3_modelo"]
+
+[sub_resource type="Resource" id="l_l1"]
+script = ExtResource("2_ataque")
+nombre = "Estocada"
+animacion = &"Attack02"
+frame_golpe = 12.0
+frames_activos = 3.0
+frame_fin = 30.0
+velocidad = 1.5
+dano = 9.0
+empuje = 3.0
+hitstop = 0.03
+alcance = 2.4
+radio = 0.6
+angulo_arco = 35.0
+avance = 1.0
+estamina = 6.0
+
+[sub_resource type="Resource" id="l_l2"]
+script = ExtResource("2_ataque")
+nombre = "Estocada rápida"
+animacion = &"Attack02"
+frame_golpe = 12.0
+frames_activos = 3.0
+frame_fin = 30.0
+velocidad = 1.6
+dano = 9.0
+empuje = 3.0
+hitstop = 0.03
+alcance = 2.4
+radio = 0.6
+angulo_arco = 35.0
+avance = 1.0
+estamina = 6.0
+
+[sub_resource type="Resource" id="l_l3"]
+script = ExtResource("2_ataque")
+nombre = "Barrido de asta"
+animacion = &"Attack01"
+frame_golpe = 23.0
+frames_activos = 3.0
+frame_fin = 35.0
+velocidad = 1.3
+dano = 12.0
+empuje = 6.0
+hitstop = 0.05
+alcance = 1.6
+radio = 1.4
+angulo_arco = 200.0
+avance = 0.5
+estamina = 9.0
+
+[sub_resource type="Resource" id="l_p1"]
+script = ExtResource("2_ataque")
+nombre = "Lanzazo"
+animacion = &"Attack02"
+frame_golpe = 12.0
+frames_activos = 3.0
+frame_fin = 30.0
+velocidad = 0.8
+dano = 24.0
+empuje = 9.0
+hitstop = 0.1
+alcance = 3.0
+radio = 0.6
+angulo_arco = 25.0
+avance = 3.0
+estamina = 20.0
+
+[sub_resource type="Resource" id="l_run"]
+script = ExtResource("2_ataque")
+nombre = "Embestida de lanza"
+animacion = &"Attack02"
+frame_golpe = 12.0
+frames_activos = 3.0
+frame_fin = 30.0
+velocidad = 1.1
+dano = 22.0
+empuje = 10.0
+hitstop = 0.09
+alcance = 2.6
+radio = 0.7
+angulo_arco = 35.0
+avance = 10.0
+estamina = 18.0
+
+[sub_resource type="Resource" id="l_air"]
+script = ExtResource("2_ataque")
+nombre = "Lanza en picado"
+animacion = &"Attack03"
+frame_golpe = 18.0
+frames_activos = 3.0
+frame_fin = 30.0
+dano = 22.0
+empuje = 4.0
+empuje_vertical = -2.0
+hitstop = 0.1
+alcance = 1.2
+radio = 0.9
+angulo_arco = 60.0
+impulso_vertical = -10.0
+estamina = 18.0
+
+[sub_resource type="Resource" id="l_rem"]
+script = ExtResource("2_ataque")
+nombre = "Molino"
+animacion = &"Attack01"
+frame_golpe = 23.0
+frames_activos = 3.0
+frame_fin = 35.0
+velocidad = 0.9
+dano = 18.0
+empuje = 8.0
+empuje_vertical = 2.0
+hitstop = 0.08
+alcance = 0.0
+radio = 2.6
+angulo_arco = 360.0
+estamina = 22.0
+
+[resource]
+script = ExtResource("1_arma")
+nombre = "Lanza de sílex"
+tipo_herramienta = "ninguna"
+modelo = ExtResource("3_modelo")
+transform_en_mano = Transform3D(0.15326759, 0.21192187, 0.6493059, 0.6744284, 0.058229145, -0.17820266, -0.107962236, 0.6646042, -0.19143055, -0.04931575, 0.5015395, 0.16153006)
+multiplicador_velocidad = 1.0
+reduccion_bloqueo = 0.35
+estamina_por_dano = 0.9
+ventana_parada = 0.2
+aturdimiento_parada = 1.2
+multiplicador_critico = 3.0
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("l_l1"), SubResource("l_l2"), SubResource("l_l3")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("l_p1")])
+ataque_corriendo = SubResource("l_run")
+ataque_aereo = SubResource("l_air")
+remate = SubResource("l_rem")

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://mundo/prueba/generador_mundo.gd" id="1_gen"]
+[ext_resource type="PackedScene" uid="uid://cy3rmldfvxsh" path="res://jugador/jugador.tscn" id="2_jugador"]
+
+[node name="MundoPrueba" type="Node3D"]
+script = ExtResource("1_gen")
+
+[node name="Jugador" parent="." instance=ExtResource("2_jugador")]

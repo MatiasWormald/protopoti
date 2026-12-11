@@ -1,0 +1,314 @@
+extends Control
+## Menú principal: Continuar, Nueva partida, Partidas guardadas (ver, cargar, eliminar),
+## Ajustes y Salir. Es la escena principal del proyecto.
+
+const MUNDO := "res://mundo/prueba/mundo_prueba.tscn"
+
+var boton_continuar: Button
+var info_continuar: Label
+var contenido: PanelContainer
+var lista_partidas: VBoxContainer
+var campo_nombre: LineEdit
+var campo_semilla: LineEdit
+var confirmar: ConfirmationDialog
+var cargando: Control
+var _ruta_a_eliminar := ""
+
+
+func _ready() -> void:
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Partidas.importar_antigua()
+	_construir()
+	_actualizar_continuar()
+	if not Partidas.listar().is_empty():
+		boton_continuar.grab_focus()
+
+
+# =========================================================
+# CONSTRUCCIÓN
+# =========================================================
+
+func _construir() -> void:
+	var fondo := TextureRect.new()
+	fondo.texture = load("res://ui/fondo_menu.png")
+	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	add_child(fondo)
+
+	# Oscurece la izquierda para que se lean los botones.
+	var degradado := TextureRect.new()
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0, 0, 0, 0.85))
+	grad.set_color(1, Color(0, 0, 0, 0.25))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill_to = Vector2(1, 0)
+	degradado.texture = tex
+	degradado.set_anchors_preset(Control.PRESET_FULL_RECT)
+	degradado.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	add_child(degradado)
+
+	var margen := MarginContainer.new()
+	margen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for lado in ["left", "right", "top", "bottom"]:
+		margen.add_theme_constant_override("margin_" + lado, 40)
+	add_child(margen)
+
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 30)
+	margen.add_child(fila)
+
+	# ---- Columna de botones ----
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_child(col)
+
+	var titulo := EstiloMenu.etiqueta("HOLLOW IMPACT", 54, EstiloMenu.ORO)
+	titulo.add_theme_color_override("font_outline_color", Color(0.15, 0.08, 0.02))
+	titulo.add_theme_constant_override("outline_size", 10)
+	col.add_child(titulo)
+	col.add_child(EstiloMenu.etiqueta("Prototipo · supervivencia y combate", 17, Color(1, 1, 1, 0.7)))
+	var hueco := Control.new()
+	hueco.custom_minimum_size = Vector2(0, 24)
+	col.add_child(hueco)
+
+	boton_continuar = EstiloMenu.boton("Continuar", _continuar, 320)
+	col.add_child(boton_continuar)
+	info_continuar = EstiloMenu.etiqueta("", 14, Color(1, 1, 1, 0.65))
+	col.add_child(info_continuar)
+	col.add_child(EstiloMenu.boton("Nueva partida", _mostrar_nueva, 320))
+	col.add_child(EstiloMenu.boton("Partidas guardadas", _mostrar_partidas, 320))
+	col.add_child(EstiloMenu.boton("Ajustes", _mostrar_ajustes, 320))
+	col.add_child(EstiloMenu.boton("Salir", func() -> void: get_tree().quit(), 320))
+
+	# ---- Panel de la derecha (cambia según la opción) ----
+	var derecha := CenterContainer.new()
+	derecha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila.add_child(derecha)
+	contenido = EstiloMenu.panel(Color(0.07, 0.06, 0.05, 0.93))
+	# La interfaz se diseña para 1152 x 648 y se escala: columna (~450) + panel (560) caben.
+	contenido.custom_minimum_size = Vector2(560, 0)
+	contenido.visible = false
+	derecha.add_child(contenido)
+
+	confirmar = ConfirmationDialog.new()
+	confirmar.title = "Eliminar partida"
+	confirmar.ok_button_text = "Eliminar"
+	confirmar.cancel_button_text = "Cancelar"
+	confirmar.confirmed.connect(_eliminar_confirmado)
+	add_child(confirmar)
+
+	cargando = ColorRect.new()
+	(cargando as ColorRect).color = Color(0, 0, 0, 0.75)
+	cargando.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cargando.visible = false
+	var texto_cargando := EstiloMenu.etiqueta("Cargando el mundo...", 30, EstiloMenu.ORO)
+	texto_cargando.set_anchors_preset(Control.PRESET_CENTER)
+	texto_cargando.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	texto_cargando.grow_vertical = Control.GROW_DIRECTION_BOTH
+	cargando.add_child(texto_cargando)
+	add_child(cargando)
+
+
+func _limpiar_contenido(titulo: String) -> VBoxContainer:
+	for h in contenido.get_children():
+		h.queue_free()
+	contenido.visible = true
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	contenido.add_child(col)
+	col.add_child(EstiloMenu.etiqueta(titulo, 26, EstiloMenu.ORO))
+	return col
+
+
+# =========================================================
+# CONTINUAR
+# =========================================================
+
+func _actualizar_continuar() -> void:
+	var lista := Partidas.listar()
+	var hay := not lista.is_empty() and String(lista[0]["error"]) == ""
+	boton_continuar.disabled = not hay
+	info_continuar.text = ("   %s · %s" % [lista[0]["nombre"], Partidas.fecha_legible(lista[0]["fecha"])]) if hay else "   No hay partidas guardadas"
+
+
+func _continuar() -> void:
+	var lista := Partidas.listar()
+	if not lista.is_empty():
+		cargar_partida(String(lista[0]["ruta"]))
+
+
+# =========================================================
+# NUEVA PARTIDA
+# =========================================================
+
+func _mostrar_nueva() -> void:
+	var col := _limpiar_contenido("Nueva partida")
+	col.add_child(EstiloMenu.etiqueta("Nombre", 17))
+	campo_nombre = LineEdit.new()
+	campo_nombre.text = "Partida %d" % (Partidas.listar().size() + 1)
+	campo_nombre.max_length = 30
+	campo_nombre.custom_minimum_size = Vector2(0, 40)
+	campo_nombre.add_theme_font_size_override("font_size", 18)
+	col.add_child(campo_nombre)
+	var ayuda_semilla := EstiloMenu.etiqueta("Semilla del mundo (vacío = al azar). La misma semilla da el mismo mundo.", 15, Color(1, 1, 1, 0.7))
+	ayuda_semilla.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(ayuda_semilla)
+	campo_semilla = LineEdit.new()
+	campo_semilla.placeholder_text = "al azar"
+	campo_semilla.max_length = 9
+	campo_semilla.custom_minimum_size = Vector2(0, 40)
+	campo_semilla.add_theme_font_size_override("font_size", 18)
+	col.add_child(campo_semilla)
+	col.add_child(EstiloMenu.boton("Empezar", func() -> void: nueva_partida(campo_nombre.text, campo_semilla.text), 220))
+	campo_nombre.grab_focus()
+	campo_nombre.select_all()
+
+
+func nueva_partida(nombre: String, semilla_texto: String) -> void:
+	nombre = nombre.strip_edges()
+	if nombre == "":
+		nombre = "Partida %d" % (Partidas.listar().size() + 1)
+	var semilla := randi_range(1, 999999)
+	if semilla_texto.strip_edges().is_valid_int():
+		semilla = absi(semilla_texto.strip_edges().to_int())
+	Guardado.ruta = Partidas.ruta_nueva(nombre)
+	Guardado.nombre_partida = nombre
+	Guardado.tiempo_jugado = 0.0
+	GeneradorMundo.semilla_pendiente = semilla
+	_ir_al_mundo()
+
+
+# =========================================================
+# PARTIDAS GUARDADAS
+# =========================================================
+
+func _mostrar_partidas() -> void:
+	var col := _limpiar_contenido("Partidas guardadas")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 430)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	lista_partidas = VBoxContainer.new()
+	lista_partidas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_partidas.add_theme_constant_override("separation", 8)
+	scroll.add_child(lista_partidas)
+	_llenar_partidas()
+
+
+func _llenar_partidas() -> void:
+	if lista_partidas == null:
+		return
+	for h in lista_partidas.get_children():
+		h.queue_free()
+	var lista := Partidas.listar()
+	if lista.is_empty():
+		lista_partidas.add_child(EstiloMenu.etiqueta("Todavía no hay partidas. Empieza una con «Nueva partida».", 17, Color(1, 1, 1, 0.7)))
+		return
+	for p in lista:
+		lista_partidas.add_child(_fila_partida(p))
+
+
+func _fila_partida(p: Dictionary) -> Control:
+	var caja := PanelContainer.new()
+	var fondo := StyleBoxFlat.new()
+	fondo.bg_color = Color(0.13, 0.1, 0.08, 0.95)
+	fondo.set_corner_radius_all(4)
+	fondo.set_content_margin_all(8)
+	caja.add_theme_stylebox_override("panel", fondo)
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 12)
+	caja.add_child(fila)
+
+	var mini := TextureRect.new()
+	mini.custom_minimum_size = Vector2(128, 72)
+	mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mini.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	mini.texture = Partidas.miniatura(p["ruta"])
+	if mini.texture == null:
+		var hueco := ColorRect.new()
+		hueco.color = Color(0.2, 0.17, 0.13)
+		hueco.set_anchors_preset(Control.PRESET_FULL_RECT)
+		mini.add_child(hueco)
+	fila.add_child(mini)
+
+	var textos := VBoxContainer.new()
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_child(textos)
+	textos.add_child(EstiloMenu.etiqueta(p["nombre"], 20))
+	if String(p["error"]) != "":
+		textos.add_child(EstiloMenu.etiqueta(p["error"], 14, Color(1, 0.5, 0.45)))
+	else:
+		textos.add_child(EstiloMenu.etiqueta("Guardada: %s" % Partidas.fecha_legible(p["fecha"]), 14, Color(1, 1, 1, 0.75)))
+		textos.add_child(EstiloMenu.etiqueta("Jugado: %s  ·  Semilla %d" % [Partidas.tiempo_legible(p["tiempo_jugado"]), p["semilla"]], 14, Color(1, 1, 1, 0.6)))
+
+	var botones := VBoxContainer.new()
+	botones.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_child(botones)
+	var b_cargar := EstiloMenu.boton("Cargar", func() -> void: cargar_partida(p["ruta"]), 120)
+	b_cargar.disabled = String(p["error"]) != ""
+	botones.add_child(b_cargar)
+	botones.add_child(EstiloMenu.boton("Eliminar", func() -> void: _pedir_eliminar(p), 120))
+	return caja
+
+
+func _pedir_eliminar(p: Dictionary) -> void:
+	_ruta_a_eliminar = p["ruta"]
+	confirmar.dialog_text = "¿Eliminar «%s»?\nSe borrarán la partida y su copia de seguridad.\nNo se puede deshacer." % p["nombre"]
+	confirmar.popup_centered()
+
+
+func _eliminar_confirmado() -> void:
+	if _ruta_a_eliminar != "":
+		Partidas.eliminar(_ruta_a_eliminar)
+		_ruta_a_eliminar = ""
+	_llenar_partidas()
+	_actualizar_continuar()
+
+
+func cargar_partida(ruta: String) -> void:
+	var r := Guardado.leer(ruta)
+	var datos: Dictionary = r["datos"]
+	if datos.is_empty():
+		info_continuar.text = "   " + String(r["error"])
+		return
+	Guardado.ruta = ruta
+	Guardado.nombre_partida = String(datos.get("nombre", ruta.get_file().get_basename()))
+	Guardado.tiempo_jugado = float(datos.get("tiempo_jugado", 0.0))
+	# Se genera directamente el mundo de esa semilla (sin recargar dos veces).
+	GeneradorMundo.semilla_pendiente = int(datos["semilla"])
+	_ir_al_mundo()
+
+
+func _ir_al_mundo() -> void:
+	cargando.visible = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().change_scene_to_file(MUNDO)
+
+
+# =========================================================
+# AJUSTES
+# =========================================================
+
+func _mostrar_ajustes() -> void:
+	var col := _limpiar_contenido("Ajustes")
+	col.add_child(EstiloMenu.etiqueta("Calidad gráfica (también con F3 durante el juego)", 17))
+	col.add_child(EstiloMenu.selector_calidad(get_tree()))
+	var explica := EstiloMenu.etiqueta("Baja: menos hierba, sin efectos caros y resolución 3D al 77 %.\nMedia: equilibrada (recomendada).\nAlta: toda la hierba, SSAO, niebla volumétrica y sombras de la fogata.", 15, Color(1, 1, 1, 0.7))
+	explica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(explica)
+	col.add_child(HSeparator.new())
+	var carpeta := ProjectSettings.globalize_path(Partidas.carpeta)
+	col.add_child(EstiloMenu.etiqueta("Las partidas se guardan en:", 15))
+	var ruta := LineEdit.new()
+	ruta.text = carpeta
+	ruta.editable = false
+	col.add_child(ruta)
+	col.add_child(EstiloMenu.boton("Abrir la carpeta de partidas", func() -> void:
+		Partidas.asegurar_carpeta()
+		OS.shell_open(carpeta), 320))

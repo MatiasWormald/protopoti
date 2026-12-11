@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DatosObjeto" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/datos_objeto.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "setas"
+nombre = "Setas"
+descripcion = "Crecen bajo los árboles del bosque. Dan sobre todo vida."
+es_comida = true
+vida = 18.0
+estamina = 8.0
+duracion = 600.0
+regen_vida = 0.5

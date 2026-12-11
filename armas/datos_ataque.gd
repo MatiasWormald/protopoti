@@ -1,0 +1,60 @@
+@tool
+class_name DatosAtaque
+extends Resource
+## Un movimiento de ataque. Cada arma arma sus combos con una lista de estos.
+## Los tiempos se escriben en FRAMES de la animación (como los ves en Blender).
+
+@export var nombre: String = "Ataque"
+
+@export_group("Animación")
+## Nombre de la animación en el AnimationPlayer del personaje.
+@export var animacion: StringName = &"Attack01"
+## Velocidad de reproducción. <1 = más lento y pesado, >1 = más rápido.
+@export_range(0.1, 3.0, 0.05) var velocidad: float = 1.0
+## Frame en el que empieza a cortar (se activa el golpe).
+@export var frame_golpe: float = 12.0
+## Cuántos frames dura activo el golpe (puede golpear durante ese rango).
+@export var frames_activos: float = 3.0
+## Frame en el que el ataque termina y se vuelve al control normal.
+@export var frame_fin: float = 30.0
+## Frame desde el que se puede encadenar el siguiente golpe del combo.
+## Si es -1 se usa frame_golpe + frames_activos (justo después de cortar).
+@export var frame_cancelar: float = -1.0
+
+@export_group("Daño")
+@export var dano: float = 10.0
+## Fuerza con la que empuja al enemigo.
+@export var empuje: float = 4.0
+## Empuje hacia arriba (lanzar al aire).
+@export var empuje_vertical: float = 0.0
+## Tiempo que se congela el juego al impactar (sensación de golpe).
+@export_range(0.0, 0.3, 0.01) var hitstop: float = 0.05
+
+@export_group("Alcance (hitbox)")
+## Distancia al frente del personaje donde se centra el golpe.
+@export var alcance: float = 1.4
+## Radio de la esfera del golpe.
+@export var radio: float = 1.0
+## Ángulo del arco frente al personaje (360 = golpe giratorio).
+@export_range(10.0, 360.0, 5.0) var angulo_arco: float = 120.0
+
+@export_group("Movimiento")
+## Impulso hacia delante al empezar el golpe (estocada / embestida).
+@export var avance: float = 0.0
+## Impulso vertical al empezar el golpe (golpe ascendente, salto-ataque).
+@export var impulso_vertical: float = 0.0
+## Si es true, el jugador puede moverse libremente durante el ataque.
+@export var permite_moverse: bool = false
+## Si es true, el personaje gira hacia la cámara al iniciar el golpe.
+@export var orientar_a_camara: bool = true
+
+@export_group("Coste")
+@export var estamina: float = 10.0
+
+
+func segundos(frame: float, fps: float) -> float:
+	return frame / fps
+
+
+func get_frame_cancelar() -> float:
+	return frame_golpe + frames_activos if frame_cancelar < 0.0 else frame_cancelar

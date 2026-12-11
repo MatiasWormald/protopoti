@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DatosReceta" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/datos_receta.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Brocheta de setas"
+ingredientes = Dictionary[String, int]({"setas": 3, "rama": 1})
+estacion = "fogata"
+resultado = "brocheta_setas"
+cantidad = 1

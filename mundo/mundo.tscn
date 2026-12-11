@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://bmw8g1fjbo8lh"]
+
+[ext_resource type="PackedScene" uid="uid://cy3rmldfvxsh" path="res://jugador/jugador.tscn" id="1_6ba58"]
+[ext_resource type="PackedScene" path="res://enemigos/entrenamiento/muneco_entrenamiento.tscn" id="2_muneco"]
+[ext_resource type="PackedScene" path="res://enemigos/enemigo_bandido.tscn" id="3_bandido"]
+[ext_resource type="PackedScene" path="res://enemigos/enemigo_bruto.tscn" id="4_bruto"]
+[ext_resource type="PackedScene" path="res://enemigos/enemigo_acechador.tscn" id="5_acechador"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_i33ed"]
+size = Vector3(80, 1, 80)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_i33ed"]
+size = Vector3(80, 1, 80)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_bfdgq"]
+
+[sub_resource type="Sky" id="Sky_7butj"]
+sky_material = SubResource("ProceduralSkyMaterial_bfdgq")
+
+[sub_resource type="Environment" id="Environment_i33ed"]
+background_mode = 2
+sky = SubResource("Sky_7butj")
+
+[node name="Mundo" type="Node3D" unique_id=1770935708]
+
+[node name="Suelo" type="StaticBody3D" parent="." unique_id=237908455]
+constant_linear_velocity = Vector3(0, -0.5, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Suelo" unique_id=471003947]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.009804249, -0.02125454, 0.0007891655)
+mesh = SubResource("BoxMesh_i33ed")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Suelo" unique_id=1372823690]
+shape = SubResource("BoxShape3D_i33ed")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1993157682]
+transform = Transform3D(0.8660254, 0.35355338, 0.35355338, 0, 0.70710677, -0.70710677, -0.5, 0.6123724, 0.6123724, 0, 0, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1381823010]
+environment = SubResource("Environment_i33ed")
+
+[node name="Jugador" parent="." unique_id=220843278 instance=ExtResource("1_6ba58")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2291439, 2.716268, -2.954576)
+
+[node name="Muneco1" parent="." instance=ExtResource("2_muneco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.6, -8.0)
+
+[node name="Muneco2" parent="." instance=ExtResource("2_muneco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.6, -8.0)
+
+[node name="Muneco3" parent="." instance=ExtResource("2_muneco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9, 0.6, -8.0)
+
+[node name="Bandido1" parent="." instance=ExtResource("3_bandido")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.6, 14)
+
+[node name="Bandido2" parent="." instance=ExtResource("3_bandido")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.6, 16)
+
+[node name="Bruto1" parent="." instance=ExtResource("4_bruto")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.6, 22)
+
+[node name="Acechador1" parent="." instance=ExtResource("5_acechador")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.6, 24)
+
+[node name="Acechador2" parent="." instance=ExtResource("5_acechador")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0.6, 26)

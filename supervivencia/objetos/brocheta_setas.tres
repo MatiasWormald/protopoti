@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DatosObjeto" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/datos_objeto.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "brocheta_setas"
+nombre = "Brocheta de setas"
+descripcion = "Setas asadas al fuego. Mucha vida y buena regeneración."
+es_comida = true
+vida = 30.0
+estamina = 12.0
+duracion = 900.0
+regen_vida = 1.5
+pila = 10

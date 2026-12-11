@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DatosPieza" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/construccion/datos_pieza.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Fogata"
+tipo = "fogata"
+coste = Dictionary[String, int]({"piedra": 5, "madera": 2})
+orden = 6
+necesita_banco = true

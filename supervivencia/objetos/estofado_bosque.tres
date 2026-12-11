@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DatosObjeto" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/datos_objeto.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "estofado_bosque"
+nombre = "Estofado del bosque"
+descripcion = "Setas y bayas cocidas. Vida y estamina equilibradas."
+es_comida = true
+vida = 25.0
+estamina = 30.0
+duracion = 1200.0
+regen_vida = 2.0
+pila = 10

@@ -1,0 +1,95 @@
+[gd_scene format=3 uid="uid://df0c5yhvjn3hd"]
+
+[ext_resource type="Texture2D" uid="uid://b6w56vbcs2cgn" path="res://icon.svg" id="1_dwpxc"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ftsjt"]
+bg_color = Color(6.497651e-07, 0.36300647, 0.41436404, 1)
+
+[node name="Control" type="Control" unique_id=677233200]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -5.0
+offset_top = -20.0
+offset_right = -5.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="Panel" parent="." unique_id=1797360867]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 19.0
+offset_right = 6.0
+offset_bottom = 19.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ftsjt")
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=344902131]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -64.0
+offset_top = -140.0
+offset_right = 64.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("1_dwpxc")
+
+[node name="Label" type="Label" parent="." unique_id=83229654]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -560.0
+offset_top = 16.0
+offset_right = 573.0
+offset_bottom = 214.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.1882353, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(1, 1, 1, 1)
+theme_override_constants/line_spacing = 3
+theme_override_constants/paragraph_spacing = 2
+theme_override_font_sizes/font_size = 100
+text = "Hollow Impact 3D FREE "
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1546639308]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -123.0
+offset_top = -318.0
+offset_right = 123.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 2
+
+[node name="Button" type="Button" parent="VBoxContainer" unique_id=1971613276]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 48
+text = "JUGAR"
+
+[node name="Button2" type="Button" parent="VBoxContainer" unique_id=90655617]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 48
+text = "Opciones"
+
+[node name="Button3" type="Button" parent="VBoxContainer" unique_id=1006221117]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 48
+text = "Salir"

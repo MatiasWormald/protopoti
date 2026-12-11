@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_asta"]
+albedo_color = Color(0.45, 0.31, 0.18, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_silex"]
+albedo_color = Color(0.2, 0.22, 0.28, 1)
+metallic = 0.3
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_resina"]
+albedo_color = Color(0.8, 0.5, 0.12, 1)
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="Cil_asta"]
+material = SubResource("Mat_asta")
+top_radius = 0.035
+bottom_radius = 0.045
+height = 3.0
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Cil_punta"]
+material = SubResource("Mat_silex")
+top_radius = 0.0
+bottom_radius = 0.1
+height = 0.45
+radial_segments = 4
+
+[sub_resource type="CylinderMesh" id="Cil_union"]
+material = SubResource("Mat_resina")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.14
+radial_segments = 8
+
+[node name="Lanza" type="Node3D"]
+
+[node name="Asta" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = SubResource("Cil_asta")
+
+[node name="Punta" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.35, 0, 2.3, 0)
+mesh = SubResource("Cil_punta")
+
+[node name="Union" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.06, 0)
+mesh = SubResource("Cil_union")
