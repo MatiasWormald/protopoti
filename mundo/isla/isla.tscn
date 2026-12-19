@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://mundo/isla/isla.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://cy3rmldfvxsh" path="res://jugador/jugador.tscn" id="2"]
+
+[node name="Isla" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Jugador" parent="." instance=ExtResource("2")]

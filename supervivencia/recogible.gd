@@ -16,6 +16,16 @@ var _t := 0.0
 var _recogido := false
 
 
+## Una malla por tipo de objeto, compartida por todos.
+static var _mallas := {}
+
+
+static func _malla(tipo_objeto: String) -> Mesh:
+	if not _mallas.has(tipo_objeto):
+		_mallas[tipo_objeto] = MallasNaturaleza.objeto(tipo_objeto)
+	return _mallas[tipo_objeto]
+
+
 static func crear(tipo_objeto: String, cant: int, flota: bool) -> Recogible:
 	var r := Recogible.new()
 	r.tipo = tipo_objeto
@@ -30,7 +40,7 @@ func _ready() -> void:
 	monitorable = false
 
 	visual = MeshInstance3D.new()
-	visual.mesh = MallasNaturaleza.objeto(tipo)
+	visual.mesh = _malla(tipo)
 	visual.rotation.y = randf() * TAU
 	add_child(visual)
 

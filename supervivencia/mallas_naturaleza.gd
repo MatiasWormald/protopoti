@@ -129,6 +129,53 @@ static func roble(tam: float = 1.0, semilla: int = 0) -> ArrayMesh:
 	return _terminar(st)
 
 
+## Árbol muerto del pantano: tronco torcido y ramas peladas.
+static func arbol_seco(tam: float = 1.0, semilla: int = 0) -> ArrayMesh:
+	var st := _nuevo()
+	var gris := MADERA.lerp(Color(0.34, 0.31, 0.27), 0.6)
+	_agregar(st, _cilindro(0.1 * tam, 0.3 * tam, 4.6 * tam, 6), _en(Vector3(0, 2.2 * tam, 0)), gris, 0.12 * tam, 0.12, semilla)
+	for i in 5:
+		var largo := (1.9 - i * 0.22) * tam
+		var base := Basis(Vector3.UP, i * 2.4 + semilla) * Basis(Vector3.BACK, -0.75 - 0.12 * (i % 3))
+		_agregar(st, _cilindro(0.02 * tam, 0.09 * tam, largo, 4),
+			Transform3D(base, Vector3(0, (2.1 + i * 0.5) * tam, 0) + base.y * largo * 0.5), gris, 0.05 * tam, 0.12, semilla + i)
+	return _terminar(st)
+
+
+# Versiones mínimas para verlos de lejos (unas pocas caras cada una).
+
+static func pino_lejano() -> ArrayMesh:
+	var st := _nuevo()
+	_agregar(st, _cono(0.24, 1.6, 3), _en(Vector3(0, 0.8, 0)), MADERA)
+	_agregar(st, _cono(1.55, 3.4, 5), _en(Vector3(0, 2.9, 0)), HOJA_PINO)
+	_agregar(st, _cono(0.95, 3.0, 5), _en(Vector3(0, 4.9, 0)), HOJA_PINO)
+	return _terminar(st)
+
+
+static func roble_lejano() -> ArrayMesh:
+	var st := _nuevo()
+	_agregar(st, _cono(0.4, 4.0, 3), _en(Vector3(0, 2.0, 0)), MADERA)
+	_agregar(st, _esfera(1.0, 6, 2), _en(Vector3(0, 3.9, 0), Vector3(2.1, 1.7, 1.9)), HOJA_ROBLE, 0.3)
+	return _terminar(st)
+
+
+static func arbol_seco_lejano() -> ArrayMesh:
+	var st := _nuevo()
+	var gris := MADERA.lerp(Color(0.34, 0.31, 0.27), 0.6)
+	_agregar(st, _cono(0.3, 4.6, 3), _en(Vector3(0, 2.2, 0)), gris)
+	for s: float in [-1.0, 1.0]:
+		_agregar(st, _cono(0.12, 1.8, 3), _en(Vector3(0.6 * s, 3.2, 0), Vector3.ONE, Vector3(0, 0, -0.8 * s)), gris)
+	return _terminar(st)
+
+
+static func _cono(radio: float, alto: float, lados: int) -> CylinderMesh:
+	var c := _cilindro(0.0, radio, alto, lados)
+	c.rings = 0
+	c.cap_top = false
+	c.cap_bottom = false
+	return c
+
+
 static func tocon(tam: float = 1.0) -> ArrayMesh:
 	var st := _nuevo()
 	_agregar(st, _cilindro(0.26 * tam, 0.32 * tam, 0.5 * tam, 7), _en(Vector3(0, 0.25 * tam, 0)), MADERA, 0.03)

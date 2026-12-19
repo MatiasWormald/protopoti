@@ -13,6 +13,11 @@ extends CharacterBody3D
 ## Una PARADA del jugador lo deja aturdido y EXPUESTO: el siguiente golpe es crítico.
 ## Los ataques imparables (ojos morados) no se pueden bloquear ni parar: hay que esquivarlos.
 
+## Más lejos que esto, un enemigo tranquilo se queda quieto sin calcular nada.
+const DISTANCIA_DORMIR := 46.0
+## Más lejos que esto, el modelo se anima a menos imágenes por segundo y no da sombra.
+const DISTANCIA_ANIM_COMPLETA := 22.0
+
 enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, ATURDIDO, MUERTO }
 
 @export var nombre_enemigo: String = "Bandido"
@@ -83,6 +88,19 @@ enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, 
 @export var color: Color = Color(0.35, 0.4, 0.3)
 @export var color_ojos: Color = Color(1.0, 0.2, 0.1)
 
+@export_group("Modelo")
+## Modelo 3D con esqueleto (.glb). Si lo pones, sustituye al cuerpo provisional.
+## Se anima por código: respira, camina, levanta los brazos al preparar y golpea al atacar.
+@export var escena_modelo: PackedScene
+@export var escala_modelo: float = 1.0
+## Giro del modelo en grados si no mira hacia delante (+Z).
+@export var giro_modelo: float = 0.0
+## Posición de los ojos en el modelo (metros, ejes de Godot), para el brillo de aviso.
+@export var posicion_ojos: Vector3 = Vector3(0.064, 2.75, 0.25)
+@export var tamano_ojos: Vector3 = Vector3(0.06, 0.018, 0.02)
+## Altura del modelo en metros (para el marcador de objetivo fijado).
+@export var altura_modelo: float = 3.2
+
 var estado: Estado = Estado.PATRULLA
 var tiempo_estado := 0.0
 var vida: float
@@ -130,7 +148,9 @@ func _ready() -> void:
 
 	_crear_colision()
 
-	if cuerpo_provisional:
+	if escena_modelo:
+		_crear_modelo()
+	elif cuerpo_provisional:
 		_crear_cuerpo()
 
 	etiqueta = Label3D.new()
@@ -163,6 +183,11 @@ func _physics_process(delta: float) -> void:
 
 	if jugador == null or not is_instance_valid(jugador):
 		jugador = get_tree().get_first_node_in_group("jugador") as Node3D
+
+	# Dormido: patrullando lejos del jugador no gasta ni física ni IA.
+	if estado == Estado.PATRULLA and _distancia_jugador() > DISTANCIA_DORMIR:
+		velocity = Vector3.ZERO
+		return
 
 	if not is_on_floor():
 		velocity.y -= gravedad * delta
@@ -674,6 +699,12 @@ var _tween_inclinar: Tween
 
 
 func _mover_brazo(grados: float, duracion: float) -> void:
+	if esqueleto:
+		if _tween_brazo:
+			_tween_brazo.kill()
+		_tween_brazo = create_tween()
+		_tween_brazo.tween_property(self, "angulo_brazo", grados, maxf(duracion, 0.01))
+		return
 	if brazo == null:
 		return
 	if _tween_brazo:
@@ -701,11 +732,15 @@ var _tween_aplastar: Tween
 
 
 func _destello() -> void:
-	if material_cuerpo == null:
+	if material_destello:
+		material_destello.albedo_color.a = 0.6
+		create_tween().tween_property(material_destello, "albedo_color:a", 0.0, 0.15)
+	elif material_cuerpo == null:
 		return
-	material_cuerpo.albedo_color = Color.WHITE
-	var tween := create_tween()
-	tween.tween_property(material_cuerpo, "albedo_color", color, 0.15)
+	else:
+		material_cuerpo.albedo_color = Color.WHITE
+		var tween := create_tween()
+		tween.tween_property(material_cuerpo, "albedo_color", color, 0.15)
 
 	# Aplastar y estirar: se encoge al recibir el golpe y rebota con sobreimpulso.
 	if raiz_visual:
@@ -756,3 +791,138 @@ func recibir_parada(duracion: float) -> void:
 func _escena_actual() -> Node:
 	var escena := get_tree().current_scene
 	return escena if escena else get_tree().root
+
+
+# =========================================================
+# MODELO CON ESQUELETO (animación por código)
+# =========================================================
+
+var esqueleto: Skeleton3D
+## Ángulo del "brazo" en grados (lo mueve _mover_brazo; el modelo lo traduce a los huesos).
+var angulo_brazo := 0.0
+var material_destello: StandardMaterial3D
+var _huesos := {}
+var _fase_paso := 0.0
+var _t_anim := 0.0
+var _delta_anim := 0.0
+var _sin_sombra := false
+var _mallas_modelo: Array[MeshInstance3D] = []
+
+
+func _crear_modelo() -> void:
+	raiz_visual = Node3D.new()
+	add_child(raiz_visual)
+	var modelo := escena_modelo.instantiate() as Node3D
+	modelo.scale = Vector3.ONE * escala_modelo
+	modelo.rotation_degrees.y = giro_modelo
+	raiz_visual.add_child(modelo)
+
+	# Destello blanco al recibir golpes: una capa encima de todas las mallas.
+	material_destello = StandardMaterial3D.new()
+	material_destello.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material_destello.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material_destello.albedo_color = Color(1, 1, 1, 0)
+	for m in modelo.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_overlay = material_destello
+		_mallas_modelo.append(m)
+
+	altura_marcador = altura_modelo * escala_modelo + 0.2
+	var encontrados := modelo.find_children("*", "Skeleton3D", true, false)
+	if encontrados.is_empty():
+		return
+	esqueleto = encontrados[0]
+	for i in esqueleto.get_bone_count():
+		_huesos[esqueleto.get_bone_name(i)] = {
+			"i": i,
+			"reposo": esqueleto.get_bone_rest(i).basis.get_rotation_quaternion(),
+			"global": esqueleto.get_bone_global_rest(i).basis.orthonormalized(),
+		}
+
+	# Ojos que brillan al preparar el ataque, pegados al hueso de la cabeza.
+	material_ojos = StandardMaterial3D.new()
+	material_ojos.albedo_color = Color(0.05, 0.02, 0.02)
+	material_ojos.emission_enabled = true
+	material_ojos.emission = color_ojos
+	material_ojos.emission_energy_multiplier = 0.0
+	if _huesos.has("Head"):
+		var union := BoneAttachment3D.new()
+		union.bone_name = "Head"
+		esqueleto.add_child(union)
+		var cabeza: Transform3D = esqueleto.get_bone_global_rest(_huesos["Head"]["i"])
+		# De espacio del modelo (sin escala) a espacio del esqueleto.
+		var a_esqueleto := esqueleto.global_transform.affine_inverse() * modelo.global_transform
+		for lado in [-1.0, 1.0]:
+			var ojo := MeshInstance3D.new()
+			var caja := BoxMesh.new()
+			caja.size = tamano_ojos
+			caja.material = material_ojos
+			ojo.mesh = caja
+			var p := Vector3(posicion_ojos.x * lado, posicion_ojos.y, posicion_ojos.z) / escala_modelo
+			ojo.transform = cabeza.affine_inverse() * Transform3D(Basis(), a_esqueleto * p)
+			union.add_child(ojo)
+
+
+func _process(delta: float) -> void:
+	if esqueleto == null:
+		return
+	# Ahorro: mover los huesos cuesta, así que de lejos se hace 12 veces por segundo
+	# y fuera de la vista de la cámara no se hace.
+	_delta_anim += delta
+	var lejos := _distancia_jugador() > DISTANCIA_ANIM_COMPLETA
+	if lejos != _sin_sombra:
+		_sin_sombra = lejos
+		for m in _mallas_modelo:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if lejos \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if lejos:
+		if _delta_anim < 1.0 / 12.0:
+			return
+		var camara := get_viewport().get_camera_3d()
+		if camara and not camara.is_position_in_frustum(global_position + Vector3.UP * escala):
+			return
+	delta = minf(_delta_anim, 0.2)
+	_delta_anim = 0.0
+	_t_anim += delta
+	var plano := Vector3(velocity.x, 0.0, velocity.z).length()
+	var marcha := clampf(plano / 3.0, 0.0, 1.0)
+	_fase_paso += delta * (2.0 + plano * 1.6)
+	var paso := sin(_fase_paso) * marcha
+	var rot := {}
+
+	# Postura: encorvado hacia delante, cabeza levantada, respiración.
+	rot["Spine"] = 0.14 + sin(_t_anim * 1.6) * 0.02
+	rot["UpperChest"] = 0.06 + sin(_t_anim * 1.6 + 0.6) * 0.03
+	rot["Neck"] = -0.12
+	# Piernas: zancada al caminar; la pierna que avanza dobla más el corvejón.
+	rot["LeftUpperLeg"] = -0.45 * paso
+	rot["RightUpperLeg"] = 0.45 * paso
+	rot["LeftLowerLeg"] = 0.45 * maxf(0.0, sin(_fase_paso + 1.2)) * marcha
+	rot["RightLowerLeg"] = 0.45 * maxf(0.0, -sin(_fase_paso + 1.2)) * marcha
+	# Brazos: balanceo contrario a las piernas + el ataque (angulo_brazo, en grados).
+	var ataque := deg_to_rad(angulo_brazo)
+	var balanceo := 0.3 * paso + sin(_t_anim * 1.3) * 0.04
+	rot["LeftUpperArm"] = balanceo + ataque * 0.8
+	rot["RightUpperArm"] = -balanceo + ataque * 0.8
+	rot["LeftLowerArm"] = -0.25 + ataque * 0.25
+	rot["RightLowerArm"] = -0.25 + ataque * 0.25
+	# Garras algo cerradas, más al golpear.
+	var cierre := 0.25 + clampf(-ataque, 0.0, 1.5) * 0.25
+	for lado in ["Left", "Right"]:
+		var signo := 1.0 if lado == "Left" else -1.0
+		for dedo in ["Index", "Middle", "Ring", "Little"]:
+			rot["%s%sProximal" % [lado, dedo]] = Vector3(0, 0, cierre * signo)
+
+	for nombre in rot:
+		if not _huesos.has(nombre):
+			continue
+		var h: Dictionary = _huesos[nombre]
+		var valor = rot[nombre]
+		var giro: Basis
+		if valor is Vector3:
+			giro = Basis(Vector3.FORWARD, (valor as Vector3).z)
+		else:
+			giro = Basis(Vector3.RIGHT, float(valor))
+		# Giro expresado en el espacio del modelo, llevado al espacio local del hueso.
+		var g: Basis = h["global"]
+		var local := (g.inverse() * giro * g).get_rotation_quaternion()
+		esqueleto.set_bone_pose_rotation(h["i"], (h["reposo"] as Quaternion) * local)

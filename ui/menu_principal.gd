@@ -2,7 +2,12 @@ extends Control
 ## Menú principal: Continuar, Nueva partida, Partidas guardadas (ver, cargar, eliminar),
 ## Ajustes y Salir. Es la escena principal del proyecto.
 
-const MUNDO := "res://mundo/prueba/mundo_prueba.tscn"
+## Mundos que se pueden elegir en una partida nueva (tipo, nombre, explicación).
+const MUNDOS := [
+	["isla", "Isla con biomas", "Isla de 2 km: pradera, bosque oscuro, pantano y montaña nevada."],
+	["prueba", "Mundo de prueba", "Mapa pequeño de 160 m para probar cosas rápido."],
+]
+const NOMBRES_MUNDO := {"isla": "Isla", "prueba": "Mundo de prueba"}
 
 var boton_continuar: Button
 var info_continuar: Label
@@ -10,6 +15,7 @@ var contenido: PanelContainer
 var lista_partidas: VBoxContainer
 var campo_nombre: LineEdit
 var campo_semilla: LineEdit
+var selector_mundo: OptionButton
 var confirmar: ConfirmationDialog
 var cargando: Control
 var _ruta_a_eliminar := ""
@@ -154,6 +160,17 @@ func _mostrar_nueva() -> void:
 	campo_nombre.custom_minimum_size = Vector2(0, 40)
 	campo_nombre.add_theme_font_size_override("font_size", 18)
 	col.add_child(campo_nombre)
+	col.add_child(EstiloMenu.etiqueta("Mundo", 17))
+	selector_mundo = OptionButton.new()
+	selector_mundo.custom_minimum_size = Vector2(0, 40)
+	selector_mundo.add_theme_font_size_override("font_size", 18)
+	for m in MUNDOS:
+		selector_mundo.add_item(m[1])
+	col.add_child(selector_mundo)
+	var ayuda_mundo := EstiloMenu.etiqueta(MUNDOS[0][2], 15, Color(1, 1, 1, 0.7))
+	ayuda_mundo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(ayuda_mundo)
+	selector_mundo.item_selected.connect(func(i: int) -> void: ayuda_mundo.text = MUNDOS[i][2])
 	var ayuda_semilla := EstiloMenu.etiqueta("Semilla del mundo (vacío = al azar). La misma semilla da el mismo mundo.", 15, Color(1, 1, 1, 0.7))
 	ayuda_semilla.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(ayuda_semilla)
@@ -163,12 +180,12 @@ func _mostrar_nueva() -> void:
 	campo_semilla.custom_minimum_size = Vector2(0, 40)
 	campo_semilla.add_theme_font_size_override("font_size", 18)
 	col.add_child(campo_semilla)
-	col.add_child(EstiloMenu.boton("Empezar", func() -> void: nueva_partida(campo_nombre.text, campo_semilla.text), 220))
+	col.add_child(EstiloMenu.boton("Empezar", func() -> void: nueva_partida(campo_nombre.text, campo_semilla.text, MUNDOS[selector_mundo.selected][0]), 220))
 	campo_nombre.grab_focus()
 	campo_nombre.select_all()
 
 
-func nueva_partida(nombre: String, semilla_texto: String) -> void:
+func nueva_partida(nombre: String, semilla_texto: String, tipo: String = "prueba") -> void:
 	nombre = nombre.strip_edges()
 	if nombre == "":
 		nombre = "Partida %d" % (Partidas.listar().size() + 1)
@@ -179,7 +196,7 @@ func nueva_partida(nombre: String, semilla_texto: String) -> void:
 	Guardado.nombre_partida = nombre
 	Guardado.tiempo_jugado = 0.0
 	GeneradorMundo.semilla_pendiente = semilla
-	_ir_al_mundo()
+	_ir_al_mundo(tipo)
 
 
 # =========================================================
@@ -244,7 +261,7 @@ func _fila_partida(p: Dictionary) -> Control:
 		textos.add_child(EstiloMenu.etiqueta(p["error"], 14, Color(1, 0.5, 0.45)))
 	else:
 		textos.add_child(EstiloMenu.etiqueta("Guardada: %s" % Partidas.fecha_legible(p["fecha"]), 14, Color(1, 1, 1, 0.75)))
-		textos.add_child(EstiloMenu.etiqueta("Jugado: %s  ·  Semilla %d" % [Partidas.tiempo_legible(p["tiempo_jugado"]), p["semilla"]], 14, Color(1, 1, 1, 0.6)))
+		textos.add_child(EstiloMenu.etiqueta("%s  ·  %s jugados  ·  Semilla %d" % [NOMBRES_MUNDO[p["tipo"]], Partidas.tiempo_legible(p["tiempo_jugado"]), p["semilla"]], 14, Color(1, 1, 1, 0.6)))
 
 	var botones := VBoxContainer.new()
 	botones.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -281,14 +298,14 @@ func cargar_partida(ruta: String) -> void:
 	Guardado.tiempo_jugado = float(datos.get("tiempo_jugado", 0.0))
 	# Se genera directamente el mundo de esa semilla (sin recargar dos veces).
 	GeneradorMundo.semilla_pendiente = int(datos["semilla"])
-	_ir_al_mundo()
+	_ir_al_mundo(Guardado.tipo_de(datos))
 
 
-func _ir_al_mundo() -> void:
+func _ir_al_mundo(tipo: String) -> void:
 	cargando.visible = true
 	await get_tree().process_frame
 	await get_tree().process_frame
-	get_tree().change_scene_to_file(MUNDO)
+	get_tree().change_scene_to_file(Guardado.ESCENAS[tipo])
 
 
 # =========================================================

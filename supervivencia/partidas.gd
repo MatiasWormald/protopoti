@@ -30,7 +30,7 @@ static func importar_antigua() -> String:
 
 
 ## Todas las partidas, de la más reciente a la más antigua.
-## Cada una: {ruta, nombre, fecha, semilla, tiempo_jugado, error}
+## Cada una: {ruta, nombre, fecha, semilla, tipo, tiempo_jugado, error}
 static func listar() -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
 	var dir := DirAccess.open(carpeta)
@@ -47,6 +47,7 @@ static func listar() -> Array[Dictionary]:
 			"nombre": String(d.get("nombre", archivo.get_basename())) if not d.is_empty() else archivo.get_basename(),
 			"fecha": String(d.get("fecha", "")),
 			"semilla": int(d.get("semilla", 0)),
+			"tipo": Guardado.tipo_de(d),
 			"tiempo_jugado": float(d.get("tiempo_jugado", 0.0)),
 			"error": String(r["error"]) if d.is_empty() else "",
 		})

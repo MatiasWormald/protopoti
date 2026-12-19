@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="DatosBioma" format=3]
+
+[ext_resource type="Script" path="res://mundo/biomas/datos_bioma.gd" id="1"]
+[ext_resource type="Script" path="res://mundo/biomas/datos_poblacion.gd" id="2"]
+[ext_resource type="PackedScene" path="res://enemigos/enemigo_trauco.tscn" id="e_trauco"]
+
+[sub_resource type="Resource" id="roble"]
+script = ExtResource("2")
+tipo = "roble"
+por_trozo = 9.0
+agrupado = 0.8
+tinte = Color(0.75, 0.8, 0.6, 1)
+
+[sub_resource type="Resource" id="arbusto"]
+script = ExtResource("2")
+tipo = "arbusto"
+por_trozo = 4.0
+agrupado = 0.3
+tinte = Color(0.8, 0.85, 0.7, 1)
+
+[sub_resource type="Resource" id="roca"]
+script = ExtResource("2")
+tipo = "roca"
+por_trozo = 1.6
+agrupado = 0.0
+tinte = Color(0.8, 0.8, 0.8, 1)
+
+[sub_resource type="Resource" id="rama"]
+script = ExtResource("2")
+tipo = "rama"
+por_trozo = 6.0
+agrupado = 0.2
+tinte = Color(1, 1, 1, 1)
+
+[sub_resource type="Resource" id="piedra"]
+script = ExtResource("2")
+tipo = "piedra"
+por_trozo = 6.0
+agrupado = 0.0
+tinte = Color(1, 1, 1, 1)
+
+[resource]
+script = ExtResource("1")
+id = "pradera"
+nombre = "Pradera"
+distancia_min = 0.0
+distancia_max = 0.48
+preferencia = 0.2
+altura_base = 4.5
+altura_colinas = 5.0
+tamano_colinas = 130.0
+altura_crestas = 0.0
+color_suelo = Color(0.52, 0.68, 0.34, 1)
+color_mapa = Color(0.6, 0.76, 0.38, 1)
+poblacion = Array[ExtResource("2")]([SubResource("roble"), SubResource("arbusto"), SubResource("roca"), SubResource("rama"), SubResource("piedra")])
+hierba = 0.85
+color_hierba = Color(0.44, 0.62, 0.24, 1)
+flores = 1.0
+enemigos = Array[PackedScene]([ExtResource("e_trauco")])
+enemigos_por_trozo = 0.45

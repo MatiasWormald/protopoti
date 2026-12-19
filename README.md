@@ -224,3 +224,14 @@ Si los ojos brillan **morados**, el ataque es **imparable**: no se puede bloquea
 |---|---|---|---|
 | Hacha | bloquea 60% del daño, gasta poca estamina | 0,15 s (difícil) | x2 |
 | Espada | bloquea 45%, gasta más estamina | 0,25 s (fácil) | x2,5 |
+
+## Isla con biomas
+
+- `mundo/isla/isla.tscn`: isla de unos 2 km con biomas. Se juega desde el menú: Nueva partida → Isla con biomas. Si la abres con **F6** usa la partida «Pruebas de la isla», con F2 para saltar al siguiente bioma y F4 para empezar otra isla.
+- La partida guarda la semilla y lo que cambió (talado, recogido, derrotado, construido). Si cambias el relieve o la población de un bioma en su `.tres`, las islas ya empezadas también cambian: las construcciones pueden quedar enterradas o flotando.
+- `mundo/biomas/visor_mapas.tscn`: mapa visto desde arriba para probar semillas (F6; Espacio = otra semilla).
+- `mundo/biomas/datos/*.tres`: un archivo por bioma (distancia al inicio, relieve, colores). Para crear otro, duplica uno y cámbiale el `id`.
+- `mundo/biomas/mapa_biomas.gd`: decide bioma y altura en cada punto. `mundo/isla/terreno_trozos.gd`: crea y borra trozos de 64 m alrededor del jugador en hilos aparte.
+- **Vida de cada bioma** (en su `.tres`, grupo *Vida*): `poblacion` (árboles, rocas, arbustos y objetos sueltos, con cantidad por trozo, agrupación y tinte), `hierba`, `flores`, `enemigos` y `enemigos_por_trozo`.
+- `mundo/isla/vida_isla.gd`: dibuja la vegetación en lotes y solo convierte en objetos reales los que tienes a menos de 22 m. Enemigos: como mucho 10 a la vez, y duermen a más de 46 m.
+- `mundo/isla/hierba_isla.gd`: hierba y flores en celdas de 16 m que se reutilizan al andar.

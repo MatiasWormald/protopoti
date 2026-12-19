@@ -12,6 +12,12 @@ extends RefCounted
 
 const VERSION := 1
 
+## Escena de cada tipo de mundo. Las partidas sin `tipo_mundo` son anteriores a la isla.
+const ESCENAS := {
+	"prueba": "res://mundo/prueba/mundo_prueba.tscn",
+	"isla": "res://mundo/isla/isla.tscn",
+}
+
 ## Partida activa. Las partidas viven en user://partidas/ (en Windows:
 ## %APPDATA%\Godot\app_userdata\hollow impact\partidas\). El menú principal elige cuál;
 ## si se abre el mundo directamente desde el editor se usa "Pruebas del editor".
@@ -91,6 +97,15 @@ static func _valida(d: Dictionary) -> bool:
 	return d.has("semilla") and d.get("jugador") is Dictionary and d.get("mundo") is Dictionary
 
 
+static func tipo_de(datos: Dictionary) -> String:
+	var tipo := String(datos.get("tipo_mundo", "prueba"))
+	return tipo if ESCENAS.has(tipo) else "prueba"
+
+
+static func tipo_del_mundo(mundo: Node) -> String:
+	return String(mundo.get("tipo_mundo")) if "tipo_mundo" in mundo else "prueba"
+
+
 # =========================================================
 # CAPTURAR (estado del juego -> datos)
 # =========================================================
@@ -98,19 +113,24 @@ static func _valida(d: Dictionary) -> bool:
 static func capturar(mundo: Node) -> Dictionary:
 	var j: Node3D = mundo.get_tree().get_first_node_in_group("jugador")
 	var ciclo: Node = mundo.get_tree().get_first_node_in_group("ciclo_dia")
+	var estado := {
+		"hora": float(ciclo.get("hora")) if ciclo else 8.0,
+		"objetos": _capturar_objetos(mundo),
+		"construcciones": _capturar_construcciones(mundo),
+	}
+	if mundo.has_method("capturar_mundo"):
+		estado.merge(mundo.call("capturar_mundo"))
+	else:
+		estado["recursos_agotados"] = _capturar_recursos(mundo)
 	return {
 		"version": VERSION,
 		"fecha": Time.get_datetime_string_from_system(),
 		"nombre": nombre_partida,
 		"tiempo_jugado": snappedf(tiempo_jugado, 0.1),
 		"semilla": int(mundo.get("semilla")),
+		"tipo_mundo": tipo_del_mundo(mundo),
 		"jugador": _capturar_jugador(j),
-		"mundo": {
-			"hora": float(ciclo.get("hora")) if ciclo else 8.0,
-			"recursos_agotados": _capturar_recursos(mundo),
-			"objetos": _capturar_objetos(mundo),
-			"construcciones": _capturar_construcciones(mundo),
-		},
+		"mundo": estado,
 	}
 
 
@@ -156,7 +176,8 @@ static func _capturar_objetos(mundo: Node) -> Array:
 	var lista: Array = []
 	for o in mundo.get_tree().get_nodes_in_group("recogibles"):
 		var rc := o as Recogible
-		if rc and not rc._recogido and not rc.is_queued_for_deletion():
+		# Los que pone la isla salen de la semilla: no hace falta guardarlos.
+		if rc and not rc._recogido and not rc.is_queued_for_deletion() and not rc.has_meta("de_la_isla"):
 			lista.append({"tipo": rc.tipo, "cantidad": rc.cantidad, "flota": rc.flotante, "pos": _v3(rc.global_position)})
 	return lista
 
@@ -183,10 +204,15 @@ static func aplicar(mundo: Node, datos: Dictionary) -> void:
 	var ciclo: Node = mundo.get_tree().get_first_node_in_group("ciclo_dia")
 	if ciclo:
 		ciclo.set("hora", fposmod(float(m.get("hora", 8.0)), 24.0))
-	_aplicar_recursos(mundo, m.get("recursos_agotados", {}))
+	if mundo.has_method("restaurar_mundo"):
+		mundo.call("restaurar_mundo", m)
+	else:
+		_aplicar_recursos(mundo, m.get("recursos_agotados", {}))
 	_aplicar_objetos(mundo, m.get("objetos", []))
 	_aplicar_construcciones(mundo, m.get("construcciones", []))
 	_aplicar_jugador(mundo.get_tree().get_first_node_in_group("jugador"), datos["jugador"])
+	if mundo.has_method("tras_cargar"):
+		mundo.call("tras_cargar")
 
 
 static func _aplicar_jugador(j: Node3D, d: Dictionary) -> void:

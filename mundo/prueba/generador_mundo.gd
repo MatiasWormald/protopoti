@@ -28,6 +28,8 @@ extends Node3D
 @export_group("Enemigos")
 @export var escena_bandido: PackedScene = preload("res://enemigos/enemigo_bandido.tscn")
 @export var escena_acechador: PackedScene = preload("res://enemigos/enemigo_acechador.tscn")
+@export var escena_acorazado: PackedScene = preload("res://enemigos/enemigo_acorazado.tscn")
+@export var escena_trauco: PackedScene = preload("res://enemigos/enemigo_trauco.tscn")
 @export var escena_muneco: PackedScene = preload("res://enemigos/entrenamiento/muneco_entrenamiento.tscn")
 
 const CLARO_RADIO := 15.0
@@ -490,7 +492,7 @@ var material_hierba: ShaderMaterial
 var trozos_hierba: Array[MultiMeshInstance3D] = []
 
 
-func _material_viento() -> ShaderMaterial:
+static func material_viento() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
@@ -519,7 +521,7 @@ void fragment() {
 
 
 func _crear_hierba_y_flores() -> void:
-	var mat := _material_viento()
+	var mat := material_viento()
 	material_hierba = mat
 
 	var transformaciones: Array[Transform3D] = []
@@ -687,6 +689,10 @@ func _colocar_enemigos() -> void:
 	for p in [Vector2(-12.0, -40.0), Vector2(8.0, -46.0)]:
 		_poner_enemigo(contenedor, escena_bandido, p)
 	_poner_enemigo(contenedor, escena_acechador, Vector2(-40.0, 18.0))
+	# Acorazado (modelo con esqueleto): cerca de la base, al norte, para verlo de prueba.
+	_poner_enemigo(contenedor, escena_acorazado, Vector2(0.0, -22.0))
+	# Trauco Flaite: en el borde este del claro de la base, a la vista.
+	_poner_enemigo(contenedor, escena_trauco, Vector2(12.0, 8.0))
 
 
 func _poner_enemigo(contenedor: Node3D, escena: PackedScene, p: Vector2) -> void:

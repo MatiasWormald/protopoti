@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemigos/enemigo.gd" id="1_enemigo"]
+[ext_resource type="PackedScene" path="res://enemigos/modelos/criatura_acorazada.glb" id="2_modelo"]
+
+[node name="Acorazado" type="CharacterBody3D"]
+script = ExtResource("1_enemigo")
+nombre_enemigo = "Acorazado"
+vida_max = 220.0
+aguante = 55.0
+tiempo_aturdido = 0.9
+velocidad_caminar = 1.2
+velocidad_perseguir = 3.0
+velocidad_giro = 4.0
+rango_vision = 12.0
+rango_ataque = 3.2
+dano = 26.0
+empuje = 10.0
+tiempo_preparar = 0.85
+duracion_ataque = 0.45
+avance_ataque = 3.5
+radio_golpe = 2.9
+arco_golpe = 160.0
+tiempo_recuperar = 1.0
+golpes_por_combo = 2
+escala = 1.6
+color_ojos = Color(1, 0.25, 0.1, 1)
+probabilidad_imparable = 0.25
+distancia_rodear = 5.0
+cuerpo_provisional = false
+escena_modelo = ExtResource("2_modelo")

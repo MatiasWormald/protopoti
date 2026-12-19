@@ -15,6 +15,7 @@ const AJUSTES := {
 		# Dibuja el 3D a menos resolución y lo reescala con FSR (la interfaz sigue nítida).
 		"escala_3d": 0.77,
 		"distancia_arboles": 90.0,
+		"trozos_vista": 4,
 	},
 	"medio": {
 		"hierba_densidad": 0.7, "hierba_distancia": 42.0,
@@ -22,6 +23,7 @@ const AJUSTES := {
 		"sombra_distancia": 60.0, "sombra_fogata": false,
 		"escala_3d": 1.0,
 		"distancia_arboles": 130.0,
+		"trozos_vista": 6,
 	},
 	"alto": {
 		"hierba_densidad": 1.0, "hierba_distancia": 60.0,
@@ -29,6 +31,7 @@ const AJUSTES := {
 		"sombra_distancia": 80.0, "sombra_fogata": true,
 		"escala_3d": 1.0,
 		"distancia_arboles": 0.0,  # 0 = sin límite
+		"trozos_vista": 8,
 	},
 }
 
@@ -83,6 +86,9 @@ static func aplicar(arbol: SceneTree) -> void:
 	var generador := arbol.get_first_node_in_group("generador_mundo")
 	if generador and generador.has_method("aplicar_hierba"):
 		generador.call("aplicar_hierba", a)
+
+	for t in arbol.get_nodes_in_group("terreno_trozos"):
+		t.call("aplicar_calidad", a)
 
 	for luz in arbol.get_nodes_in_group("luces_fogata"):
 		(luz as Light3D).shadow_enabled = a["sombra_fogata"]

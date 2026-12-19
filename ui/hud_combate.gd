@@ -22,6 +22,16 @@ var _ranuras_ui: Array[Dictionary] = []
 var _t := 0.0
 var etiqueta_interaccion: Label
 
+@export_group("Barras de vida y estamina")
+## Píxeles de largo por cada punto de máximo. La barra crece cuando sube
+## el máximo (comida, mejoras futuras), como en Valheim.
+@export var px_por_punto: float = 1.6
+## Largo mínimo y máximo de las barras, en píxeles.
+@export var largo_minimo: float = 60.0
+@export var largo_maximo: float = 340.0
+@export var alto_barra_vida: float = 9.0
+@export var alto_barra_estamina: float = 6.0
+
 
 func _ready() -> void:
 
@@ -59,20 +69,9 @@ func _ready() -> void:
 	for i in Estomago.RANURAS:
 		_ranuras_ui.append(_crear_ranura_comida())
 
-	barra_vida = ProgressBar.new()
-	barra_vida.custom_minimum_size = Vector2(320, 18)
-	barra_vida.show_percentage = false
-	var relleno_vida := StyleBoxFlat.new()
-	relleno_vida.bg_color = Color(0.8, 0.15, 0.15)
-	barra_vida.add_theme_stylebox_override("fill", relleno_vida)
+	barra_vida = _crear_barra(Color(0.8, 0.15, 0.15), alto_barra_vida)
 	caja.add_child(barra_vida)
-
-	barra_estamina = ProgressBar.new()
-	barra_estamina.custom_minimum_size = Vector2(260, 14)
-	barra_estamina.show_percentage = false
-	var relleno := StyleBoxFlat.new()
-	relleno.bg_color = Color(0.95, 0.8, 0.2)
-	barra_estamina.add_theme_stylebox_override("fill", relleno)
+	barra_estamina = _crear_barra(Color(0.95, 0.8, 0.2), alto_barra_estamina)
 	caja.add_child(barra_estamina)
 
 	_crear_panel_supervivencia()
@@ -106,6 +105,7 @@ func _process(delta: float) -> void:
 
 
 func set_estamina(valor: float, maximo: float) -> void:
+	_ajustar_largo(barra_estamina, maximo)
 	barra_estamina.max_value = maximo
 	barra_estamina.value = valor
 
@@ -120,6 +120,7 @@ func mostrar_golpe(texto: String) -> void:
 
 
 func set_vida(valor: float, maximo: float) -> void:
+	_ajustar_largo(barra_vida, maximo)
 	barra_vida.max_value = maximo
 	barra_vida.value = valor
 
@@ -279,3 +280,29 @@ func set_interaccion(texto: String) -> void:
 
 func set_hora(texto: String, de_noche: bool) -> void:
 	etiqueta_hora.text = ("☾ " if de_noche else "☀ ") + texto
+
+
+## Barra fina con fondo oscuro y borde, que no se estira con el contenedor.
+func _crear_barra(color: Color, alto: float) -> ProgressBar:
+	var barra := ProgressBar.new()
+	barra.show_percentage = false
+	barra.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	barra.custom_minimum_size = Vector2(largo_minimo, alto)
+	var fondo := StyleBoxFlat.new()
+	fondo.bg_color = Color(0, 0, 0, 0.55)
+	fondo.border_color = Color(0, 0, 0, 0.8)
+	fondo.set_border_width_all(1)
+	fondo.set_corner_radius_all(2)
+	barra.add_theme_stylebox_override("background", fondo)
+	var relleno := StyleBoxFlat.new()
+	relleno.bg_color = color
+	relleno.set_corner_radius_all(2)
+	barra.add_theme_stylebox_override("fill", relleno)
+	return barra
+
+
+func _ajustar_largo(barra: ProgressBar, maximo: float) -> void:
+	var largo := clampf(maximo * px_por_punto, largo_minimo, largo_maximo)
+	if not is_equal_approx(barra.custom_minimum_size.x, largo):
+		barra.custom_minimum_size.x = largo
+		barra.size.x = largo

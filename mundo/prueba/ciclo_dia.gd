@@ -9,6 +9,8 @@ signal hora_cambiada(hora: float)
 @export var duracion_dia_minutos: float = 20.0
 @export_range(0.0, 24.0, 0.25) var hora: float = 8.0
 @export var pausado: bool = false
+## Cuánto se oscurece el cielo por debajo del horizonte (0 cuando hay mar abierto, para que no se note la línea).
+@export_range(0.0, 1.0) var oscuro_bajo_horizonte: float = 0.3
 
 var sol: DirectionalLight3D
 var luna: DirectionalLight3D
@@ -110,7 +112,7 @@ func _aplicar() -> void:
 
 	cielo.sky_top_color = _mezcla(CIELO_ARRIBA, d, crepusculo)
 	cielo.sky_horizon_color = _mezcla(CIELO_HORIZONTE, d, crepusculo)
-	cielo.ground_horizon_color = cielo.sky_horizon_color.darkened(0.3)
+	cielo.ground_horizon_color = cielo.sky_horizon_color.darkened(oscuro_bajo_horizonte)
 	cielo.ground_bottom_color = _mezcla(SUELO, d, crepusculo)
 	cielo.sky_energy_multiplier = lerpf(0.35, 1.0, d)
 

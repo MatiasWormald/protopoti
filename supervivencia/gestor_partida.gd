@@ -1,6 +1,6 @@
 class_name GestorPartida
 extends Node
-## Gestiona la partida del mundo de prueba (lo crea el generador del mundo):
+## Gestiona la partida (lo crea cada mundo: el de prueba y la isla):
 ##   - Al empezar carga la partida guardada, si hay (como en Valheim, el mundo continúa).
 ##   - Autoguarda cada `intervalo_autoguardado` segundos cuando es seguro (no muerto ni en pelea),
 ##     y al cerrar la ventana.
@@ -33,6 +33,8 @@ func _cargar_al_iniciar() -> void:
 		# Un par de frames para que la miniatura ya muestre el mundo.
 		await get_tree().process_frame
 		await get_tree().process_frame
+		if get_parent().has_method("esperar_listo"):
+			await get_parent().call("esperar_listo")
 		if is_inside_tree():
 			guardar(true, false)
 		return
@@ -41,13 +43,20 @@ func _cargar_al_iniciar() -> void:
 	if datos.is_empty():
 		_aviso(r["error"] if r["error"] != "" else "No se pudo cargar la partida")
 		return
-	var mundo := get_parent()
-	if int(datos["semilla"]) != int(mundo.get("semilla")):
-		# Otra semilla: hay que generar ese mundo antes de aplicar la partida.
-		GeneradorMundo.semilla_pendiente = int(datos["semilla"])
-		get_tree().call_deferred("reload_current_scene")
+	if _necesita_otro_mundo(datos):
 		return
 	_aplicar(datos, r["de_respaldo"])
+
+
+## Si la partida es de otra semilla o de otro tipo de mundo, abre ese mundo (que la cargará).
+func _necesita_otro_mundo(datos: Dictionary) -> bool:
+	var mundo := get_parent()
+	var tipo := Guardado.tipo_de(datos)
+	if int(datos["semilla"]) == int(mundo.get("semilla")) and tipo == Guardado.tipo_del_mundo(mundo):
+		return false
+	GeneradorMundo.semilla_pendiente = int(datos["semilla"])
+	get_tree().call_deferred("change_scene_to_file", Guardado.ESCENAS[tipo])
+	return true
 
 
 func _process(delta: float) -> void:
@@ -55,7 +64,8 @@ func _process(delta: float) -> void:
 	_t_autoguardado -= delta
 	if _t_autoguardado <= 0.0:
 		if es_seguro_guardar():
-			guardar(true)
+			# Sin miniatura: copiar la pantalla en plena partida da un tirón.
+			guardar(true, true, false)
 			_t_autoguardado = intervalo_autoguardado
 		else:
 			_t_autoguardado = 10.0  # se reintenta en un rato
@@ -101,12 +111,13 @@ func es_seguro_guardar(es_manual: bool = false) -> bool:
 	return true
 
 
-func guardar(automatico: bool, avisar: bool = true) -> Error:
+func guardar(automatico: bool, avisar: bool = true, miniatura: bool = true) -> Error:
 	var e := Guardado.escribir(Guardado.capturar(get_parent()))
 	if e != OK:
 		_aviso("¡No se pudo guardar la partida! (error %d)" % e)
 	else:
-		Partidas.guardar_miniatura(Guardado.ruta, get_viewport())
+		if miniatura:
+			Partidas.guardar_miniatura(Guardado.ruta, get_viewport())
 		if avisar:
 			_aviso("Partida guardada" + (" (autoguardado)" if automatico else ""))
 	return e
@@ -118,9 +129,7 @@ func cargar() -> bool:
 	if datos.is_empty():
 		_aviso(r["error"] if r["error"] != "" else "No hay ninguna partida guardada")
 		return false
-	if int(datos["semilla"]) != int(get_parent().get("semilla")):
-		GeneradorMundo.semilla_pendiente = int(datos["semilla"])
-		get_tree().call_deferred("reload_current_scene")
+	if _necesita_otro_mundo(datos):
 		return true
 	_aplicar(datos, r["de_respaldo"])
 	return true

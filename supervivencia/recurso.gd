@@ -199,7 +199,8 @@ func _esperar_reaparecer(segundos: float) -> void:
 	await get_tree().create_timer(segundos).timeout
 	while is_inside_tree():
 		var jugador := get_tree().get_first_node_in_group("jugador") as Node3D
-		if jugador == null or jugador.global_position.distance_to(global_position) > distancia_minima_reaparecer:
+		var lejos := jugador == null or jugador.global_position.distance_to(global_position) > distancia_minima_reaparecer
+		if lejos and not hay_construccion_cerca(get_tree(), global_position):
 			break
 		await get_tree().create_timer(10.0).timeout
 	if not is_inside_tree():
@@ -212,6 +213,14 @@ func _esperar_reaparecer(segundos: float) -> void:
 	if colision:
 		colision.disabled = false
 	create_tween().tween_property(visual, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Para que no crezca un árbol dentro de una casa.
+static func hay_construccion_cerca(arbol: SceneTree, donde: Vector3, radio: float = 4.5) -> bool:
+	for p in arbol.get_nodes_in_group("piezas"):
+		if (p as Node3D).global_position.distance_squared_to(donde) < radio * radio:
+			return true
+	return false
 
 
 # =========================================================
