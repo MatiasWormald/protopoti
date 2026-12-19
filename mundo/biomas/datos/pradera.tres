@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://mundo/biomas/datos_bioma.gd" id="1"]
 [ext_resource type="Script" path="res://mundo/biomas/datos_poblacion.gd" id="2"]
-[ext_resource type="PackedScene" path="res://enemigos/enemigo_trauco.tscn" id="e_trauco"]
+[ext_resource type="PackedScene" path="res://enemigos/enemigo_bandido.tscn" id="e_bandido"]
 
 [sub_resource type="Resource" id="roble"]
 script = ExtResource("2")
@@ -56,5 +56,5 @@ poblacion = Array[ExtResource("2")]([SubResource("roble"), SubResource("arbusto"
 hierba = 0.85
 color_hierba = Color(0.44, 0.62, 0.24, 1)
 flores = 1.0
-enemigos = Array[PackedScene]([ExtResource("e_trauco")])
-enemigos_por_trozo = 0.45
+enemigos = Array[PackedScene]([ExtResource("e_bandido")])
+enemigos_por_trozo = 0.3
