@@ -228,6 +228,7 @@ en el grupo *Comida* del objeto.
 | F3 | Calidad gráfica (Baja / Media / Alta) |
 | Shift | Correr (gasta estamina) |
 | Ctrl izq. | Esquivar rodando (invulnerable al inicio). Sin dirección = paso atrás. Cancela el final de un ataque |
+| Rueda | Acercar o alejar la cámara. La altura, el hombro y el campo de visión se ajustan en el Jugador (`camara_altura`, `camara_hombro`, `camara_fov`) |
 | Tab / clic rueda | Fijar objetivo (lock-on) |
 | F (mantener) | Bloquear (los brazos suben a la guardia y puedes caminar despacio). Pulsarlo **justo antes** del golpe = **parada**: el enemigo queda aturdido y expuesto, y tu siguiente golpe es **crítico** |
 

@@ -17,12 +17,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07637787, 0)
 shape = SubResource("CapsuleShape3D_i33ed")
 
 [node name="PivoteCamara" type="Node3D" parent="." unique_id=1419633933]
-transform = Transform3D(1, 0, 0, 0, 0.91838676, -0.39568388, 0, 0.39568388, 0.91838676, 0, 2, 0)
+transform = Transform3D(1, 0, 0, 0, 0.98558477, 0.16918235, 0, -0.16918235, 0.98558477, 0, 1.6, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="PivoteCamara" unique_id=641111775]
-spring_length = 4.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 0, 0)
+spring_length = 5.0
 
 [node name="Camera3D" type="Camera3D" parent="PivoteCamara/SpringArm3D" unique_id=1688485274]
 transform = Transform3D(1, 0, 0, 0, 1.0000002, 0, 0, 0, 1.0000002, 0, 0, 0)
 current = true
-fov = 75.525246
+fov = 65.0

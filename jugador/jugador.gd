@@ -20,10 +20,15 @@ extends CharacterBody3D
 @export var intervalo_afk: float = 30.0
 @export var velocidad_giro: float = 10.0
 
-# Zoom de cámara
-@export var zoom_min: float = 1.5
-@export var zoom_max: float = 8.0
-@export var zoom_paso: float = 0.5
+# Cámara (como la de Valheim: mira por encima de la cabeza, un poco al lado, con campo de visión de 65)
+## Altura del punto alrededor del que gira, desde el centro del cuerpo. La cabeza acaba en 1,35.
+@export var camara_altura: float = 1.6
+## Cuánto se aparta a la derecha para dejar libre la mira. Menos de 0,5: dentro de la cápsula, para no atravesar paredes.
+@export var camara_hombro: float = 0.35
+@export var camara_fov: float = 65.0
+@export var zoom_min: float = 2.0
+@export var zoom_max: float = 9.5
+@export var zoom_paso: float = 0.75
 @export var zoom_suavidad: float = 10.0
 
 # ---------------------------------------------------------
@@ -183,7 +188,7 @@ var exposicion: Exposicion
 # VARIABLES GENERALES
 # ---------------------------------------------------------
 
-var zoom_objetivo: float = 4.0
+var zoom_objetivo: float = 5.0
 
 var tiempo_quieto := 0.0
 var tiempo_coyote := 0.0
@@ -267,7 +272,12 @@ func _ready() -> void:
 
 	# Evita que la cámara choque con el propio jugador
 	brazo_camara.add_excluded_object(get_rid())
+	for otro in get_tree().get_nodes_in_group("enemigos"):
+		ignorar_en_camara(otro)
 	brazo_camara.spring_length = zoom_objetivo
+	brazo_camara.position = Vector3(camara_hombro, 0.0, 0.0)
+	pivote_camara.position = Vector3(0.0, camara_altura, 0.0)
+	camara.fov = camara_fov
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -485,8 +495,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		pivote_camara.rotation.x = clampf(
 			pivote_camara.rotation.x - event.relative.y * sensibilidad_mouse,
-			deg_to_rad(-80),
-			deg_to_rad(50)
+			deg_to_rad(-85),
+			deg_to_rad(75)
 		)
 
 	# -----------------------------------------------------
@@ -508,6 +518,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	# ESCAPE
 	# -----------------------------------------------------
 
+
+
+## Los enemigos y animales no empujan la cámara al pasar por delante de ella.
+func ignorar_en_camara(cuerpo: CollisionObject3D) -> void:
+	brazo_camara.add_excluded_object(cuerpo.get_rid())
+
+
+func atender_en_camara(cuerpo: CollisionObject3D) -> void:
+	brazo_camara.remove_excluded_object(cuerpo.get_rid())
 
 
 # ---------------------------------------------------------

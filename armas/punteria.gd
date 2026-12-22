@@ -33,7 +33,8 @@ static func punto_de_mira(jugador, alcance: float) -> Vector3:
 	if jugador.objetivo_fijado:
 		return centro(jugador.objetivo_fijado)
 
-	var origen: Vector3 = jugador.pivote_camara.global_position
+	# El brazo está en la línea exacta de la mira (va algo a la derecha del cuerpo).
+	var origen: Vector3 = jugador.brazo_camara.global_position
 	var mira: Vector3 = -jugador.pivote_camara.global_basis.z
 	var mira_plana := Vector3(mira.x, 0.0, mira.z).normalized()
 

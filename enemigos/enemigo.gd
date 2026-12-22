@@ -176,6 +176,12 @@ func _ready() -> void:
 	altura_marcador = 2.6 * escala
 
 	_crear_colision()
+	for j in get_tree().get_nodes_in_group("jugador"):
+		if j.is_node_ready():
+			j.call("ignorar_en_camara", self)
+	tree_exiting.connect(func() -> void:
+		for j in get_tree().get_nodes_in_group("jugador"):
+			j.call("atender_en_camara", self))
 
 	if escena_modelo:
 		_crear_modelo()
