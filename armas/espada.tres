@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="e_l1"]
 script = ExtResource("2_ataque")
 nombre = "Corte"
-animacion = &"Attack02"
+animacion = &"Espada_Golpe1"
 velocidad = 1.35
 frame_golpe = 12.0
 frames_activos = 3.0
@@ -24,7 +24,7 @@ estamina = 6.0
 [sub_resource type="Resource" id="e_l2"]
 script = ExtResource("2_ataque")
 nombre = "Corte cruzado"
-animacion = &"Attack01"
+animacion = &"Espada_Golpe2"
 velocidad = 1.4
 frame_golpe = 23.0
 frames_activos = 3.0
@@ -41,7 +41,7 @@ estamina = 6.0
 [sub_resource type="Resource" id="e_l3"]
 script = ExtResource("2_ataque")
 nombre = "Tajo bajo"
-animacion = &"Attack02"
+animacion = &"Espada_Golpe3"
 velocidad = 1.4
 frame_golpe = 12.0
 frames_activos = 3.0
@@ -58,7 +58,7 @@ estamina = 7.0
 [sub_resource type="Resource" id="e_l4"]
 script = ExtResource("2_ataque")
 nombre = "Corte final"
-animacion = &"Attack03"
+animacion = &"Espada_Golpe4"
 velocidad = 1.25
 frame_golpe = 18.0
 frames_activos = 3.0
@@ -75,7 +75,7 @@ estamina = 10.0
 [sub_resource type="Resource" id="e_p1"]
 script = ExtResource("2_ataque")
 nombre = "Estocada"
-animacion = &"Attack03"
+animacion = &"Espada_Pesado1"
 velocidad = 1.1
 frame_golpe = 18.0
 frames_activos = 4.0
@@ -92,7 +92,7 @@ estamina = 15.0
 [sub_resource type="Resource" id="e_p2"]
 script = ExtResource("2_ataque")
 nombre = "Doble estocada"
-animacion = &"Attack02"
+animacion = &"Espada_Pesado2"
 velocidad = 1.2
 frame_golpe = 12.0
 frames_activos = 4.0
@@ -109,7 +109,7 @@ estamina = 18.0
 [sub_resource type="Resource" id="e_run"]
 script = ExtResource("2_ataque")
 nombre = "Corte en carrera"
-animacion = &"Attack02"
+animacion = &"Espada_Carrera"
 velocidad = 1.3
 frame_golpe = 12.0
 frames_activos = 4.0
@@ -126,7 +126,7 @@ estamina = 12.0
 [sub_resource type="Resource" id="e_air"]
 script = ExtResource("2_ataque")
 nombre = "Giro aéreo"
-animacion = &"Attack01"
+animacion = &"Espada_Aire"
 velocidad = 1.3
 frame_golpe = 23.0
 frames_activos = 5.0
@@ -143,7 +143,7 @@ estamina = 12.0
 [sub_resource type="Resource" id="e_rem"]
 script = ExtResource("2_ataque")
 nombre = "Danza de acero"
-animacion = &"Attack03"
+animacion = &"Espada_Remate"
 velocidad = 1.1
 frame_golpe = 18.0
 frames_activos = 5.0
@@ -162,7 +162,8 @@ script = ExtResource("1_arma")
 nombre = "Espada"
 tipo_herramienta = "espada"
 modelo = ExtResource("3_modelo")
-transform_en_mano = Transform3D(0.15326759, 0.21192187, 0.6493059, 0.6744284, 0.058229145, -0.17820266, -0.107962236, 0.6646042, -0.19143055, -0.04931575, 0.5015395, 0.16153006)
+agarre_en_puno = true
+transform_en_mano = Transform3D(-0.6767204, -0.000109642744, 0.17903323, -3.7044287e-05, 0.69999915, 0.0002841577, -0.179033, 0.00026409514, -0.6767147, 0.0002747774, 0.15430069, 9.250641e-05)
 multiplicador_velocidad = 1.05
 reduccion_bloqueo = 0.45
 estamina_por_dano = 0.8

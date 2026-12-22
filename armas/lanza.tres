@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="l_l1"]
 script = ExtResource("2_ataque")
 nombre = "Estocada"
-animacion = &"Attack02"
+animacion = &"LanzaSilex_Golpe1"
 frame_golpe = 12.0
 frames_activos = 3.0
 frame_fin = 30.0
@@ -24,7 +24,7 @@ estamina = 6.0
 [sub_resource type="Resource" id="l_l2"]
 script = ExtResource("2_ataque")
 nombre = "Estocada rápida"
-animacion = &"Attack02"
+animacion = &"LanzaSilex_Golpe2"
 frame_golpe = 12.0
 frames_activos = 3.0
 frame_fin = 30.0
@@ -41,7 +41,7 @@ estamina = 6.0
 [sub_resource type="Resource" id="l_l3"]
 script = ExtResource("2_ataque")
 nombre = "Barrido de asta"
-animacion = &"Attack01"
+animacion = &"LanzaSilex_Golpe3"
 frame_golpe = 23.0
 frames_activos = 3.0
 frame_fin = 35.0
@@ -58,7 +58,7 @@ estamina = 9.0
 [sub_resource type="Resource" id="l_p1"]
 script = ExtResource("2_ataque")
 nombre = "Lanzazo"
-animacion = &"Attack02"
+animacion = &"LanzaSilex_Pesado"
 frame_golpe = 12.0
 frames_activos = 3.0
 frame_fin = 30.0
@@ -75,7 +75,7 @@ estamina = 20.0
 [sub_resource type="Resource" id="l_run"]
 script = ExtResource("2_ataque")
 nombre = "Embestida de lanza"
-animacion = &"Attack02"
+animacion = &"LanzaSilex_Carrera"
 frame_golpe = 12.0
 frames_activos = 3.0
 frame_fin = 30.0
@@ -92,7 +92,7 @@ estamina = 18.0
 [sub_resource type="Resource" id="l_air"]
 script = ExtResource("2_ataque")
 nombre = "Lanza en picado"
-animacion = &"Attack03"
+animacion = &"LanzaSilex_Aire"
 frame_golpe = 18.0
 frames_activos = 3.0
 frame_fin = 30.0
@@ -108,7 +108,7 @@ estamina = 18.0
 [sub_resource type="Resource" id="l_rem"]
 script = ExtResource("2_ataque")
 nombre = "Molino"
-animacion = &"Attack01"
+animacion = &"LanzaSilex_Remate"
 frame_golpe = 23.0
 frames_activos = 3.0
 frame_fin = 35.0
@@ -127,7 +127,8 @@ script = ExtResource("1_arma")
 nombre = "Lanza de sílex"
 tipo_herramienta = "ninguna"
 modelo = ExtResource("3_modelo")
-transform_en_mano = Transform3D(0.15326759, 0.21192187, 0.6493059, 0.6744284, 0.058229145, -0.17820266, -0.107962236, 0.6646042, -0.19143055, -0.04931575, 0.5015395, 0.16153006)
+agarre_en_puno = true
+transform_en_mano = Transform3D(-0.6767204, -0.000109642744, 0.17903323, -3.7044287e-05, 0.69999915, 0.0002841577, -0.179033, 0.00026409514, -0.6767147, 0.0002747774, 0.15430069, 9.250641e-05)
 multiplicador_velocidad = 1.0
 reduccion_bloqueo = 0.35
 estamina_por_dano = 0.9
