@@ -210,6 +210,9 @@ var atacando := false
 var _inercia := Vector3.ZERO
 ## Golpes dados desde el último salto. Solo los primeros sostienen en el aire.
 var _golpes_aire := 0
+## Tras un golpe se sigue mirando a la cámara este tiempo, para encadenar retrocediendo sin darse la vuelta.
+const SEGUIR_CAMARA := 0.6
+var _sigue_camara := 0.0
 const GOLPES_QUE_SOSTIENEN := 2
 var ataque_actual: DatosAtaque
 ## "ligero", "pesado", "corriendo", "aereo" o "remate"
@@ -640,9 +643,15 @@ func _physics_process(delta: float) -> void:
 	var puede_girar: bool = not esquivando and aturdido <= 0.0 and not lanzador.animando()
 
 	# Atacando se puede girar, pero lento: corrige la dirección sin girar en seco.
+	# Hasta dar el golpe sigue a la cámara sin retraso; después, despacio.
 	var giro := velocidad_giro
-	if atacando and ataque_actual and not ataque_actual.permite_moverse:
+	if atacando and ataque_actual and not ataque_actual.permite_moverse and ventana_cerrada:
 		giro = velocidad_giro * giro_al_atacar
+
+	if atacando:
+		_sigue_camara = SEGUIR_CAMARA
+	else:
+		_sigue_camara = 0.0 if corriendo_ahora or esquivando else maxf(_sigue_camara - delta, 0.0)
 
 	if puede_girar:
 
@@ -657,9 +666,9 @@ func _physics_process(delta: float) -> void:
 					giro * delta
 				)
 
-		elif bloqueando:
-			# Bloqueando se mira hacia la cámara (se puede retroceder sin girarse).
-			var frente := -pivote_camara.global_basis.z
+		elif bloqueando or (_sigue_camara > 0.0 and (atacando or moviendo)):
+			# Bloqueando o atacando se mira hacia la cámara (se puede retroceder sin girarse).
+			var frente := _frente_camara()
 			modelo.rotation.y = lerp_angle(
 				modelo.rotation.y,
 				atan2(frente.x, frente.z),
@@ -856,23 +865,22 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 	afk_reproduciendo = false
 	tiempo_quieto = 0.0
 
-	# Orientar el golpe: al objetivo fijado, hacia donde apunta el input, o hacia la cámara.
-	var adelante := direccion_input
+	# Orientar el golpe: al objetivo fijado o hacia donde mira la cámara, aunque camines hacia otro lado.
+	var adelante := _frente_camara() if atk.orientar_a_camara else direccion_input
 	if objetivo_fijado:
 		adelante = objetivo_fijado.global_position - global_position
 		adelante.y = 0.0
 		adelante = adelante.normalized()
 	if atk.proyectil:
 		adelante = _hacia_la_mira(atk)
-	if adelante == Vector3.ZERO and atk.orientar_a_camara:
-		adelante = -pivote_camara.global_basis.z
-		adelante.y = 0.0
-		adelante = adelante.normalized()
 
 	if adelante != Vector3.ZERO:
 		modelo.rotation.y = atan2(adelante.x, adelante.z)
 
 	velocidad_avance = _adelante_modelo() * atk.avance
+	# Retrocediendo no hay estocada: te devolvería hacia el enemigo.
+	if atk.avance > 0.0 and direccion_input.dot(_adelante_modelo()) < -0.3:
+		velocidad_avance = Vector3.ZERO
 
 	if atk.impulso_vertical != 0.0:
 		velocity.y = atk.impulso_vertical
@@ -948,6 +956,11 @@ func _procesar_ataque() -> void:
 
 	if pos >= t_fin:
 		_terminar_ataque()
+
+
+## Hacia donde mira la cámara, en horizontal.
+func _frente_camara() -> Vector3:
+	return Basis(Vector3.UP, pivote_camara.global_rotation.y) * Vector3.FORWARD
 
 
 ## Dirección horizontal hacia lo que apunta la cámara.
@@ -1611,6 +1624,10 @@ func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> voi
 		afk_reproduciendo = false
 
 		_reproducir(ANIM_CORRER if corriendo else ANIM_CAMINAR)
+		# De espaldas a la marcha (tras atacar, bloqueando o fijando) los pasos van hacia atrás.
+		if not corriendo and (bloqueando or objetivo_fijado or _sigue_camara > 0.0) \
+		and direccion_input.dot(_adelante_modelo()) < -0.3:
+			animation_player.speed_scale = -1.0
 		if corriendo and animacion_actual == ANIM_CORRER:
 			# El ritmo sigue a la velocidad real para que los pies no patinen.
 			var rapidez := Vector2(velocity.x, velocity.z).length() / velocidad_correr

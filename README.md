@@ -217,7 +217,7 @@ en el grupo *Comida* del objeto.
 
 | Control | Acción |
 |---|---|
-| Clic izquierdo | Combo ligero (puedes moverte muy despacio mientras atacas) (corriendo: ataque en carrera · en el aire: ataque aéreo) |
+| Clic izquierdo | Combo ligero, siempre hacia donde mira la cámara: puedes retroceder sin dejar de golpear al frente (te mueves muy despacio mientras atacas) (corriendo: ataque en carrera · en el aire: ataque aéreo) |
 | Clic derecho | Combo pesado · a mitad del combo ligero: **remate** · con el **arpón**: lanzarlo y, otra vez, tirón |
 | 1 – 9, Q | Cambiar de arma |
 | I | Inventario y fabricación (el juego no se pausa) |
