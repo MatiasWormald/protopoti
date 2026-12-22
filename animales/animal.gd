@@ -97,6 +97,10 @@ func _refrescar_etiqueta() -> void:
 
 
 func _soltar_botin() -> void:
+	# En compañía cada uno recoge su propio botín, si está cerca.
+	var yo := get_tree().get_first_node_in_group("jugador") as Node3D
+	if Red.en_linea() and (yo == null or yo.global_position.distance_to(global_position) > Red.CERCA):
+		return
 	for id: String in botin:
 		for i in randi_range(int(botin[id][0]), int(botin[id][1])):
 			var r := Recogible.crear(id, 1, true)
@@ -219,7 +223,7 @@ func _process(delta: float) -> void:
 		return
 	var rapidez := Vector2(velocity.x, velocity.z).length()
 	_paso += delta * (4.0 + rapidez * 1.6) * float(rapidez > 0.2)
-	var vuela := forma == Forma.AVE and not is_on_floor()
+	var vuela := forma == Forma.AVE and (absf(velocity.y) > 0.6 if marioneta else not is_on_floor())
 	for i in _patas.size():
 		# Diagonales a la vez; en vuelo van recogidas.
 		var signo := 1.0 if i in [0, 3] else -1.0

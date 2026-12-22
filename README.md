@@ -132,10 +132,10 @@ El juego empieza en el **menú principal** (`ui/menu_principal.tscn`):
 - **Partidas guardadas:** todas tus partidas con miniatura, fecha, tiempo jugado y semilla.
   **Cargar** o **Eliminar** (pide confirmación; borra la partida y su copia y no se puede deshacer).
 - **Ajustes:** calidad gráfica y la carpeta donde están las partidas (con botón para abrirla).
-  **Desbloquear todas las armas** las da al entrar en la siguiente partida que abras.
+  **Todas las armas al nivel máximo** las da al entrar en la siguiente partida que abras.
 
 Durante el juego, **Esc** abre el **menú de pausa** (pausa el juego): Continuar, Guardar, calidad
-gráfica, *Desbloquear las armas* (todas, al momento), *Guardar y salir al menú* y *Guardar y salir del juego*. Si la mochila o el modo
+gráfica, *Armas al máximo* (todas, a nivel 100, al momento), *Guardar y salir al menú* y *Guardar y salir del juego*. Si la mochila o el modo
 construcción están abiertos, Esc primero los cierra.
 
 ## Guardar partida
@@ -163,6 +163,32 @@ construcción están abiertos, Esc primero los cierra.
   el paso de conversión en `Guardado.migrar()`; una partida de una versión más nueva se rechaza.
 - Si abres `mundo/prueba/mundo_prueba.tscn` directamente desde el editor (F6), se usa la partida
   «Pruebas del editor».
+
+## Jugar en compañía
+
+Guía paso a paso para jugar por internet: [JUGAR_A_DISTANCIA.md](JUGAR_A_DISTANCIA.md).
+
+Cooperativo de hasta 4 jugadores, solo en la isla.
+
+- **Abrir:** entra en tu partida, Esc, **Abrir a otros jugadores**. Ahí sale tu dirección. Windows
+  preguntará si dejas pasar el juego por el cortafuegos: acéptalo para redes privadas.
+- **Unirse:** menú principal, **Unirse a una partida**, con esa dirección.
+- En la misma wifi funciona directamente. Por internet hace falta una red privada virtual (Radmin VPN,
+  Tailscale...) o abrir el puerto UDP 24545 en el router de quien abre.
+- Todos necesitan la misma versión del juego.
+
+**Qué se comparte:** enemigos, animales, jefes, dificultad, árboles y rocas, construcciones, vestigios, hora y
+eventos del clima. **Qué es de cada uno:** inventario, armas, niveles, comida, objetos sueltos del suelo y zonas
+de gas o rayos. Al cazar, cada jugador cercano recoge su propio botín; al talar, solo quien tala. La fuerza de
+los jefes les llega a todos. Con más gente los enemigos tienen más vida (+30 % por jugador; jefes, +60 %).
+
+El mundo y los personajes de los invitados se guardan en la partida de quien abre (`invitados`). En compañía no
+se puede parar el tiempo ni usar F9.
+
+**Cómo funciona** (`red/`): `red.gd` lleva todos los mensajes y explica el reparto; `jugador_remoto.gd` es el
+personaje de otro. Cada enemigo lo mueve un solo jugador y los demás ven una marioneta. Al añadir algo que
+cambie el mundo hay que avisar por `Red`, o solo lo verá quien lo hizo. Si cambias los mensajes, sube
+`Red.VERSION`. No hay protección contra trampas: está pensado para jugar entre amigos.
 
 ## Calidad gráfica (F3)
 
@@ -204,6 +230,10 @@ en el grupo *Comida* del objeto.
 | Ctrl izq. | Esquivar rodando (invulnerable al inicio). Sin dirección = paso atrás. Cancela el final de un ataque |
 | Tab / clic rueda | Fijar objetivo (lock-on) |
 | F (mantener) | Bloquear (los brazos suben a la guardia y puedes caminar despacio). Pulsarlo **justo antes** del golpe = **parada**: el enemigo queda aturdido y expuesto, y tu siguiente golpe es **crítico** |
+
+**En el aire** se puede golpear con los dos clics y encadenar uno con otro. El salto sigue su curso y los dos
+primeros golpes frenan un poco la caída. Para que un ataque lance al suelo, dale `impulso_vertical` negativo
+(solo lo tiene Rompesuelos, del hacha).
 
 ### Armas Thule
 Se fabrican en el banco. En la arena `mundo/mundo.tscn` (F6) ya las tienes todas en las teclas 3 a 7.
@@ -260,15 +290,15 @@ Si los ojos brillan **morados**, el ataque es **imparable**: no se puede bloquea
 
 ### Maestría: las armas suben con el uso
 
-De momento solo la tiene el **Hacha** (con la que se empieza). Cada golpe a un enemigo suma 1, un crítico
+Todas las armas suben de nivel, también con flechas y lanzamientos. Movimientos y estilos nuevos solo los
+tiene de momento el **Hacha**. Cada golpe a un enemigo suma 1, un crítico
 2 y talar o picar 0,25. Cada nivel da +0,4 % de daño, hasta el 100. Los movimientos (cada 10 niveles) y
-los estilos (cada 25) se eligen en la mochila, pestaña **Maestría**. En los mundos de prueba hay ahí un
+los estilos (cada 25) se eligen en la mochila, pestaña **Maestría**: lista de todas las armas y, al pulsar una, su detalle. En los mundos de prueba hay ahí un
 botón para subir 5 niveles.
 
 Para dársela a otra arma no hace falta código: en su `.tres`, crea un `Maestria` en el campo `maestria` y
 añade `MejoraMaestria`: nivel, nombre, ranura y su `DatosAtaque` (o sus combos, si es un estilo).
 La lógica está en `jugador/dominio.gd` y lo que cuesta subir, en `armas/maestria.gd`.
-Los proyectiles aún no suman experiencia: hará falta al dársela a un arco.
 
 ### Animales
 

@@ -1,7 +1,8 @@
 class_name Dominio
 extends Node
 ## Niveles de cada arma y los movimientos elegidos. Lo crea el jugador.
-## Solo cuentan las armas que tienen `maestria` (de momento, el hacha).
+## Todas las armas suben de nivel y pegan más. Los movimientos y estilos nuevos solo los tienen las
+## que llevan `maestria` (de momento, el hacha).
 
 signal cambio
 signal subio(arma: DatosArma, nivel: int, nuevas: Array[MejoraMaestria])
@@ -20,7 +21,7 @@ func _de(arma: DatosArma) -> Dictionary:
 
 
 func nivel(arma: DatosArma) -> int:
-	return int(_de(arma)["nivel"]) if arma and arma.maestria else 0
+	return int(_de(arma)["nivel"]) if arma else 0
 
 
 ## Parte del nivel actual que ya está hecha, de 0 a 1.
@@ -35,7 +36,7 @@ func multiplicador(arma: DatosArma) -> float:
 
 ## Suma experiencia: 1 = un golpe a un enemigo.
 func ganar(arma: DatosArma, cuanta: float) -> void:
-	if arma == null or arma.maestria == null:
+	if arma == null:
 		return
 	var d := _de(arma)
 	var antes: int = d["nivel"]
@@ -46,19 +47,32 @@ func ganar(arma: DatosArma, cuanta: float) -> void:
 	if d["nivel"] == antes:
 		return
 	var nuevas: Array[MejoraMaestria] = []
-	for m in arma.maestria.desbloqueos:
+	for m in mejoras(arma):
 		if m.nivel > antes and m.nivel <= d["nivel"]:
 			nuevas.append(m)
 	subio.emit(arma, d["nivel"], nuevas)
 	cambio.emit()
 
 
+## Lo que esa arma puede aprender (vacío si aún no está diseñado).
+static func mejoras(arma: DatosArma) -> Array[MejoraMaestria]:
+	return arma.maestria.desbloqueos if arma and arma.maestria else ([] as Array[MejoraMaestria])
+
+
+## Sube un arma al nivel máximo sin cambiar los movimientos elegidos (botón de Ajustes).
+func al_maximo(arma: DatosArma) -> void:
+	var d := _de(arma)
+	d["nivel"] = Maestria.NIVEL_MAX
+	d["exp"] = 0.0
+	cambio.emit()
+
+
 ## La mejora puesta en una ranura, o null si está el movimiento de siempre.
 func puesta(arma: DatosArma, ranura: String) -> MejoraMaestria:
-	if arma == null or arma.maestria == null:
+	if arma == null:
 		return null
 	var nombre := String(_de(arma)["puestos"].get(ranura, ""))
-	for m in arma.maestria.desbloqueos:
+	for m in mejoras(arma):
 		if m.ranura == ranura and m.nombre == nombre and m.nivel <= nivel(arma):
 			return m
 	return null

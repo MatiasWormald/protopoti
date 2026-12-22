@@ -48,6 +48,12 @@ func _process(delta: float) -> void:
 		if not dificultad.tiene_jefe(datos[b]):
 			continue
 		var e: Enemigo = _vivos.get(b)
+		if e and e.marioneta and not e.muerto and e.sin_noticias > 3.0:
+			Red.reclamar(id_de(b))
+			if e.sin_noticias > 12.0:
+				e.queue_free()
+				_vivos.erase(b)
+			continue
 		if e and e.muerto:
 			if e.tiempo_estado > 8.0:
 				e.queue_free()
@@ -64,9 +70,10 @@ func _process(delta: float) -> void:
 			continue
 		var d := p.distance_to(sitio)
 		if e and d > QUITAR and p.distance_to(e.global_position) > QUITAR:
+			Red.soltar(id_de(b))
 			e.queue_free()
 			_vivos.erase(b)
-		elif e == null and d < CREAR:
+		elif e == null and d < CREAR and Red.puedo_crear(id_de(b)):
 			_crear(b, sitio)
 	if faltan and _tarea < 0:
 		_tarea = WorkerThreadPool.add_task(_buscar_todos)
@@ -143,13 +150,43 @@ func _vale(p: Vector2, b: int) -> bool:
 	return true
 
 
-func _crear(b: int, sitio: Vector3) -> void:
+static func id_de(b: int) -> Vector3i:
+	return Vector3i(Red.X_JEFE, b, 0)
+
+
+func enemigo_de(b: int) -> Enemigo:
+	var e = _vivos.get(b)
+	return e if is_instance_valid(e) else null
+
+
+func crear_marioneta(b: int, donde: Vector3) -> Enemigo:
+	if b < 0 or b >= mapa.biomas.size() or jugador.global_position.distance_to(donde) > QUITAR \
+	or dificultad.jefes.has(String(BiomasIsla.datos()[b].id)):
+		return null
+	_crear(b, donde, true)
+	return enemigo_de(b)
+
+
+## Ha caído lejos o a manos de otro: también cuenta para mí.
+func muerto_fuera(b: int) -> void:
+	var e := enemigo_de(b)
+	if e and not e.muerto:
+		e.marioneta = true
+		e._morir()
+	elif b >= 0 and b < mapa.biomas.size():
+		ultimo = null
+		dificultad.derrotar(BiomasIsla.datos()[b])
+
+
+func _crear(b: int, sitio: Vector3, marioneta := false) -> void:
 	var ficha := mapa.biomas[b]
 	if ficha.enemigos.is_empty():
 		return
 	var e := ficha.enemigos[0].instantiate() as Enemigo
 	e.nombre_enemigo = "JEFE · %s" % BiomasIsla.datos()[b].short_name
 	e.es_jefe = true
+	e.id_red = id_de(b)
+	e.marioneta = marioneta
 	e.escala *= TAMANO
 	e.escala_modelo *= TAMANO
 	e.vida_max = VIDA

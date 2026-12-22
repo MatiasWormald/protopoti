@@ -264,6 +264,7 @@ func colocar_en(datos: DatosPieza, xf: Transform3D) -> Pieza:
 	var pieza := Pieza.crear(datos)
 	_contenedor().add_child(pieza)
 	pieza.global_transform = xf
+	Red.pieza_puesta(pieza)
 	_material_cambio()
 	return pieza
 
@@ -286,6 +287,7 @@ func desmontar_pieza(pieza: Pieza) -> bool:
 	if not jugador.get("materiales_ilimitados"):
 		for id in pieza.datos.coste:
 			jugador.call("dar", id, pieza.datos.coste[id])
+	Red.pieza_quitada(pieza)
 	pieza.queue_free()
 	return true
 

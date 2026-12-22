@@ -206,6 +206,11 @@ var hud: HudCombate
 var indice_arma := 0
 
 var atacando := false
+## Velocidad que llevabas al golpear en el aire: el salto sigue su curso.
+var _inercia := Vector3.ZERO
+## Golpes dados desde el último salto. Solo los primeros sostienen en el aire.
+var _golpes_aire := 0
+const GOLPES_QUE_SOSTIENEN := 2
 var ataque_actual: DatosAtaque
 ## "ligero", "pesado", "corriendo", "aereo" o "remate"
 var tipo_combo := ""
@@ -339,6 +344,7 @@ func _ready() -> void:
 	vida = vida_max
 	posicion_inicial = global_position
 	add_to_group("jugador")
+	add_to_group("jugadores")
 
 	marcador_objetivo = Label3D.new()
 	marcador_objetivo.text = "▼"
@@ -522,12 +528,13 @@ func _physics_process(delta: float) -> void:
 	# -----------------------------------------------------
 
 	if not is_on_floor():
-		velocity.y -= gravedad * delta
+		velocity.y -= gravedad * _freno_de_caida() * delta
 		tiempo_coyote -= delta
 	else:
 		if velocity.y < 0.0:
 			velocity.y = 0.0
 		tiempo_coyote = TIEMPO_COYOTE
+		_golpes_aire = 0
 
 	# -----------------------------------------------------
 	# SALTO
@@ -615,6 +622,8 @@ func _physics_process(delta: float) -> void:
 		if atacando and ataque_actual:
 			var fraccion := 0.5 if ataque_actual.permite_moverse else velocidad_al_atacar
 			libre = direccion_input * velocidad * multiplicador * fraccion
+			if not is_on_floor() and _inercia != Vector3.ZERO:
+				libre = _inercia
 
 		velocity.x = velocidad_avance.x + libre.x
 		velocity.z = velocidad_avance.z + libre.z
@@ -703,6 +712,14 @@ func _arma_actual() -> DatosArma:
 	return armas[indice_arma]
 
 
+## Golpeando en el aire se cae algo más despacio, para que dé tiempo a acertar.
+func _freno_de_caida() -> float:
+	if atacando and ataque_actual and velocity.y < 0.0 and ataque_actual.impulso_vertical >= 0.0 \
+	and _golpes_aire > 0 and _golpes_aire <= GOLPES_QUE_SOSTIENEN:
+		return 0.5
+	return 1.0
+
+
 func _todos_los_ataques(arma: DatosArma) -> Array[DatosAtaque]:
 	var lista: Array[DatosAtaque] = []
 	lista.append_array(arma.combo_ligero)
@@ -737,7 +754,7 @@ func _solicitar_ataque(tipo: String) -> void:
 	if tipo == "ligero":
 
 		if not is_on_floor():
-			atk = arma.ataque_aereo
+			atk = arma.ataque_aereo if arma.ataque_aereo or arma.combo_ligero.is_empty() else arma.combo_ligero[0]
 			nuevo_tipo = "aereo"
 
 		elif corriendo_ahora and arma.ataque_corriendo:
@@ -750,11 +767,11 @@ func _solicitar_ataque(tipo: String) -> void:
 
 	elif tipo == "pesado":
 
-		if not is_on_floor():
-			return
-
+		# En el aire también: es el mismo golpe pesado, sin tocar el suelo.
 		if not arma.combo_pesado.is_empty():
 			atk = arma.combo_pesado[0]
+			if not is_on_floor():
+				nuevo_tipo = "aereo pesado"
 
 	if atk:
 		_iniciar_ataque(atk, nuevo_tipo, 0)
@@ -787,6 +804,19 @@ func _siguiente_ataque(tipo: String) -> Array:
 			if tipo == "ligero" and arma.combo_ligero.size() > 1:
 				return [arma.combo_ligero[1], "ligero", 1]
 
+		"aereo", "aereo pesado":
+			var pesado := arma.combo_pesado[0] if not arma.combo_pesado.is_empty() else null
+			if is_on_floor():
+				# Ya has caído: empieza el combo del suelo.
+				if tipo == "pesado" and pesado:
+					return [pesado, "pesado", 0]
+				if tipo == "ligero" and not arma.combo_ligero.is_empty():
+					return [arma.combo_ligero[0], "ligero", 0]
+			elif tipo == "pesado" and tipo_combo == "aereo" and pesado:
+				return [pesado, "aereo pesado", 0]
+			elif tipo == "ligero" and tipo_combo == "aereo pesado" and arma.ataque_aereo:
+				return [arma.ataque_aereo, "aereo", 0]
+
 	return []
 
 
@@ -802,6 +832,14 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 		return false
 
 	_gastar_estamina(atk.estamina)
+
+	if is_on_floor():
+		_inercia = Vector3.ZERO
+	else:
+		_golpes_aire += 1
+		# Al encadenar en el aire se conserva la del primer golpe.
+		if not atacando:
+			_inercia = Vector3(velocity.x, 0.0, velocity.z)
 
 	atacando = true
 	ataque_actual = atk
@@ -926,6 +964,7 @@ func _disparar(atk: DatosAtaque) -> void:
 		hacia = _adelante_modelo()
 	var p: Proyectil = atk.proyectil.instantiate()
 	p.jugador = self
+	p.arma = _arma_actual()
 	p.dano = atk.dano
 	p.empuje = atk.empuje
 	p.hitstop = atk.hitstop
@@ -933,7 +972,9 @@ func _disparar(atk: DatosAtaque) -> void:
 	_escena_actual().add_child(p)
 	# Compensar la caída para que llegue adonde apuntas.
 	var t := hacia.length() / atk.velocidad_proyectil
-	p.lanzar(desde, hacia + Vector3.UP * 0.5 * p.caida * t * t, atk.velocidad_proyectil)
+	hacia += Vector3.UP * 0.5 * p.caida * t * t
+	p.lanzar(desde, hacia, atk.velocidad_proyectil)
+	Red.disparado(atk.proyectil, desde, hacia, atk.velocidad_proyectil)
 
 
 func _soltar_onda(atk: DatosAtaque) -> void:
@@ -1035,6 +1076,9 @@ func _aplicar_hitbox() -> void:
 ## Congela el tiempo un instante. Si llegan dos seguidos, solo el más reciente lo restaura.
 func _hitstop(duracion: float, lentitud: float = 0.05) -> void:
 
+	# En compañía el tiempo es de todos: no se para.
+	if Red.en_linea():
+		return
 	_hitstop_id += 1
 	var mi_id := _hitstop_id
 	Engine.time_scale = lentitud
@@ -2042,7 +2086,8 @@ func fijar_mejora_jefes(nueva: Vector2) -> void:
 
 func _escribir_arma() -> void:
 	var arma := _arma_actual()
-	hud.set_arma(arma.nombre + ("  ·  nivel %d" % dominio.nivel(arma) if arma.maestria else ""))
+	if arma:
+		hud.set_arma("%s  ·  nivel %d" % [arma.nombre, dominio.nivel(arma)])
 
 
 func _al_subir_arma(arma: DatosArma, nivel: int, nuevas: Array[MejoraMaestria]) -> void:
@@ -2136,21 +2181,32 @@ func recetas_visibles() -> Array[DatosReceta]:
 	return lista
 
 
-## Da todas las armas de res://armas que falten (botón de Ajustes). Devuelve cuántas eran nuevas.
-func desbloquear_armas() -> int:
-	var nuevas := 0
+## Todas las armas del juego, las tengas o no.
+static func armas_del_juego() -> Array[DatosArma]:
+	if not _todas_las_armas.is_empty():
+		return _todas_las_armas
+	var lista: Array[DatosArma] = []
 	for archivo in ResourceLoader.list_directory("res://armas"):
-		if not archivo.ends_with(".tres"):
-			continue
-		var arma := load("res://armas/" + archivo) as DatosArma
-		if arma and not arma in armas:
+		if archivo.ends_with(".tres"):
+			var arma := load("res://armas/" + archivo) as DatosArma
+			if arma:
+				lista.append(arma)
+	_todas_las_armas = lista
+	return lista
+
+
+static var _todas_las_armas: Array[DatosArma] = []
+
+
+## Da todas las armas que falten y las sube todas al nivel máximo (botón de Ajustes).
+func desbloquear_armas() -> void:
+	for arma in armas_del_juego():
+		if not arma in armas:
 			armas.append(arma)
-			nuevas += 1
-	if nuevas > 0:
-		if hud:
-			_escribir_arma()
-		inventario_cambiado.emit()
-	return nuevas
+		dominio.al_maximo(arma)
+	if hud:
+		_escribir_arma()
+	inventario_cambiado.emit()
 
 
 ## Fabrica una receta. Todo o nada: primero se comprueba, luego se gasta y se entrega.

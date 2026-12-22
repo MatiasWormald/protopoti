@@ -28,6 +28,9 @@ func _ready() -> void:
 	Partidas.importar_antigua()
 	_construir()
 	_actualizar_continuar()
+	Red.nodo().cerrar()
+	if Red.ultimo_aviso != "":
+		_mostrar_unirse()
 	if not Partidas.listar().is_empty():
 		boton_continuar.grab_focus()
 
@@ -88,6 +91,7 @@ func _construir() -> void:
 	col.add_child(info_continuar)
 	col.add_child(EstiloMenu.boton("Nueva partida", _mostrar_nueva, 320))
 	col.add_child(EstiloMenu.boton("Partidas guardadas", _mostrar_partidas, 320))
+	col.add_child(EstiloMenu.boton("Unirse a una partida", _mostrar_unirse, 320))
 	col.add_child(EstiloMenu.boton("Ajustes", _mostrar_ajustes, 320))
 	col.add_child(EstiloMenu.boton("Salir", func() -> void: get_tree().quit(), 320))
 
@@ -217,6 +221,54 @@ func nueva_partida(nombre: String, semilla_texto: String, tipo: String = "prueba
 
 
 # =========================================================
+# UNIRSE A OTRO JUGADOR
+# =========================================================
+
+var _aviso_red: Label
+
+
+func _mostrar_unirse() -> void:
+	var col := _limpiar_contenido("Unirse a una partida")
+	col.add_child(EstiloMenu.etiqueta("Tu nombre", 17))
+	var nombre := _campo(Red.identidad()[0], 20)
+	col.add_child(nombre)
+	col.add_child(EstiloMenu.etiqueta("Dirección de quien abre la partida", 17))
+	var direccion := _campo("", 60)
+	direccion.placeholder_text = "por ejemplo 192.168.1.20"
+	col.add_child(direccion)
+	var entrar := func() -> void:
+		Red.poner_nombre(nombre.text)
+		var fallo := Red.nodo().unirse(direccion.text)
+		_aviso_red.text = fallo if fallo != "" else "Conectando..."
+	direccion.text_submitted.connect(func(_t: String) -> void: entrar.call())
+	col.add_child(EstiloMenu.boton("Unirse", entrar, 220))
+	_aviso_red = EstiloMenu.etiqueta(Red.ultimo_aviso, 16, EstiloMenu.ORO)
+	Red.ultimo_aviso = ""
+	_aviso_red.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_aviso_red)
+	var ayuda := EstiloMenu.etiqueta("Para jugar con otros en tu mundo: entra en una partida de la isla, pulsa Esc y elige «Abrir a otros jugadores». Hasta %d jugadores.\n\nEn la misma red wifi funciona directamente. Por internet hace falta una red privada virtual (como Radmin VPN o Tailscale) o abrir el puerto UDP %d en el router." % [Red.MAX_JUGADORES, Red.PUERTO], 15, Color(1, 1, 1, 0.7))
+	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(ayuda)
+	direccion.grab_focus()
+
+
+func _process(_delta: float) -> void:
+	# Un intento fallido no cambia de pantalla: el motivo se enseña aquí.
+	if Red.ultimo_aviso != "" and is_instance_valid(_aviso_red):
+		_aviso_red.text = Red.ultimo_aviso
+		Red.ultimo_aviso = ""
+
+
+func _campo(texto: String, maximo: int) -> LineEdit:
+	var c := LineEdit.new()
+	c.text = texto
+	c.max_length = maximo
+	c.custom_minimum_size = Vector2(0, 40)
+	c.add_theme_font_size_override("font_size", 18)
+	return c
+
+
+# =========================================================
 # PARTIDAS GUARDADAS
 # =========================================================
 
@@ -339,7 +391,7 @@ func _mostrar_ajustes() -> void:
 	col.add_child(explica)
 	col.add_child(EstiloMenu.etiqueta("Mostrar en pantalla (también en el menú de pausa)", 17))
 	col.add_child(EstiloMenu.casillas_interfaz())
-	var armas := EstiloMenu.boton("Desbloquear todas las armas", func() -> void: pass, 320)
+	var armas := EstiloMenu.boton("Todas las armas al nivel máximo", func() -> void: pass, 320)
 	var al_pulsar := func() -> void:
 		GestorPartida.armas_pendientes = true
 		armas.text = "Las tendrás al entrar en la partida"

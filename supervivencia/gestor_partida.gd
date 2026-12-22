@@ -30,6 +30,10 @@ func _ready() -> void:
 
 
 func _cargar_al_iniciar() -> void:
+	if Red.invitado():
+		_entrar_como_invitado()
+		return
+	Red.invitados = {}
 	# La de pruebas del editor se empieza de nuevo si es de un mapa anterior.
 	if not Guardado.existe() or Guardado.obsoleta(_leida()):
 		# Partida nueva: se guarda ya, para que aparezca en la lista del menú.
@@ -52,6 +56,19 @@ func _cargar_al_iniciar() -> void:
 		return
 	_aplicar(datos, r["de_respaldo"])
 	_dar_armas_pendientes()
+
+
+## El mundo y el personaje llegan del anfitrión: aquí no se lee ni se escribe ningún archivo.
+func _entrar_como_invitado() -> void:
+	intervalo_autoguardado = 30.0
+	_t_autoguardado = intervalo_autoguardado
+	var datos: Dictionary = Red.bienvenida_datos["partida"].duplicate()
+	datos["jugador"] = Red.bienvenida_datos["personaje"]
+	Guardado.aplicar(get_parent(), datos)
+	await get_parent().call("esperar_listo")
+	if is_inside_tree():
+		Red.nodo().mundo_listo(get_parent())
+		Red.nodo().enviar_personaje()
 
 
 func _leida() -> Dictionary:
@@ -78,12 +95,12 @@ func _dar_armas_pendientes() -> void:
 		desbloquear_armas()
 
 
-## Da al jugador todas las armas que le falten. Quedan en la partida al guardarla.
+## Da al jugador todas las armas al nivel máximo. Quedan en la partida al guardarla.
 func desbloquear_armas() -> void:
 	var j := get_tree().get_first_node_in_group("jugador")
 	if j:
-		var nuevas: int = j.call("desbloquear_armas")
-		_aviso("Todas las armas desbloqueadas (teclas 1-9)" if nuevas > 0 else "Ya tienes todas las armas")
+		j.call("desbloquear_armas")
+		_aviso("Todas las armas, al nivel %d" % Maestria.NIVEL_MAX)
 
 
 func _process(delta: float) -> void:
@@ -115,8 +132,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and es_seguro_guardar():
-		guardar(true)
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if es_seguro_guardar():
+			guardar(true)
+		if Red.en_linea():
+			Red.nodo().cerrar()
 
 
 ## No se guarda muerto, cargando ni en mitad de una pelea (si es_manual, sí en pelea).
@@ -141,7 +161,16 @@ func es_seguro_guardar(es_manual: bool = false) -> bool:
 
 
 func guardar(automatico: bool, avisar: bool = true, miniatura: bool = true) -> Error:
-	var e := Guardado.escribir(Guardado.capturar(get_parent()))
+	if Red.invitado():
+		# Lo guarda el anfitrión dentro de su partida.
+		Red.nodo().enviar_personaje()
+		if avisar and not automatico:
+			_aviso("Personaje enviado al anfitrión")
+		return OK
+	var datos := Guardado.capturar(get_parent())
+	if not Red.invitados.is_empty():
+		datos["invitados"] = Red.invitados
+	var e := Guardado.escribir(datos)
 	if e != OK:
 		_aviso("¡No se pudo guardar la partida! (error %d)" % e)
 	else:
@@ -153,6 +182,9 @@ func guardar(automatico: bool, avisar: bool = true, miniatura: bool = true) -> E
 
 
 func cargar() -> bool:
+	if Red.en_linea():
+		_aviso("Jugando en compañía no se puede volver a cargar")
+		return false
 	var r := Guardado.leer()
 	var datos: Dictionary = r["datos"]
 	if datos.is_empty():
@@ -170,6 +202,7 @@ func _aplicar(datos: Dictionary, de_respaldo: bool) -> void:
 	if j and j.get("constructor"):
 		j.get("constructor").call("salir")
 	Guardado.aplicar(get_parent(), datos)
+	Red.invitados = datos.get("invitados", {}) if datos.get("invitados") is Dictionary else {}
 	Guardado.nombre_partida = String(datos.get("nombre", Guardado.nombre_partida))
 	Guardado.tiempo_jugado = float(datos.get("tiempo_jugado", 0.0))
 	_cargando = false
@@ -179,6 +212,8 @@ func _aplicar(datos: Dictionary, de_respaldo: bool) -> void:
 
 ## Guarda sin el menú de pausa en pantalla (para que la miniatura muestre el mundo).
 func _guardar_al_salir() -> void:
+	if Red.en_linea():
+		await Red.nodo().pedir_personajes()
 	if not es_seguro_guardar(true):
 		return
 	if pausa and pausa.visible:
@@ -191,6 +226,7 @@ func _guardar_al_salir() -> void:
 ## Guarda (si se puede) y vuelve al menú principal.
 func salir_al_menu() -> void:
 	await _guardar_al_salir()
+	await _despedirse()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file("res://ui/menu_principal.tscn")
@@ -199,7 +235,15 @@ func salir_al_menu() -> void:
 ## Guarda (si se puede) y cierra el juego.
 func salir_del_juego() -> void:
 	await _guardar_al_salir()
+	await _despedirse()
 	get_tree().quit()
+
+
+## Deja tiempo a que llegue lo último que se ha mandado.
+func _despedirse() -> void:
+	if Red.en_linea():
+		await get_tree().create_timer(0.3).timeout
+		Red.nodo().cerrar()
 
 
 func _aviso(texto: String) -> void:

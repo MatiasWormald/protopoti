@@ -20,6 +20,8 @@ const MADERA_CLARA := Color(0.64, 0.48, 0.3)
 const MADERA_TEJADO := Color(0.48, 0.26, 0.15)
 
 var datos: DatosPieza
+## Nombre único en una partida en compañía ("" si se juega solo).
+var uid := ""
 var hoja: StaticBody3D
 var abierta := false
 var _tween: Tween
@@ -101,11 +103,18 @@ func texto_interaccion() -> String:
 func interactuar(quien: Node3D) -> void:
 	if hoja == null:
 		return
-	abierta = not abierta
 	var angulo := 0.0
-	if abierta:
+	if not abierta:
 		var local := to_local(quien.global_position)
 		angulo = deg_to_rad(-100.0) if local.z > 0.0 else deg_to_rad(100.0)
+	mover_hoja(angulo)
+	Red.puerta_movida(self, angulo)
+
+
+func mover_hoja(angulo: float) -> void:
+	if hoja == null:
+		return
+	abierta = absf(angulo) > 0.01
 	if _tween:
 		_tween.kill()
 	_tween = create_tween()

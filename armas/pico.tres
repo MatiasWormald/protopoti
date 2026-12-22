@@ -87,7 +87,6 @@ hitstop = 0.12
 alcance = 0.8
 radio = 1.3
 angulo_arco = 360.0
-impulso_vertical = -9.0
 estamina = 20.0
 
 [sub_resource type="Resource" id="p_rem"]

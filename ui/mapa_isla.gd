@@ -1,6 +1,6 @@
 class_name MapaIsla
 extends CanvasLayer
-## Mapa de la isla: minimapa arriba a la derecha y mapa grande con M (pausa el juego).
+## Mapa de la isla: minimapa arriba a la derecha y mapa grande con M (pausa el juego si juegas solo).
 ## La isla entera se dibuja una vez, en segundo plano, al empezar.
 ##   Mapa grande: rueda = acercar, arrastrar = mover, ratón = qué hay en cada sitio.
 
@@ -219,6 +219,17 @@ func _pintar(c: Control, centro: Vector2, escala: float, con_nombres: bool) -> v
 			c.draw_string_outline(letra, q, datos[b].short_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 6, Color(0, 0, 0, 0.85))
 			c.draw_string(letra, q, datos[b].short_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 1.0, 0.8) if datos[b].special else Color.WHITE)
 
+	# Los demás jugadores. En el minimapa, los que quedan fuera se ven en el borde.
+	for j: Node3D in get_tree().get_nodes_in_group("jugadores"):
+		if j is JugadorRemoto:
+			var q := medio + (Vector2(j.global_position.x, j.global_position.z) - centro) * escala
+			q = q.clamp(Vector2.ONE * 8.0, c.size - Vector2.ONE * 8.0)
+			c.draw_circle(q, 6.5, Color.BLACK)
+			c.draw_circle(q, 5.0, Color(0.4, 0.8, 1.0))
+			if con_nombres:
+				c.draw_string_outline(letra, q + Vector2(9, 5), j.nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 6, Color.BLACK)
+				c.draw_string(letra, q + Vector2(9, 5), j.nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.65, 0.9, 1.0))
+
 	# El jugador: flecha hacia donde mira.
 	var p := isla.jugador.global_position
 	var yo := medio + (Vector2(p.x, p.z) - centro) * escala
@@ -248,13 +259,13 @@ func abrir() -> void:
 			"   jefes %d/%d" % [l["muertos"], l["jefes"]] if l["jefes"] > 0 else ""]
 	texto += "\n[color=#ffcc59]■[/color] Inicio    [color=#ff4033]●[/color] Jefe    [color=#b3b3b3]✕[/color] Jefe derrotado\n[color=#f2ebd9]■[/color] Ruina"
 	_leyenda.text = texto
-	get_tree().paused = true
+	Red.pausar(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func cerrar() -> void:
 	_panel.visible = false
-	get_tree().paused = false
+	Red.pausar(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -268,7 +279,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif tecla.keycode == KEY_M and not get_tree().paused and not isla.terreno.cargando_mundo:
 		# Con la mochila abierta no: compartirían el ratón.
-		if not isla.jugador.get("menu").visible:
+		var pausa := get_tree().get_first_node_in_group("menu_pausa") as CanvasLayer
+		if not isla.jugador.get("menu").visible and not (pausa and pausa.visible):
 			abrir()
 			get_viewport().set_input_as_handled()
 

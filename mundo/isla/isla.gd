@@ -69,9 +69,9 @@ func _ready() -> void:
 		tamano = tamano_pendiente
 	tamano_pendiente = ""
 	mapa = MapaBiomas.new(semilla, TAMANOS[tamano][1])
-	var guardada: Dictionary = {} if de_cero else Guardado.leer()["datos"]
-	var nueva := de_cero or not Guardado.existe() or (not guardada.is_empty() and Guardado.obsoleta(guardada))
-	mapa.con_crater = nueva or guardada.is_empty() or bool((guardada["mundo"] as Dictionary).get("crater", false))
+	var guardada: Dictionary = {} if de_cero else (Red.bienvenida_datos["partida"] if Red.invitado() else Guardado.leer()["datos"])
+	var nueva: bool = Red.bienvenida_datos["personaje"].is_empty() if Red.invitado() else de_cero or not Guardado.existe() or (not guardada.is_empty() and Guardado.obsoleta(guardada))
+	mapa.con_crater = (nueva and not Red.invitado()) or guardada.is_empty() or bool((guardada["mundo"] as Dictionary).get("crater", false))
 	dificultad = Dificultad.new(BiomasIsla.datos(), BiomasIsla.base_de_datos().world)
 	Dificultad.activa = dificultad
 	dificultad.cambio.connect(_al_cambiar_dificultad)
@@ -116,7 +116,9 @@ func _ready() -> void:
 	clima = BiomeHazardController.new()
 	clima.name = "Clima"
 	clima.setup(jugador, mapa.clima_en, mapa.altura)
-	clima.event_announced.connect(func(_b: BiomeData, texto: String) -> void: _avisar(texto))
+	clima.event_announced.connect(func(b: BiomeData, texto: String) -> void:
+		_avisar(texto)
+		Red.empieza_evento(b.id))
 	clima.event_started.connect(func(b: BiomeData) -> void: _apagar_fogatas(b.event_extinguishes_fire))
 	clima.event_ended.connect(func(_b: BiomeData) -> void: _encender_fogatas())
 	add_child(clima)
@@ -132,7 +134,7 @@ func _ready() -> void:
 		crater.jugador = jugador
 		add_child(crater)
 		# En las pruebas del editor no sale sola: se ve con F1.
-		if nueva and not modo_prueba:
+		if nueva and not modo_prueba and mapa.con_crater:
 			_ultimo_seguro = crater.global_position + Vector3.UP * 1.7
 			crater.preparar()
 
@@ -203,6 +205,49 @@ func esperar_listo() -> void:
 		await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+# =========================================================
+# COOPERATIVO (ver red/red.gd)
+# =========================================================
+
+func enemigo_de(id: Vector3i) -> Enemigo:
+	return jefes.enemigo_de(id.y) if id.x == Red.X_JEFE else vida.enemigo_de(id)
+
+
+func enemigos_propios() -> Array[Vector3i]:
+	var lista := vida.enemigos_propios()
+	for b in mapa.biomas.size():
+		var e := jefes.enemigo_de(b)
+		if e and not e.marioneta and not e.muerto:
+			lista.append(JefesIsla.id_de(b))
+	return lista
+
+
+func crear_marioneta(id: Vector3i, donde: Vector3) -> Enemigo:
+	return jefes.crear_marioneta(id.y, donde) if id.x == Red.X_JEFE else vida.crear_marioneta(id, donde)
+
+
+func enemigo_muerto_fuera(id: Vector3i) -> void:
+	if id.x == Red.X_JEFE:
+		jefes.muerto_fuera(id.y)
+	else:
+		vida.enemigo_muerto_fuera(id)
+
+
+func poner_pieza_fuera(uid: String, tipo: String, donde: Transform3D) -> void:
+	for dp in Catalogo.piezas():
+		if dp.tipo == tipo:
+			var pieza := Pieza.crear(dp)
+			pieza.uid = uid
+			var padre := get_node_or_null("Construcciones")
+			if padre == null:
+				padre = Node3D.new()
+				padre.name = "Construcciones"
+				add_child(padre)
+			padre.add_child(pieza)
+			pieza.global_transform = donde
+			return
 
 
 func contenedor_recursos() -> Node3D:
@@ -300,14 +345,21 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if Red.en_linea() and Red.nodo().isla == self:
+		Red.nodo().isla = null
 	if Dificultad.activa == dificultad:
 		Dificultad.activa = null
 
 
 func _al_cambiar_dificultad(texto: String) -> void:
 	var mejora := dificultad.mejoras()
-	if texto == "" or not is_instance_valid(jefes.ultimo):
+	if texto == "":
 		jugador.fijar_mejora_jefes(mejora)
+		return
+	if not is_instance_valid(jefes.ultimo) or jefes.ultimo.global_position.distance_to(jugador.global_position) > Red.CERCA:
+		# Lo ha vencido otro lejos de aquí: la fuerza llega igual, sin escena.
+		jugador.fijar_mejora_jefes(mejora)
+		_avisar("Un jefe ha caído lejos de aquí y su fuerza te alcanza\n" + texto)
 		return
 	var gana: Vector2 = mejora - jugador.mejora_jefes
 	var cuantos := dificultad.jefes.size()

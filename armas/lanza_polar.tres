@@ -106,7 +106,6 @@ hitstop = 0.1
 alcance = 1.6
 radio = 1.1
 angulo_arco = 90.0
-impulso_vertical = -8.0
 estamina = 17.0
 
 [resource]

@@ -117,7 +117,21 @@ func _poner(s: MapaBiomas.Sitio) -> void:
 		v.position = s.ruina["altar"]
 
 
-func _al_recoger(s: MapaBiomas.Sitio) -> void:
+## Lo ha encontrado otro jugador: vale para todos.
+func recoger_fuera(celda: Vector2i) -> void:
+	var s := mapa.sitio_en(celda)
+	if s == null or s.vestigio.is_empty() or recogidos.has(_clave(celda)):
+		return
+	if _puestas.has(celda):
+		var v := (_puestas[celda] as Node).get_node_or_null("Vestigio")
+		if v:
+			v.queue_free()
+	_al_recoger(s, true)
+
+
+func _al_recoger(s: MapaBiomas.Sitio, de_fuera := false) -> void:
+	if not de_fuera:
+		Red.vestigio_cogido(s.celda)
 	var nombre: String = s.vestigio["nombre"]
 	var nuevo := not nombre in recogidos.values()
 	recogidos[_clave(s.celda)] = nombre

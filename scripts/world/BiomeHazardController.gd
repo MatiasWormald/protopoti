@@ -124,6 +124,12 @@ func trigger_event() -> void:
 		_next_event[_dominant.id] = 0.0
 
 
+## Otro jugador del mismo bioma ha empezado un evento: aquí empieza también.
+func join_event(biome_id: StringName) -> void:
+	if _dominant and _dominant.id == biome_id and event_biome == null and _warning_left < 0.0:
+		_next_event[biome_id] = 0.0
+
+
 func _update_biomes() -> void:
 	var p: Vector3 = _observer.global_position
 	var result: Array = _probe.call(p.x, p.z)

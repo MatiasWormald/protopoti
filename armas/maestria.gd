@@ -1,8 +1,8 @@
 @tool
 class_name Maestria
 extends Resource
-## Lo que se aprende usando un arma. Se pone en `maestria` de su DatosArma; sin él, el arma no
-## sube de nivel. La experiencia y lo elegido los lleva jugador/dominio.gd.
+## Movimientos y estilos que se aprenden usando un arma. Se pone en `maestria` de su DatosArma; sin
+## él, el arma sube de nivel y pega más, pero no aprende nada nuevo. La experiencia y lo elegido los lleva jugador/dominio.gd.
 
 const NIVEL_MAX := 100
 ## Daño extra por nivel: +40 % en el 100.

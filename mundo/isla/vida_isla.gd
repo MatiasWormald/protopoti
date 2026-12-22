@@ -359,6 +359,8 @@ func _crear_nodo(id: Vector3i, e: Dictionary, suelto: bool) -> void:
 	var r := _crear_recurso(e)
 	r.position = pos
 	r.rotation.y = e["giro"]
+	r.golpeado.connect(func(dano: float) -> void: Red.recurso_golpeado(id, dano))
+	r.derribado.connect(func(lejos: Vector3) -> void: Red.recurso_agotado(id, lejos, r.tiempo_reaparecer))
 	add_child(r)
 	_activos[id] = r
 	r.visual.material_override = _material_tintado(e["tinte"])
@@ -466,14 +468,22 @@ func _paso_enemigos(p: Vector3) -> void:
 				derrotados[id] = _ahora() + VOLVER_ENEMIGOS
 			# Se queda un rato en el suelo y desaparece.
 			quitar = enemigo.tiempo_estado > 6.0
+		elif enemigo.marioneta and enemigo.sin_noticias > 3.0:
+			Red.reclamar(id)
+			quitar = quitar or enemigo.sin_noticias > 12.0
 		if quitar:
+			if not enemigo.muerto:
+				Red.soltar(id)
 			enemigo.queue_free()
 			_enemigos.erase(id)
 
 	var animales := 0
+	var mios := 0
 	for id: Vector3i in _enemigos:
-		animales += int(_enemigos[id] is Animal)
-	var caben_enemigos := _enemigos.size() - animales < MAX_ENEMIGOS
+		if not _enemigos[id].marioneta:
+			mios += 1
+			animales += int(_enemigos[id] is Animal)
+	var caben_enemigos := mios - animales < MAX_ENEMIGOS
 	var caben_animales := animales < MAX_ANIMALES
 	if not caben_enemigos and not caben_animales:
 		return
@@ -495,17 +505,82 @@ func _paso_enemigos(p: Vector3) -> void:
 					if float(derrotados[id]) > _ahora():
 						continue
 					derrotados.erase(id)
-				var e := (lista[i]["escena"] as PackedScene).instantiate() as Enemigo
-				e.position = lista[i]["pos"]
-				e.rotation.y = float(hash(id) % 628) / 100.0
-				# Reaparecer lo decide la isla, no el propio enemigo.
-				e.tiempo_reaparecer = 1.0e6
-				# A los animales no les afecta la dificultad.
-				if not es_animal:
-					e.bioma = BiomasIsla.datos()[lista[i]["bioma"]]
-				add_child(e)
-				_enemigos[id] = e
+				if not Red.puedo_crear(id):
+					continue
+				_crear_enemigo(id, lista[i])
 				return  # uno por paso: crear varios a la vez da tirones
+
+
+func _crear_enemigo(id: Vector3i, d: Dictionary, marioneta := false) -> Enemigo:
+	var e := (d["escena"] as PackedScene).instantiate() as Enemigo
+	e.id_red = id
+	e.marioneta = marioneta
+	e.position = d["pos"]
+	e.rotation.y = float(hash(id) % 628) / 100.0
+	# Reaparecer lo decide la isla, no el propio enemigo.
+	e.tiempo_reaparecer = 1.0e6
+	# A los animales no les afecta la dificultad.
+	if int(d["bioma"]) >= 0:
+		e.bioma = BiomasIsla.datos()[d["bioma"]]
+	add_child(e)
+	_enemigos[id] = e
+	return e
+
+
+# =========================================================
+# COOPERATIVO (ver red/red.gd)
+# =========================================================
+
+func enemigo_de(id: Vector3i) -> Enemigo:
+	var e = _enemigos.get(id)
+	return e if is_instance_valid(e) else null
+
+
+func enemigos_propios() -> Array[Vector3i]:
+	var lista: Array[Vector3i] = []
+	for id: Vector3i in _enemigos:
+		var e := enemigo_de(id)
+		if e and not e.marioneta and not e.muerto:
+			lista.append(id)
+	return lista
+
+
+## Un enemigo que mueve otro jugador ha llegado cerca de mí.
+func crear_marioneta(id: Vector3i, donde: Vector3) -> Enemigo:
+	var c := Vector2i(id.x, id.y)
+	if not _trozos.has(c) or jugador.global_position.distance_to(donde) > RADIO_BORRAR_ENEMIGOS:
+		return null
+	var lista: Array[Dictionary] = _trozos[c]["enemigos"]
+	if id.z < 0 or id.z >= lista.size():
+		return null
+	var e := _crear_enemigo(id, lista[id.z], true)
+	e.global_position = donde
+	return e
+
+
+func enemigo_muerto_fuera(id: Vector3i) -> void:
+	derrotados[id] = _ahora() + VOLVER_ENEMIGOS
+	var e := enemigo_de(id)
+	if e and not e.muerto:
+		e.marioneta = true
+		e._morir()
+
+
+func golpear_fuera(id: Vector3i, dano: float) -> void:
+	var r = _activos.get(id)
+	if is_instance_valid(r) and r is Recurso:
+		(r as Recurso).golpe_de_fuera(dano)
+
+
+func agotar_fuera(id: Vector3i, lejos: Vector3, segundos: float) -> void:
+	var r = _activos.get(id)
+	if is_instance_valid(r) and r is Recurso:
+		(r as Recurso).agotar_de_fuera(lejos)
+		return
+	agotados[id] = _ahora() + segundos
+	var c := Vector2i(id.x, id.y)
+	if _trozos.has(c) and id.z >= 0 and id.z < _trozos[c]["elementos"].size():
+		_ocultar(_trozos[c]["elementos"][id.z])
 
 
 # =========================================================

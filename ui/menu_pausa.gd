@@ -1,10 +1,12 @@
 class_name MenuPausa
 extends CanvasLayer
-## Menú de pausa (Esc). Pausa el juego. Lo crea el GestorPartida.
+## Menú de pausa (Esc). Pausa el juego si juegas solo. Aquí se abre la partida a otros. Lo crea el GestorPartida.
 
 var gestor: GestorPartida
 var _info: Label
 var _caja: Control
+var _boton_red: Button
+var _texto_red: Label
 
 
 func _ready() -> void:
@@ -24,39 +26,75 @@ func _ready() -> void:
 	var panel := EstiloMenu.panel()
 	centro.add_child(panel)
 	_caja = panel
+	var filas := HBoxContainer.new()
+	filas.add_theme_constant_override("separation", 26)
+	panel.add_child(filas)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	panel.add_child(col)
-
+	col.add_theme_constant_override("separation", 8)
+	filas.add_child(col)
 	col.add_child(EstiloMenu.etiqueta("Pausa", 30, EstiloMenu.ORO))
 	_info = EstiloMenu.etiqueta("", 15, Color(1, 1, 1, 0.7))
 	col.add_child(_info)
 	col.add_child(HSeparator.new())
 	col.add_child(EstiloMenu.boton("Continuar", cerrar))
 	col.add_child(EstiloMenu.boton("Guardar partida", _guardar))
-	col.add_child(EstiloMenu.etiqueta("Calidad gráfica", 16))
-	col.add_child(EstiloMenu.selector_calidad(get_tree()))
-	col.add_child(EstiloMenu.etiqueta("Mostrar en pantalla", 16))
-	col.add_child(EstiloMenu.casillas_interfaz())
-	col.add_child(EstiloMenu.boton("Desbloquear las armas", func() -> void:
-		cerrar()
-		gestor.desbloquear_armas()))
-	col.add_child(HSeparator.new())
 	col.add_child(EstiloMenu.boton("Guardar y salir al menú", func() -> void: gestor.salir_al_menu()))
 	col.add_child(EstiloMenu.boton("Guardar y salir del juego", func() -> void: gestor.salir_del_juego()))
+	col.add_child(HSeparator.new())
+	_boton_red = EstiloMenu.boton("Abrir a otros jugadores", _abrir_a_otros)
+	col.add_child(_boton_red)
+	_texto_red = EstiloMenu.etiqueta("", 15, Color(1, 1, 1, 0.8))
+	_texto_red.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_texto_red.custom_minimum_size = Vector2(280, 0)
+	col.add_child(_texto_red)
+
+	var der := VBoxContainer.new()
+	der.add_theme_constant_override("separation", 8)
+	filas.add_child(der)
+	der.add_child(EstiloMenu.etiqueta("Calidad gráfica", 16))
+	der.add_child(EstiloMenu.selector_calidad(get_tree()))
+	der.add_child(EstiloMenu.etiqueta("Mostrar en pantalla", 16))
+	der.add_child(EstiloMenu.casillas_interfaz())
+	der.add_child(EstiloMenu.boton("Armas al máximo", func() -> void:
+		cerrar()
+		gestor.desbloquear_armas()))
+	Red.nodo().estado_cambiado.connect(_actualizar_red)
+
+
+func _abrir_a_otros() -> void:
+	var mundo := gestor.get_parent()
+	var fallo := Red.nodo().abrir(mundo) if mundo is Isla else "Solo se puede en la isla"
+	if fallo != "":
+		_texto_red.text = fallo
+	else:
+		# Con más gente el mundo ya no se para.
+		get_tree().paused = false
+		_actualizar_red()
+
+
+func _actualizar_red() -> void:
+	_boton_red.visible = not Red.en_linea()
+	if not Red.en_linea():
+		_texto_red.text = ""
+		return
+	var texto := "Jugadores: " + ", ".join(Red.nodo().nombres.values())
+	if not Red.invitado():
+		texto += "\nQue se unan con esta dirección:\n" + "  o  ".join(Red.direcciones())
+	_texto_red.text = texto
 
 
 func abrir() -> void:
+	_actualizar_red()
 	_mostrar_de_nuevo()
 	visible = true
-	get_tree().paused = true
+	Red.pausar(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_info.text = "%s  ·  %s jugados" % [Guardado.nombre_partida, Partidas.tiempo_legible(Guardado.tiempo_jugado)]
 
 
 func cerrar() -> void:
 	visible = false
-	get_tree().paused = false
+	Red.pausar(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

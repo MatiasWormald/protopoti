@@ -116,7 +116,6 @@ hitstop = 0.12
 alcance = 0.6
 radio = 1.8
 angulo_arco = 360.0
-impulso_vertical = -8.0
 estamina = 20.0
 
 [sub_resource type="Resource" id="h_rem"]
@@ -337,7 +336,7 @@ estamina = 38.0
 script = ExtResource("5_mejora")
 nivel = 10
 nombre = "Rompesuelos"
-descripcion = "Al caer golpeas el suelo: menos daño, pero a todos los que te rodean."
+descripcion = "Te lanzas contra el suelo: menos daño, pero a todos los que te rodean."
 ranura = "aereo"
 ataque = SubResource("m_aire")
 

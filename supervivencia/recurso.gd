@@ -8,6 +8,9 @@ extends StaticBody3D
 ## ideal el golpe hace daño completo; con otra, solo `multiplicador_otra`.
 
 signal agotado(recurso: Recurso)
+## Solo por golpes dados aquí, para contárselo a los demás jugadores.
+signal golpeado(dano: float)
+signal derribado(lejos: Vector3)
 
 @export_enum("arbol", "roca", "arbusto") var tipo: String = "arbol"
 @export var vida_max: float = 60.0
@@ -72,6 +75,7 @@ func recibir_dano(dano: float, _fuerza: Vector3, atacante: Node = null) -> void:
 	if herramienta_ideal != "" and _herramienta_de(atacante) != herramienta_ideal:
 		mult = multiplicador_otra
 
+	golpeado.emit(dano * mult)
 	vida -= dano * mult
 	_sacudir()
 	_astillas()
@@ -130,29 +134,50 @@ func _astillas() -> void:
 # AGOTAR, BOTÍN Y REAPARECER
 # =========================================================
 
+## Otro jugador lo está golpeando.
+func golpe_de_fuera(dano: float) -> void:
+	if not esta_agotado:
+		vida = maxf(vida - dano, 1.0)
+		_sacudir()
+		_astillas()
+
+
+## Lo ha derribado otro jugador: cae igual, pero el botín es suyo.
+func agotar_de_fuera(lejos: Vector3) -> void:
+	if not esta_agotado:
+		_derribar(lejos, false)
+
+
 func _agotar(atacante: Node) -> void:
-
-	esta_agotado = true
-	if colision and tipo != "arbusto":
-		colision.set_deferred("disabled", true)
-
 	var lejos := Vector3.FORWARD
 	if atacante is Node3D:
 		lejos = global_position - (atacante as Node3D).global_position
 		lejos.y = 0.0
 		lejos = lejos.normalized() if lejos.length() > 0.01 else Vector3.FORWARD
+	derribado.emit(lejos)
+	_derribar(lejos, true)
+
+
+func _derribar(lejos: Vector3, con_botin: bool) -> void:
+
+	esta_agotado = true
+	if colision and tipo != "arbusto":
+		colision.set_deferred("disabled", true)
 
 	match tipo:
 		"arbol":
 			await _caer(lejos)
-			_soltar_botin(global_position + lejos * 3.0)
+			if con_botin:
+				_soltar_botin(global_position + lejos * 3.0)
 		"roca":
 			var t := create_tween()
 			t.tween_property(visual, "scale", Vector3.ONE * 0.05, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 			await t.finished
-			_soltar_botin(global_position)
+			if con_botin:
+				_soltar_botin(global_position)
 		_:
-			_soltar_botin(global_position)
+			if con_botin:
+				_soltar_botin(global_position)
 
 	visual.visible = false
 	visual.scale = Vector3.ONE

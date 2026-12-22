@@ -6,7 +6,8 @@ extends CanvasLayer
 ##   Izquierda: el cinturón (teclas 1-9) y la mochila. Todo se arrastra de una casilla a otra.
 ##              Clic = detalles · clic derecho o doble clic = usar · Mayús + clic = pasar del
 ##              cinturón a la mochila o al revés.
-##   Derecha:   dos pestañas: Fabricar y Maestría (niveles del arma que llevas y sus movimientos).
+##   Derecha:   dos pestañas: Fabricar y Maestría (todas las armas con su nivel; al
+##              pulsar una, sus movimientos y estilos).
 ##              Fabricar: recetas que conoces; se fabrican junto a su estación.
 
 var jugador: Node  # el Jugador
@@ -34,6 +35,8 @@ var titulo_fabricar: Label
 var lista_recetas: VBoxContainer
 var _pestanas: Array[Button] = []
 var _en_maestria := false
+## Arma cuyo detalle se ve en Maestría; null = la lista de todas.
+var _arma_vista: DatosArma
 
 ## Hueco elegido, o -1.
 var _seleccion := -1
@@ -401,56 +404,118 @@ func _llenar_recetas(inventario: Dictionary, estaciones: Array[String]) -> void:
 
 func _ver_maestria(si: bool) -> void:
 	_en_maestria = si
+	# Pulsar la pestaña vuelve siempre a la lista.
+	_arma_vista = null
 	refrescar()
 
 
-## El arma que llevas: nivel, estilos y movimientos. Lo bloqueado se ve con el nivel que pide.
 func _llenar_maestria() -> void:
 	for h in lista_recetas.get_children():
 		h.queue_free()
-	var arma: DatosArma = jugador._arma_actual()
-	var dominio: Dominio = jugador.dominio
-	if arma == null or arma.maestria == null:
-		titulo_fabricar.text = arma.nombre if arma else "Sin arma"
-		lista_recetas.add_child(_texto_rico("[color=%s]Esta arma todavía no sube de nivel. De momento solo lo hace el Hacha: llévala en la mano para ver qué puede aprender.[/color]" % GRIS))
-		return
-	var nivel := dominio.nivel(arma)
-	titulo_fabricar.text = "%s  ·  nivel %d  ·  daño +%d %%" % [arma.nombre, nivel, roundi((dominio.multiplicador(arma) - 1.0) * 100.0)]
+	if _arma_vista:
+		_llenar_detalle(_arma_vista)
+	else:
+		_llenar_lista_armas()
+
+
+func _abrir_arma(arma: DatosArma) -> void:
+	_arma_vista = arma
+	refrescar()
+
+
+## Todas las armas del juego: primero las que tienes.
+func _llenar_lista_armas() -> void:
+	var tengo: Array = jugador.armas
+	titulo_fabricar.text = "Pulsa un arma para ver sus movimientos"
+	var todas: Array = tengo.duplicate()
+	for arma: DatosArma in jugador.armas_del_juego():
+		if not arma in todas:
+			todas.append(arma)
+	for arma: DatosArma in todas:
+		lista_recetas.add_child(_fila_arma(arma, arma in tengo))
+
+
+func _fila_arma(arma: DatosArma, la_tengo: bool) -> Control:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 50)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.pressed.connect(_abrir_arma.bind(arma))
+	var fila := HBoxContainer.new()
+	fila.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	fila.add_theme_constant_override("separation", 10)
+	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(fila)
+	fila.add_child(_icono_pequeno(Iconos.de("arma:" + arma.resource_path), 40))
+	var textos := VBoxContainer.new()
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.alignment = BoxContainer.ALIGNMENT_CENTER
+	textos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fila.add_child(textos)
+	var nombre := _etiqueta(arma.nombre + ("  ·  en la mano" if arma == jugador._arma_actual() else ""), 16)
+	textos.add_child(nombre)
+	textos.add_child(_barra_nivel(arma))
+	var nivel := _etiqueta("Nivel %d" % jugador.dominio.nivel(arma) if la_tengo else "Sin conseguir", 15)
+	nivel.modulate = Color(1, 0.86, 0.55) if la_tengo else Color(1, 1, 1, 0.5)
+	fila.add_child(nivel)
+	if not la_tengo:
+		nombre.modulate = Color(1, 1, 1, 0.5)
+	return b
+
+
+func _barra_nivel(arma: DatosArma) -> ProgressBar:
 	var barra := ProgressBar.new()
 	barra.max_value = 1.0
-	barra.value = dominio.progreso(arma)
+	barra.value = jugador.dominio.progreso(arma)
 	barra.show_percentage = false
-	barra.custom_minimum_size = Vector2(0, 8)
-	barra.tooltip_text = "Sube golpeando con ella. Cada 10 niveles, un movimiento; cada 25, un estilo."
-	lista_recetas.add_child(barra)
-	if jugador.materiales_ilimitados or Guardado.ruta == Isla.RUTA_PRUEBAS:
+	barra.custom_minimum_size = Vector2(0, 7)
+	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return barra
+
+
+## Nivel, estilos y movimientos de un arma. Lo bloqueado se ve con el nivel que pide.
+func _llenar_detalle(arma: DatosArma) -> void:
+	var dominio: Dominio = jugador.dominio
+	var nivel := dominio.nivel(arma)
+	titulo_fabricar.text = "%s  ·  nivel %d  ·  daño +%d %%" % [arma.nombre, nivel, roundi((dominio.multiplicador(arma) - 1.0) * 100.0)]
+	lista_recetas.add_child(_boton("‹  Todas las armas", _abrir_arma.bind(null)))
+	lista_recetas.add_child(_barra_nivel(arma))
+	var falta := "Nivel máximo." if nivel >= Maestria.NIVEL_MAX else "Faltan %d golpes para el nivel %d." % [
+		ceili(Maestria.golpes_para(nivel) * (1.0 - dominio.progreso(arma))), nivel + 1]
+	if not arma in jugador.armas:
+		falta = "Todavía no la has conseguido."
+	elif Dominio.mejoras(arma).is_empty():
+		falta += " Sus movimientos y estilos nuevos aún están por diseñar."
+	lista_recetas.add_child(_texto_rico("[font_size=14][color=%s]%s[/color][/font_size]" % [GRIS, falta]))
+	if arma in jugador.armas and nivel < Maestria.NIVEL_MAX and (jugador.materiales_ilimitados or Guardado.ruta == Isla.RUTA_PRUEBAS):
 		lista_recetas.add_child(_boton("+5 niveles (solo en mundos de prueba)", func() -> void:
 			for i in 5:
 				dominio.ganar(arma, Maestria.golpes_para(dominio.nivel(arma)))
 			refrescar()))
 	for ranura: String in MejoraMaestria.RANURAS:
-		var mejoras := arma.maestria.desbloqueos.filter(func(m: MejoraMaestria) -> bool: return m.ranura == ranura)
-		if mejoras.is_empty():
+		var siempre := _de_siempre(arma, ranura)
+		if siempre == "":
 			continue
 		var cabecera := _etiqueta(MejoraMaestria.RANURAS[ranura], 15)
 		cabecera.modulate = Color(1, 0.86, 0.55)
 		lista_recetas.add_child(cabecera)
 		var puesta := dominio.puesta(arma, ranura)
 		lista_recetas.add_child(_fila_mejora(arma, ranura, null, puesta == null, nivel))
-		for m: MejoraMaestria in mejoras:
-			lista_recetas.add_child(_fila_mejora(arma, ranura, m, puesta == m, nivel))
+		for m in Dominio.mejoras(arma):
+			if m.ranura == ranura:
+				lista_recetas.add_child(_fila_mejora(arma, ranura, m, puesta == m, nivel))
 
 
 func _fila_mejora(arma: DatosArma, ranura: String, m: MejoraMaestria, puesta: bool, nivel: int) -> Control:
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 8)
 	var nombre := m.nombre if m else _de_siempre(arma, ranura)
-	var libre := m == null or m.nivel <= nivel
+	var libre: bool = (m == null or m.nivel <= nivel) and arma in jugador.armas
 	var texto := "[b]%s[/b]" % nombre if libre else "[color=%s][b]%s[/b][/color]" % [GRIS, nombre]
 	if m:
 		texto += "\n[font_size=13][color=%s]%s[/color][/font_size]" % [GRIS, m.descripcion]
 	fila.add_child(_texto_rico(texto))
-	var b := _boton("En uso" if puesta else ("Usar" if libre else "Nivel %d" % m.nivel), func() -> void:
+	var b := _boton("En uso" if puesta else ("Usar" if libre else ("Nivel %d" % m.nivel if m else "—")), func() -> void:
 		jugador.dominio.elegir(arma, ranura, m)
 		refrescar(), libre and not puesta)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -458,13 +523,16 @@ func _fila_mejora(arma: DatosArma, ranura: String, m: MejoraMaestria, puesta: bo
 	return fila
 
 
+## Nombre del movimiento original de esa ranura, o "" si el arma no lo tiene.
 static func _de_siempre(arma: DatosArma, ranura: String) -> String:
+	var ataque: DatosAtaque
 	match ranura:
-		"aereo": return arma.ataque_aereo.nombre
-		"corriendo": return arma.ataque_corriendo.nombre
-		"remate": return arma.remate.nombre
-		"pesado": return arma.combo_pesado[0].nombre
-	return "De siempre"
+		"estilo": return "De siempre"
+		"aereo": ataque = arma.ataque_aereo
+		"corriendo": ataque = arma.ataque_corriendo
+		"remate": ataque = arma.remate
+		"pesado": ataque = arma.combo_pesado[0] if not arma.combo_pesado.is_empty() else null
+	return ataque.nombre if ataque else ""
 
 
 func _actualizar_texto_comida() -> void:

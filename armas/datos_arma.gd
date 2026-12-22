@@ -86,5 +86,5 @@ extends Resource
 @export_range(0.3, 1.5, 0.05) var multiplicador_velocidad: float = 1.0
 
 @export_group("Maestría")
-## Lo que se aprende usándola (niveles, movimientos y estilos). Vacío = no sube de nivel.
+## Movimientos y estilos que se aprenden usándola. Vacío = solo sube de nivel.
 @export var maestria: Maestria

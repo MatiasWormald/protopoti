@@ -351,7 +351,9 @@ func _clavar_en(e: Node3D, cerca: Vector3) -> void:
 	_vibracion = 0.05
 
 	var empuje := Vector3(_dir.x, 0.0, _dir.z).normalized() * 1.5
-	e.call("recibir_dano", _arma().dano_lanzamiento, empuje, jugador)
+	var dano: float = _arma().dano_lanzamiento * jugador.dominio.multiplicador(_arma())
+	jugador.dominio.ganar(_arma(), 1.0)
+	e.call("recibir_dano", dano, empuje, jugador)
 	jugador._feedback("medio")
 
 	_seguir_objetivo()

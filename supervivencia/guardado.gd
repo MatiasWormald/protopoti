@@ -144,12 +144,12 @@ static func capturar(mundo: Node) -> Dictionary:
 		"tiempo_jugado": snappedf(tiempo_jugado, 0.1),
 		"semilla": int(mundo.get("semilla")),
 		"tipo_mundo": tipo_del_mundo(mundo),
-		"jugador": _capturar_jugador(j),
+		"jugador": capturar_jugador(j),
 		"mundo": estado,
 	}
 
 
-static func _capturar_jugador(j: Node3D) -> Dictionary:
+static func capturar_jugador(j: Node3D) -> Dictionary:
 	var armas: Array[String] = []
 	for a in j.get("armas"):
 		armas.append((a as Resource).resource_path)
@@ -206,6 +206,8 @@ static func _capturar_construcciones(mundo: Node) -> Array:
 		if pieza == null or pieza.is_queued_for_deletion():
 			continue
 		var d := {"tipo": pieza.datos.tipo, "pos": _v3(pieza.global_position), "giro": pieza.global_rotation.y}
+		if pieza.uid != "":
+			d["uid"] = pieza.uid
 		if pieza.hoja:
 			d["puerta"] = pieza.hoja.rotation.y
 		lista.append(d)
@@ -227,7 +229,9 @@ static func aplicar(mundo: Node, datos: Dictionary) -> void:
 		_aplicar_recursos(mundo, m.get("recursos_agotados", {}))
 	_aplicar_objetos(mundo, m.get("objetos", []))
 	_aplicar_construcciones(mundo, m.get("construcciones", []))
-	_aplicar_jugador(mundo.get_tree().get_first_node_in_group("jugador"), datos["jugador"])
+	# Un invitado que entra por primera vez todavía no tiene personaje guardado.
+	if not (datos["jugador"] as Dictionary).is_empty():
+		_aplicar_jugador(mundo.get_tree().get_first_node_in_group("jugador"), datos["jugador"])
 	if mundo.has_method("tras_cargar"):
 		mundo.call("tras_cargar")
 
@@ -340,6 +344,7 @@ static func _aplicar_construcciones(mundo: Node, piezas: Array) -> void:
 		if datos == null:
 			continue
 		var pieza := Pieza.crear(datos)
+		pieza.uid = String(d.get("uid", ""))
 		contenedor.add_child(pieza)
 		pieza.global_transform = Transform3D(Basis(Vector3.UP, float(d.get("giro", 0.0))), _a_v3(d.get("pos", []), Vector3.ZERO))
 		if d.has("puerta"):

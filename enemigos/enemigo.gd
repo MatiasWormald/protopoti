@@ -107,6 +107,13 @@ enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, 
 signal derrotado
 
 var es_jefe := false
+## Cooperativo: quién es (el mismo número en todos los ordenadores) y si lo mueve otro jugador.
+var id_red := Vector3i.ZERO
+var marioneta := false
+## Segundos sin noticias de quien lo mueve.
+var sin_noticias := 0.0
+var _pos_red := Vector3.ZERO
+var _giro_red := 0.0
 ## De qué bioma es. Decide cuánto lo multiplica la dificultad; null = no se multiplica.
 var bioma: BiomeData
 var _vida_base := 0.0
@@ -211,6 +218,10 @@ func _physics_process(delta: float) -> void:
 	if jugador == null or not is_instance_valid(jugador):
 		jugador = get_tree().get_first_node_in_group("jugador") as Node3D
 
+	if marioneta:
+		_seguir_red(delta)
+		return
+
 	# Dormido: patrullando lejos del jugador no gasta ni física ni IA.
 	if estado == Estado.PATRULLA and _distancia_jugador() > DISTANCIA_DORMIR:
 		velocity = Vector3.ZERO
@@ -225,6 +236,8 @@ func _physics_process(delta: float) -> void:
 	_t_percepcion -= delta
 	if _t_percepcion <= 0.0 and not muerto:
 		_t_percepcion = intervalo_percepcion
+		if Red.en_linea():
+			_elegir_jugador()
 		_percibir()
 		_refrescar_etiqueta()
 
@@ -260,6 +273,79 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
+# =========================================================
+# COOPERATIVO
+# =========================================================
+
+## Va a por el jugador en pie más cercano, sin cambiar de idea por unos centímetros.
+func _elegir_jugador() -> void:
+	var mejor: Node3D = null
+	var mejor_d := INF
+	for j: Node3D in get_tree().get_nodes_in_group("jugadores"):
+		if j.get("muerto"):
+			continue
+		var d := global_position.distance_to(j.global_position) - (2.5 if j == jugador else 0.0)
+		if d < mejor_d:
+			mejor_d = d
+			mejor = j
+	if mejor:
+		jugador = mejor
+
+
+func describir() -> Array:
+	return [global_position, rotation.y, int(estado), vida, vida_max, expuesto, imparable, velocity]
+
+
+## [id, posición, giro, estado, vida, vida máxima, expuesto, imparable, velocidad]
+func recibir_estado(d: Array) -> void:
+	if d.size() != 9 or not (d[1] as Vector3).is_finite():
+		return
+	sin_noticias = 0.0
+	_pos_red = d[1]
+	_giro_red = float(d[2])
+	imparable = bool(d[7])
+	velocity = d[8]
+	var nuevo := clampi(int(d[3]), 0, Estado.ATRAIDO) as Estado
+	if nuevo != estado and nuevo != Estado.MUERTO:
+		_cambiar_estado(nuevo)
+	expuesto = bool(d[6])
+	vida_max = maxf(float(d[5]), 1.0)
+	vida = clampf(float(d[4]), 0.0, vida_max)
+
+
+func _seguir_red(delta: float) -> void:
+	sin_noticias += delta
+	tiempo_estado += delta
+	if muerto:
+		return
+	jugador = get_tree().get_first_node_in_group("jugador") as Node3D
+	var f := 1.0 - exp(-12.0 * delta)
+	global_position = _pos_red if global_position.distance_to(_pos_red) > 8.0 else global_position.lerp(_pos_red, f)
+	rotation.y = lerp_angle(rotation.y, _giro_red, f)
+	_t_percepcion -= delta
+	if _t_percepcion <= 0.0:
+		_t_percepcion = 0.2
+		_refrescar_etiqueta()
+
+
+func hacer_marioneta() -> void:
+	if not marioneta:
+		marioneta = true
+		_pos_red = global_position
+		_giro_red = rotation.y
+		sin_noticias = 0.0
+
+
+## Quien lo movía se ha ido: sigue desde donde estaba, con la vida que le quedaba.
+func tomar_control() -> void:
+	if marioneta:
+		marioneta = false
+		posicion_inicial = global_position
+		destino_patrulla = global_position
+		velocity = Vector3.ZERO
+		_cambiar_estado(Estado.PATRULLA)
+
+
 func _cambiar_estado(nuevo: Estado) -> void:
 
 	estado = nuevo
@@ -273,7 +359,8 @@ func _cambiar_estado(nuevo: Estado) -> void:
 	match nuevo:
 
 		Estado.PREPARAR:
-			imparable = randf() < probabilidad_imparable
+			if not marioneta:
+				imparable = randf() < probabilidad_imparable
 			_brillo_ojos(true)
 			# Levanta el arma por encima de la cabeza.
 			_mover_brazo(-200.0, tiempo_preparar * 0.8)
@@ -316,7 +403,7 @@ func aplicar_dificultad() -> void:
 	if muerto or Dificultad.activa == null:
 		return
 	var parte := vida / vida_max
-	vida_max = roundf(_vida_base * Dificultad.activa.vida_de(bioma))
+	vida_max = roundf(_vida_base * Dificultad.activa.vida_de(bioma) * Red.factor_vida(es_jefe))
 	dano = _dano_base * Dificultad.activa.dano_de(bioma)
 	vida = vida_max * parte
 
@@ -561,6 +648,15 @@ func recibir_dano(cantidad: float, fuerza: Vector3, atacante: Node = null) -> vo
 	if muerto:
 		return
 
+	if marioneta:
+		# Aquí solo se ve el golpe: la cuenta la lleva quien lo mueve.
+		expuesto = false
+		_numero_flotante(cantidad)
+		_destello()
+		_actualizar_etiqueta()
+		Red.golpear_enemigo(id_red, cantidad, fuerza)
+		return
+
 	vida -= cantidad
 	var era_expuesto := expuesto
 	expuesto = false
@@ -602,6 +698,8 @@ func recibir_dano(cantidad: float, fuerza: Vector3, atacante: Node = null) -> vo
 func _morir() -> void:
 
 	muerto = true
+	if not marioneta and id_red != Vector3i.ZERO:
+		Red.ha_muerto(id_red)
 	derrotado.emit()
 	_cambiar_estado(Estado.MUERTO)
 	_brillo_ojos(false)
@@ -833,6 +931,9 @@ func recibir_parada(duracion: float) -> void:
 
 	if muerto:
 		return
+	if marioneta:
+		Red.parar_enemigo(id_red, duracion)
+		return
 
 	dano_acumulado = 0.0
 	duracion_aturdido_actual = duracion
@@ -868,6 +969,9 @@ func recibir_parada(duracion: float) -> void:
 func atraer(impulso: Vector3, duracion: float, aturdido_al_caer: float, atacante: Node = null) -> void:
 
 	if muerto:
+		return
+	if marioneta:
+		Red.atraer_enemigo(id_red, impulso, duracion, aturdido_al_caer)
 		return
 
 	if atacante is Node3D:
