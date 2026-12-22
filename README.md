@@ -242,7 +242,7 @@ Se empieza con él y con el hacha. Lleva sus mismos colores; más adelante los d
 - **Clic izquierdo:** lanzarlo. Si acierta, vuelve a la **mano contraria** y el siguiente sale desde ahí.
 - **Cerca / lejos:** de cerca vuelve antes y hace menos daño; de lejos tarda más y hace más (de 3 a 20 m).
 - **Fallar:** cae al suelo, espera y vuelve despacio a la misma mano. Acércate y lo recoges al momento.
-- **Clic derecho:** rebota en hasta 4 enemigos que tenga a la vista. Se repite cada 5 s.
+- **Clic derecho:** rebota en hasta 4 enemigos que tenga a la vista. Se repite cada 5 s: la espera se ve abajo a la derecha (`ui/espera_golpe.gd`).
 - **Bloquear (F):** para el 80 % del daño, pero solo con el escudo en la mano.
 - Un clic con el escudo volviendo se guarda y sale al atraparlo. Cambiar de arma no ahorra la espera.
 

@@ -86,6 +86,9 @@ func _generar() -> void:
 		var raiz := Node3D.new()
 		var modelo: Node3D = arma.modelo.instantiate()
 		modelo.rotation = Vector3(0, deg_to_rad(-30), deg_to_rad(-45))
+		if arma.escudo:
+			# El escudo se ve de frente, algo girado.
+			modelo.rotation = Vector3(deg_to_rad(-25), deg_to_rad(12), 0)
 		raiz.add_child(modelo)
 		await _renderizar(clave, raiz, true)
 	listos.emit()

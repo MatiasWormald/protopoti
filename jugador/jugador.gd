@@ -235,6 +235,8 @@ var ventana_cerrada := false
 ## El ataque actual ya soltó su proyectil o su onda.
 var disparado := false
 var _segundo_dado := false
+## Segundos que lleva el ataque actual.
+var _t_ataque := 0.0
 var velocidad_avance := Vector3.ZERO
 var _hitstop_id := 0
 ## Trauma de cámara (0-1). La sacudida es trauma², así los golpes leves casi no mueven.
@@ -881,6 +883,7 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 			_inercia = Vector3(velocity.x, 0.0, velocity.z)
 
 	atacando = true
+	_t_ataque = 0.0
 	ataque_actual = atk
 	tipo_combo = tipo
 	indice_combo = indice
@@ -920,6 +923,8 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 	animacion_actual = clip
 	if _arma_actual().escudo and capa_defensa:
 		capa_defensa.detener()  # el gesto de atrapar no tapa el lanzamiento
+	# Al retroceder los pasos suenan al revés: sin esto el golpe empezaría hacia atrás y acabaría en el acto.
+	animation_player.speed_scale = 1.0
 	animation_player.play(clip, mezcla_ataques, atk.velocidad)
 	if misma:
 		animation_player.seek(0.0, true)
@@ -996,7 +1001,12 @@ func _procesar_ataque() -> void:
 	# FIN
 	# -----------------------------------------------------
 
+	_t_ataque += get_physics_process_delta_time()
 	if pos >= t_fin:
+		_terminar_ataque()
+	elif _t_ataque > t_fin / maxf(atk.velocidad, 0.1) + 0.6:
+		# Seguro: pase lo que pase con la animación, nadie se queda atascado en un golpe.
+		push_warning("Golpe '%s' cortado: sonaba '%s' en %.2f" % [atk.nombre, animation_player.current_animation, pos])
 		_terminar_ataque()
 
 
@@ -1728,7 +1738,8 @@ func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> voi
 func _on_animacion_terminada(nombre: StringName) -> void:
 
 	# Si la animación de ataque termina antes que frame_fin, cerrar el ataque.
-	if atacando and ataque_actual and nombre == ataque_actual.animacion:
+	# (Se compara con la que suena: con la mano izquierda es el espejo de la del ataque.)
+	if atacando and ataque_actual and String(nombre) == animacion_actual:
 		_terminar_ataque()
 
 	elif nombre == ANIM_AFK:

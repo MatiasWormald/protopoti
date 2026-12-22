@@ -18,7 +18,7 @@ empuje = 3.0
 hitstop = 0.03
 alcance_proyectil = 20.0
 permite_moverse = true
-estamina = 9.0
+estamina = 6.0
 
 [sub_resource type="Resource" id="fuerte"]
 script = ExtResource("2_ataque")

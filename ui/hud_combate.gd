@@ -91,6 +91,9 @@ func _ready() -> void:
 
 	_crear_panel_supervivencia()
 	_crear_cinturon()
+	var espera := EsperaGolpe.new()
+	espera.jugador = jugador
+	add_child(espera)
 
 	# "E: abrir puerta" en el centro, algo por debajo de la mira.
 	etiqueta_interaccion = Label.new()

@@ -41,6 +41,7 @@ var _tocados: Array[Node3D] = []
 var _objetivo: Node3D
 var _t := 0.0
 var _posado := false
+var _t_suelo := 0.0
 var _desde := Vector3.ZERO
 var _lado := Vector3.ZERO
 var _duracion := 0.3
@@ -84,7 +85,7 @@ func rapidez() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if solo_visual:
+	if solo_visual or is_queued_for_deletion():
 		return
 	if not is_instance_valid(jugador):
 		queue_free()
@@ -142,9 +143,10 @@ func _tocado(desde: Vector3, hasta: Vector3, pared: Dictionary) -> Node3D:
 func _rayo(desde: Vector3, hasta: Vector3) -> Dictionary:
 	var consulta := PhysicsRayQueryParameters3D.create(desde, hasta)
 	var fuera: Array[RID] = [jugador.get_rid()]
-	for e in _tocados:
-		if is_instance_valid(e) and e is CollisionObject3D:
-			fuera.append((e as CollisionObject3D).get_rid())
+	for i in _tocados.size():
+		# Sin variable tipada: puede haber muerto y desaparecido durante el vuelo.
+		if is_instance_valid(_tocados[i]) and _tocados[i] is CollisionObject3D:
+			fuera.append((_tocados[i] as CollisionObject3D).get_rid())
 	consulta.exclude = fuera
 	return get_world_3d().direct_space_state.intersect_ray(consulta)
 
@@ -237,6 +239,7 @@ func _rebotar(paso: float) -> void:
 func _fallar(normal: Vector3) -> void:
 	fase = Fase.EN_SUELO
 	_t = 0.0
+	_t_suelo = 0.0
 	_posado = false
 	_vel = _dir * rapidez() * 0.22
 	if normal != Vector3.ZERO:
@@ -246,6 +249,10 @@ func _fallar(normal: Vector3) -> void:
 
 
 func _caer(delta: float) -> void:
+	_t_suelo += delta
+	if _t_suelo > CAIDA_MAX + 1.0 and not _posado:
+		_posar(Vector3.UP)
+		return
 	# Recogerlo a mano ahorra la espera y la vuelta lenta.
 	var hacia: Vector3 = jugador.global_position - global_position
 	if (_posado or _t > 0.15) and Vector2(hacia.x, hacia.z).length() < datos.radio_recoger and absf(hacia.y) < 3.0:

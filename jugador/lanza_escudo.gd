@@ -20,6 +20,8 @@ signal suena(que: StringName)
 const RECORDAR := 0.35
 ## Cambiar de arma con el escudo fuera no ahorra la espera.
 const AL_GUARDAR := 1.5
+## Seguro: ningún lanzamiento dura tanto. Si pasa, el escudo vuelve a la mano sin más.
+const FUERA_MAX := 8.0
 
 var jugador
 ## Mano que lo lleva (o que lo va a recoger).
@@ -29,6 +31,7 @@ var volando: EscudoVolador
 var espera := 0.0
 
 var _lejos := 0.0
+var _t_fuera := 0.0
 var _recordar := ""
 var _t_recordar := 0.0
 
@@ -121,6 +124,8 @@ func soltar(atk: DatosAtaque, fuerte: bool) -> void:
 
 ## Al primer acierto ya se sabe que vuelve a la otra mano.
 func _al_acertar(e: Node3D, dano: float, t: float) -> void:
+	if not is_instance_valid(volando):
+		return
 	if volando._tocados.size() == 1:
 		izquierda = not izquierda
 	acierto.emit(e, dano, t)
@@ -168,6 +173,12 @@ func equipar() -> void:
 
 func _physics_process(delta: float) -> void:
 	espera = maxf(espera - delta, 0.0)
+	_t_fuera = _t_fuera + delta if is_instance_valid(volando) else 0.0
+	if _t_fuera > FUERA_MAX:
+		push_warning("El escudo no volvía (fase %d): lo devuelvo a la mano" % volando.fase)
+		volando.queue_free()
+		volando = null
+		_a_la_mano()
 	if _lejos > 0.0:
 		_lejos -= delta
 		if _lejos <= 0.0 and _activo():
