@@ -1,4 +1,6 @@
-"""Estepa Subantártica: paravientos, armazón del gran hain y cortes de turba."""
+"""Estepa Subantártica: paravientos, armazón de una choza grande y cortes de turba.
+Nada reproduce chozas ni máscaras de ceremonia: son formas inventadas (los nombres internos se
+conservan para no romper las partidas)."""
 import math
 from ruin_kit import Kit
 
@@ -34,7 +36,7 @@ def windbreak_hut():
 
 def hain_lodge_frame():
     k = Kit("hain_lodge_frame", **MUSGO)
-    cono(k, 3.7, 5.2, 7, 0, 308, 0.17)
+    cono(k, 3.7, 5.2, 5, 0, 288, 0.17)
     cono(k, 3.8, 4.6, 22, 35, 290, 0.07, (3, 9, 10, 16))
     k.palo((3.2, -3.6, 0.1), (6.0, -0.4, 0.16), 0.1, PALO)
     k.palo((-4.8, 2.0, 0.1), (-2.6, 5.0, 0.2), 0.08, PALO)
@@ -63,11 +65,13 @@ def peat_cache():
 
 
 def bark_mask_mold():
-    """Molde liso de corteza: la pieza de partida, sin pintura ceremonial."""
+    """Cubo de corteza cosida, para llevar agua."""
     k = Kit("bark_mask_mold")
-    k.torno([(0.1, 0), (0.095, 0.1), (0.07, 0.2), (0.015, 0.31)], "#7a5a3c", 9, "madera", 0, 250, tosco=0.004)
-    for z in (0.05, 0.16):
-        k.torno([(0.1 - z * 0.12, z), (0.104 - z * 0.12, z + 0.008), (0.1 - z * 0.12, z + 0.016)], "#3b2b1e", 10, "madera", 0, 250)
+    k.torno([(0.085, 0), (0.1, 0.02), (0.115, 0.2), (0.105, 0.2), (0.09, 0.03), (0.0, 0.025)], "#7a5a3c", 11, "madera", tosco=0.004)
+    k.torno([(0.116, 0.185), (0.122, 0.195), (0.116, 0.205)], "#3b2b1e", 11, "madera")
+    for z in (0.04, 0.08, 0.12, 0.16):
+        k.tubo([(-0.02, -0.104 - z * 0.07, z), (0.02, -0.104 - z * 0.07, z + 0.015)], 0.004, "#d8caa6", lados=4)
+    k.tubo([(-0.112, 0, 0.19), (-0.07, 0, 0.29), (0, 0, 0.32), (0.07, 0, 0.29), (0.112, 0, 0.19)], 0.006, "#5a4632", 0.006, 5)
     return k
 
 

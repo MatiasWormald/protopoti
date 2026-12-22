@@ -84,3 +84,7 @@ extends Resource
 @export_group("Estadísticas")
 ## Multiplica la velocidad de movimiento mientras tienes el arma equipada.
 @export_range(0.3, 1.5, 0.05) var multiplicador_velocidad: float = 1.0
+
+@export_group("Maestría")
+## Lo que se aprende usándola (niveles, movimientos y estilos). Vacío = no sube de nivel.
+@export var maestria: Maestria

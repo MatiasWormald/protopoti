@@ -20,6 +20,8 @@ var _sitios := {}
 var _mutex := Mutex.new()
 ## bioma -> Enemigo
 var _vivos := {}
+## El último que cayó: de él sale la esencia que absorbe el jugador.
+var ultimo: Enemigo
 var _tarea := -1
 var _parar := false
 var _t := 0.0
@@ -163,7 +165,9 @@ func _crear(b: int, sitio: Vector3) -> void:
 	e.tiempo_reaparecer = 1.0e6
 	e.position = sitio
 	e.bioma = BiomasIsla.datos()[b]
-	e.derrotado.connect(func() -> void: dificultad.derrotar(e.bioma))
+	e.derrotado.connect(func() -> void:
+		ultimo = e
+		dificultad.derrotar(e.bioma))
 	add_child(e)
 	_vivos[b] = e
 

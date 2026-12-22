@@ -80,12 +80,12 @@
 				0,
 				1.1
 			],
-			"alto": 3.82,
-			"radio": 3.36
+			"alto": 3.73,
+			"radio": 3.56
 		},
 		"kultrun_frame": {
-			"alto": 0.13,
-			"radio": 0.2
+			"alto": 0.09,
+			"radio": 0.28
 		},
 		"palin_field": {
 			"altar": [
@@ -144,7 +144,7 @@
 		},
 		"wampum_fragment": {
 			"alto": 0.02,
-			"radio": 0.16
+			"radio": 0.15
 		}
 	},
 	"bosque_niebla": {
@@ -260,8 +260,8 @@
 	},
 	"estepa_subantartica": {
 		"bark_mask_mold": {
-			"alto": 0.31,
-			"radio": 0.1
+			"alto": 0.33,
+			"radio": 0.12
 		},
 		"guanaco_bone_tool": {
 			"alto": 0.15,
@@ -310,8 +310,8 @@
 			"radio": 5.48
 		},
 		"copper_shield": {
-			"alto": 0.3,
-			"radio": 0.11
+			"alto": 0.03,
+			"radio": 0.15
 		},
 		"fallen_totem": {
 			"altar": [

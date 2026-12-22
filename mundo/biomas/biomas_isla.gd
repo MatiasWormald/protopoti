@@ -9,6 +9,30 @@ const ACECHADOR := preload("res://enemigos/enemigo_acechador.tscn")
 const BRUTO := preload("res://enemigos/enemigo_bruto.tscn")
 const ACORAZADO := preload("res://enemigos/enemigo_acorazado.tscn")
 
+const CIERVO := preload("res://animales/ciervo.tscn")
+const AVE := preload("res://animales/ave.tscn")
+const FOCA := preload("res://animales/foca.tscn")
+const GUANACO := preload("res://animales/camelido.tscn")
+
+## id -> [animales, cuántos de media por trozo]. Las focas solo salen junto a la orilla.
+const FAUNA := {
+	"tundra_artica": [[CIERVO, FOCA, FOCA, FOCA], 0.9],
+	"estepa_subantartica": [[GUANACO, GUANACO, AVE], 0.6],
+	"fiordos_brumosos": [[CIERVO, AVE, FOCA, FOCA], 0.8],
+	"bosque_caducifolio": [[CIERVO, CIERVO, AVE], 0.8],
+	"bosque_austral_volcanico": [[GUANACO, AVE], 0.5],
+	"pantanos_aluviales": [[AVE, AVE, CIERVO], 0.8],
+	"canones_rojos": [[CIERVO, AVE], 0.4],
+	"desierto_costero": [[AVE, GUANACO, FOCA, FOCA], 0.6],
+	"sierras_volcanicas": [[AVE, CIERVO], 0.3],
+	"bosque_niebla": [[AVE, AVE, CIERVO], 0.7],
+	"altiplano_andino": [[GUANACO, GUANACO, AVE], 0.8],
+	"selva_karstica": [[AVE, AVE, CIERVO], 0.8],
+	"selva_fluvial": [[AVE, AVE, CIERVO], 0.8],
+	"archipielago_insular": [[AVE], 0.7],
+	"manglar_estuario": [[AVE, AVE, CIERVO], 0.7],
+}
+
 const MEDIDAS := "res://assets/blender_exports/kits.json"
 
 const PIEDRA_CON_SILEX := {"piedra": [3, 6], "silex": [1, 2]}
@@ -135,6 +159,9 @@ static func _ficha(b: BiomeData) -> DatosBioma:
 	f.flores = vida.get("flores", 0.0)
 	f.enemigos.assign(vida.get("enemigos", []))
 	f.enemigos_por_trozo = vida.get("cuantos", 0.0)
+	var fauna: Array = FAUNA.get(String(b.id), [[], 0.0])
+	f.animales.assign(fauna[0])
+	f.animales_por_trozo = fauna[1]
 	for planta: Array in vida.get("plantas", []):
 		var p := DatosPoblacion.new()
 		p.tipo = planta[0]

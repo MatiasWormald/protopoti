@@ -305,8 +305,18 @@ func _exit_tree() -> void:
 
 
 func _al_cambiar_dificultad(texto: String) -> void:
-	if texto != "":
-		_avisar("¡Jefe derrotado!\n" + texto)
+	var mejora := dificultad.mejoras()
+	if texto == "" or not is_instance_valid(jefes.ultimo):
+		jugador.fijar_mejora_jefes(mejora)
+		return
+	var gana: Vector2 = mejora - jugador.mejora_jefes
+	var cuantos := dificultad.jefes.size()
+	var a := Absorcion.crear(self, jefes.ultimo, jugador)
+	a.terminada.connect(func() -> void:
+		jugador.fijar_mejora_jefes(mejora)
+		jugador.agregar_trauma(0.35)
+		var frase := String(Absorcion.FRASES.get(cuantos, ""))
+		jugador.hud.avisar("%sAbsorbes al jefe: +%d vida  ·  +%d estamina\n%s" % ["«%s»\n" % frase if frase != "" else "", roundi(gana.x), roundi(gana.y), texto]))
 
 
 func _avisar(texto: String) -> void:

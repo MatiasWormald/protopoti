@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://animales/animal.gd" id="1"]
+
+[node name="Foca" type="CharacterBody3D"]
+script = ExtResource("1")
+forma = 2
+nada_en_agua = true
+botin = {"piel_foca": [1, 2], "hueso": [0, 1]}
+nombre_enemigo = "Foca"
+vida_max = 55.0
+aguante = 40.0
+velocidad_caminar = 0.6
+velocidad_perseguir = 2.6
+velocidad_giro = 3.0
+rango_vision = 9.0
+angulo_vision = 200.0
+radio_oido = 3.0
+radio_patrulla = 4.0
+color = Color(0.42, 0.44, 0.48, 1)
+rango_olvidar = 30.0
+tiempo_reaccion = 0.25
+tiempo_reaparecer = 90.0
+dano = 0.0
+distancia_rodear = 0.0

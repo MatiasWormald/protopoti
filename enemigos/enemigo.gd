@@ -613,9 +613,7 @@ func _morir() -> void:
 	collision_layer = 0
 
 	if raiz_visual:
-		var tween := create_tween()
-		tween.tween_property(raiz_visual, "rotation_degrees:x", -90.0, 0.5)
-		tween.tween_property(raiz_visual, "position:y", -0.3 * escala, 0.3)
+		_caer()
 
 	await get_tree().create_timer(tiempo_reaparecer).timeout
 
@@ -628,11 +626,17 @@ func _morir() -> void:
 	collision_layer = 1
 	muerto = false
 	if raiz_visual:
-		raiz_visual.rotation_degrees.x = 0.0
+		raiz_visual.rotation = Vector3.ZERO
 		raiz_visual.position.y = 0.0
 	_golpeado = false
 	etiqueta.visible = false
 	_cambiar_estado(Estado.PATRULLA)
+
+
+func _caer() -> void:
+	var tween := create_tween()
+	tween.tween_property(raiz_visual, "rotation_degrees:x", -90.0, 0.5)
+	tween.tween_property(raiz_visual, "position:y", -0.3 * escala, 0.3)
 
 
 # =========================================================

@@ -67,11 +67,13 @@ def corn_storage_pit():
 
 
 def wampum_fragment():
+    """Collar de cuentas de barro y hueso. No imita cinturones de cuentas de ningún pueblo."""
     k = Kit("wampum_fragment")
-    for f in range(7):
-        for c in range(16 - f % 3):
-            claro = abs(c - 7.5) + abs(f - 3) * 1.6 < 4.2
-            k.tubo([(-0.12 + c * 0.0155, f * 0.0165, 0.006 + 0.01 * math.sin(c * 0.5)), (-0.107 + c * 0.0155, f * 0.0165, 0.006 + 0.01 * math.sin(c * 0.5 + 0.4))], 0.007, "#efe9dc" if claro else "#4b3566", 0.007, 5, "pulido")
+    for i in range(22):
+        a = math.radians(-60 + 300 * i / 21)
+        grande = i % 4 == 0
+        k.roca((0.11 * math.cos(a), 0.085 * math.sin(a), 0.01), ((0.012,) * 3 if grande else (0.008,) * 3), "#b5562f" if grande else ("#e0d4b4" if i % 2 else "#6f7a4a"), "pulido", 0.03)
+    k.tubo([(0, 0.085, 0.008), (0.005, 0.12, 0.008), (-0.005, 0.15, 0.006)], 0.004, "#7a5a3c", 0.002, 4)
     return k
 
 

@@ -13,6 +13,10 @@ const RADIO_SUELTOS := 36.0
 const RADIO_ENEMIGOS := 78.0
 const RADIO_BORRAR_ENEMIGOS := 95.0
 const MAX_ENEMIGOS := 10
+const MAX_ANIMALES := 7
+## Junto al inicio tampoco hay animales, para que no estorben a la primera base.
+const PAZ_ANIMALES := 24.0
+const FOCA := preload("res://animales/foca.tscn")
 const CREAR_POR_PASO := 5
 const CADA := 0.1
 const VARIANTES := 3
@@ -139,7 +143,32 @@ func calcular(c: Vector2i, detalle: int) -> Dictionary:
 			var cual := rng.randi()
 			if h > 0.35:
 				enemigos.append({"bioma": s.bioma, "escena": lista[cual % lista.size()], "pos": Vector3(p.x, h + 0.05, p.y)})
+	# Los animales van al final: así los números de los enemigos ya guardados no cambian.
+	for b in presentes:
+		var bioma := mapa.biomas[b]
+		for k in _cuantos(bioma.animales_por_trozo, rng):
+			var p := origen + Vector2(rng.randf(), rng.randf()) * lado
+			var tirada := rng.randf()
+			var cual := rng.randi()
+			if bioma.animales.is_empty() or p.length() < PAZ_ANIMALES or tirada > mapa.pesos(p.x, p.y)[b]:
+				continue
+			var escena := bioma.animales[cual % bioma.animales.size()]
+			var h := _sitio(p, "enemigo")
+			if h <= 0.0 or (escena == FOCA and not _orilla(p, h)) or not _cabe(p, "roca", elementos):
+				continue
+			enemigos.append({"bioma": -1, "escena": escena, "pos": Vector3(p.x, h + 0.05, p.y)})
 	return {"elementos": elementos, "enemigos": enemigos, "lotes": _preparar_lotes(elementos, origen, detalle)}
+
+
+## Tierra baja con agua a menos de 40 m.
+func _orilla(p: Vector2, h: float) -> bool:
+	if h > 5.0:
+		return false
+	for i in 8:
+		var q := p + Vector2.from_angle(TAU * i / 8.0) * 40.0
+		if mapa.altura(q.x, q.y) < -0.2:
+			return true
+	return false
 
 
 static func _cuantos(media: float, rng: RandomNumberGenerator) -> int:
@@ -441,7 +470,12 @@ func _paso_enemigos(p: Vector3) -> void:
 			enemigo.queue_free()
 			_enemigos.erase(id)
 
-	if _enemigos.size() >= MAX_ENEMIGOS:
+	var animales := 0
+	for id: Vector3i in _enemigos:
+		animales += int(_enemigos[id] is Animal)
+	var caben_enemigos := _enemigos.size() - animales < MAX_ENEMIGOS
+	var caben_animales := animales < MAX_ANIMALES
+	if not caben_enemigos and not caben_animales:
 		return
 	var centro := TerrenoTrozos.trozo_de(p)
 	for dz in range(-2, 3):
@@ -454,6 +488,9 @@ func _paso_enemigos(p: Vector3) -> void:
 				var id := Vector3i(c.x, c.y, i)
 				if _enemigos.has(id) or p.distance_squared_to(lista[i]["pos"]) > RADIO_ENEMIGOS * RADIO_ENEMIGOS:
 					continue
+				var es_animal := int(lista[i]["bioma"]) < 0
+				if not (caben_animales if es_animal else caben_enemigos):
+					continue
 				if derrotados.has(id):
 					if float(derrotados[id]) > _ahora():
 						continue
@@ -463,7 +500,9 @@ func _paso_enemigos(p: Vector3) -> void:
 				e.rotation.y = float(hash(id) % 628) / 100.0
 				# Reaparecer lo decide la isla, no el propio enemigo.
 				e.tiempo_reaparecer = 1.0e6
-				e.bioma = BiomasIsla.datos()[lista[i]["bioma"]]
+				# A los animales no les afecta la dificultad.
+				if not es_animal:
+					e.bioma = BiomasIsla.datos()[lista[i]["bioma"]]
 				add_child(e)
 				_enemigos[id] = e
 				return  # uno por paso: crear varios a la vez da tirones

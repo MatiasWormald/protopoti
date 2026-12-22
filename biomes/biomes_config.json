@@ -12,6 +12,7 @@
 			{"tier": 1, "name": "Tier 1", "ring_end": 0.57, "level": [1, 0], "health": 1.0, "damage": 1.0},
 			{"tier": 2, "name": "Tier 2", "ring_end": 1.3, "level": [2, 0], "health": 2.0, "damage": 1.3}
 		],
+		"boss_rewards": {"first": {"health": 15, "stamina": 10}, "next": {"health": 5, "stamina": 4}},
 		"specials": {"name": "Especiales", "after_tier": 1, "grows_as_tier": 1, "radius": 235, "level": [1, 6], "health": 1.0, "damage": 1.0},
 		"layers": {
 			"temperature": {"period": 5200, "octaves": 3, "gain": 0.45, "mean": 0.0, "deviation": 0.2819},

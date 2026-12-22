@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-nombre = "Tambor Cauyaq"
+nombre = "Tambor de marco"
 ingredientes = Dictionary[String, int]({"rama": 6, "madera": 4, "resina": 4})
 estacion = "banco"
 arma = ExtResource("2")

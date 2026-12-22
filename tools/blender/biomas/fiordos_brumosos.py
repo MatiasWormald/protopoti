@@ -114,13 +114,12 @@ def bentwood_box():
 
 
 def copper_shield():
+    """Plato de cobre martillado, sin forma ni dibujo de emblema."""
     k = Kit("copper_shield")
-    perfil = [(-0.11, 0.3), (0.11, 0.3), (0.055, 0.15), (0.08, 0), (-0.08, 0), (-0.055, 0.15)]
-    k._malla([(x, y, z) for y in (-0.008, 0.008) for x, z in perfil],
-             [[5, 4, 3, 2, 1, 0], [6, 7, 8, 9, 10, 11]] + [[i, (i + 1) % 6, (i + 1) % 6 + 6, i + 6] for i in range(6)], "#b8683a", "metal")
-    k.caja((0, -0.012, 0.08), (0.012, 0.01, 0.15), "#8a4a28", "metal", tosco=0.001, choca=False)
-    k.caja((0, -0.012, 0.155), (0.11, 0.01, 0.012), "#8a4a28", "metal", tosco=0.001, choca=False)
-    k.espiral((0, -0.012, 0.23), 0.045, "#6a3820", 2, 0.004, "metal")
+    k.torno([(0.0, 0.006), (0.09, 0.0), (0.14, 0.02), (0.15, 0.03), (0.135, 0.028), (0.09, 0.01), (0.0, 0.014)], "#b8683a", 14, "metal", tosco=0.003)
+    for i in range(14):
+        a = math.tau * i / 14
+        k.roca((0.115 * math.cos(a), 0.115 * math.sin(a), 0.017), (0.008, 0.008, 0.005), "#8a4a28", "metal", 0.05)
     return k
 
 

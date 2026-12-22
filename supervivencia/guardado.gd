@@ -169,6 +169,8 @@ static func _capturar_jugador(j: Node3D) -> Dictionary:
 		"conocidos": (j.get("conocidos") as Dictionary).keys(),
 		"armas": armas,
 		"arma_actual": int(j.get("indice_arma")),
+		"maestria": (j.get("dominio") as Dominio).capturar(),
+		"huecos": (j.get("huecos") as Array).duplicate(),
 		"comida": comida,
 	}
 
@@ -251,6 +253,16 @@ static func _aplicar_jugador(j: Node3D, d: Dictionary) -> void:
 		if n > 0:
 			inventario[String(id)] = n
 	j.set("inventario", inventario)
+
+	(j.get("dominio") as Dominio).restaurar(d.get("maestria", {}))
+	j.call("_escribir_arma")
+
+	# Sitio de cada cosa. Es solo orden: lo que no tengas se descarta al ordenar.
+	var huecos: Array[String] = []
+	for c in d.get("huecos", []):
+		huecos.append(String(c))
+	j.set("huecos", huecos)
+	j.call("ordenar_huecos")
 
 	var conocidos: Dictionary[String, bool] = {}
 	for id in d.get("conocidos", []):

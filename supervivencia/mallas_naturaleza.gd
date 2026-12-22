@@ -254,6 +254,26 @@ static func objeto(tipo: String) -> ArrayMesh:
 			var cabeza := BoxMesh.new()
 			cabeza.size = Vector3(0.24, 0.11, 0.12)
 			_agregar(st, cabeza, _en(Vector3(0, 0.56, 0)), PIEDRA, 0.01)
+		"cuero_crudo":
+			_agregar(st, _cilindro(0.09, 0.09, 0.42, 7), _en(Vector3(0, 0.09, 0), Vector3.ONE, Vector3(0, 0, PI / 2)), Color(0.62, 0.42, 0.26), 0.02)
+			_agregar(st, _cilindro(0.1, 0.1, 0.04, 7), _en(Vector3(0.08, 0.09, 0), Vector3.ONE, Vector3(0, 0, PI / 2)), MADERA)
+		"piel_foca":
+			_agregar(st, _cilindro(0.1, 0.1, 0.42, 7), _en(Vector3(0, 0.1, 0), Vector3.ONE, Vector3(0, 0, PI / 2)), Color(0.45, 0.48, 0.54), 0.02, 0.2)
+			_agregar(st, _cilindro(0.11, 0.11, 0.04, 7), _en(Vector3(-0.08, 0.1, 0), Vector3.ONE, Vector3(0, 0, PI / 2)), Color(0.8, 0.74, 0.6))
+		"tendon":
+			for k in 3:
+				_agregar(st, _cilindro(0.018, 0.018, 0.42, 4), _en(Vector3(0, 0.05 + 0.03 * k, -0.04 + 0.04 * k), Vector3.ONE, Vector3(0, 0.3 * (k - 1), PI / 2)), Color(0.88, 0.8, 0.66), 0.02)
+		"hueso":
+			_agregar(st, _cilindro(0.03, 0.03, 0.36, 6), _en(Vector3(0, 0.06, 0), Vector3.ONE, Vector3(0, 0, PI / 2)), Color(0.9, 0.86, 0.74))
+			for s: float in [-1.0, 1.0]:
+				for z: float in [-0.035, 0.035]:
+					_agregar(st, _esfera(0.048, 6, 4), _en(Vector3(0.19 * s, 0.06, z)), Color(0.92, 0.88, 0.77))
+		"pluma":
+			_agregar(st, _cilindro(0.006, 0.01, 0.46, 4), _en(Vector3(0, 0.05, 0), Vector3.ONE, Vector3(0, 0, PI / 2)), Color(0.92, 0.9, 0.82))
+			_agregar(st, _esfera(0.17, 8, 4), _en(Vector3(0.06, 0.05, 0), Vector3(1.0, 0.06, 0.32)), Color(0.55, 0.48, 0.4), 0.0, 0.2)
+		"lana":
+			for p in [Vector3(0, 0.09, 0), Vector3(0.1, 0.08, 0.05), Vector3(-0.1, 0.08, 0.03), Vector3(0.02, 0.15, 0.0)]:
+				_agregar(st, _esfera(0.095, 6, 4), _en(p), Color(0.86, 0.76, 0.62), 0.03)
 		_:
 			_agregar(st, _esfera(0.15, 5, 3), _en(Vector3.ZERO), Color.MAGENTA)
 	return _terminar(st)

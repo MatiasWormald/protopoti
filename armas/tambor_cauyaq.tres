@@ -63,7 +63,7 @@ onda = 1.6
 
 [sub_resource type="Resource" id="p1"]
 script = ExtResource("2_ataque")
-nombre = "Retumbo de Sila"
+nombre = "Retumbo del viento"
 animacion = &"Tambor_Pesado"
 frame_golpe = 18.0
 frames_activos = 3.0
@@ -82,7 +82,7 @@ onda_por_el_suelo = true
 
 [sub_resource type="Resource" id="rem"]
 script = ExtResource("2_ataque")
-nombre = "Cadencia del Yua"
+nombre = "Cadencia del espíritu"
 animacion = &"Tambor_Canal"
 frame_golpe = 37.0
 frames_activos = 3.0
@@ -99,7 +99,7 @@ alcance_proyectil = 26.0
 
 [resource]
 script = ExtResource("1_arma")
-nombre = "Tambor Cauyaq"
+nombre = "Tambor de marco"
 modelo = ExtResource("3_modelo")
 agarre_en_puno = true
 en_mano_izquierda = true

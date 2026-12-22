@@ -3,6 +3,10 @@ extends CanvasLayer
 ## HUD simple de combate: barra de estamina, arma equipada y último golpe.
 ## Se construye por código, el jugador lo crea solo.
 
+var jugador: Node
+## Las 9 casillas de abajo (teclas 1-9).
+var cinturon: HBoxContainer
+
 var barra_estamina: ProgressBar
 var barra_vida: ProgressBar
 var destello_dano: ColorRect
@@ -86,6 +90,7 @@ func _ready() -> void:
 		caja.add_child(control)
 
 	_crear_panel_supervivencia()
+	_crear_cinturon()
 
 	# "E: abrir puerta" en el centro, algo por debajo de la mira.
 	etiqueta_interaccion = Label.new()
@@ -100,7 +105,7 @@ func _ready() -> void:
 	add_child(etiqueta_interaccion)
 
 	var ayuda := Label.new()
-	ayuda.text = "Clic izq: ligero · Clic der: pesado/remate (arpón: lanzar/tirón) · Ctrl: esquivar · F: bloquear/parar · Tab: fijar · 1-9 / Q: arma · I: inventario · M: mapa · B: construir · E: usar · F5/F9: guardar/cargar · F3: calidad"
+	ayuda.text = "Clic izq: ligero · Clic der: pesado/remate (arpón: lanzar/tirón) · Ctrl: esquivar · F: bloquear/parar · Tab: fijar · 1-9: cinturón · Q: arma · I: inventario · M: mapa · B: construir · E: usar · F5/F9: guardar/cargar · F3: calidad"
 	ayuda.add_theme_font_size_override("font_size", 13)
 	ayuda.modulate = Color(1, 1, 1, 0.6)
 	caja.add_child(ayuda)
@@ -109,6 +114,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_actualizar_comidas()
+	# Con la mochila abierta ya se ve ahí, y al construir los números eligen la pieza.
+	cinturon.visible = not jugador.menu.visible and not jugador.constructor.activo
 	if tiempo_golpe > 0.0:
 		tiempo_golpe -= delta
 		if tiempo_golpe <= 0.0:
@@ -144,8 +151,55 @@ func set_mira(mostrar: bool) -> void:
 	_mira.visible = mostrar
 
 
-func set_arma(nombre: String, indice: int, total: int) -> void:
-	etiqueta_arma.text = "%s   [%d/%d]" % [nombre, indice + 1, total]
+func set_arma(nombre: String) -> void:
+	etiqueta_arma.text = nombre
+	actualizar_cinturon()
+
+
+var _grande: Label
+var _tween_grande: Tween
+
+
+## Aviso importante, arriba en el centro, durante unos segundos.
+func avisar(texto: String) -> void:
+	if _grande == null:
+		_grande = EstiloMenu.etiqueta("", 22, EstiloMenu.ORO)
+		_grande.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_grande.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_grande.position.y = 150
+		_grande.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_grande.add_theme_constant_override("outline_size", 8)
+		_grande.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+		add_child(_grande)
+	_grande.text = texto
+	if _tween_grande:
+		_tween_grande.kill()
+	_grande.modulate.a = 0.0
+	_tween_grande = create_tween()
+	_tween_grande.tween_property(_grande, "modulate:a", 1.0, 0.3)
+	_tween_grande.tween_interval(5.0)
+	_tween_grande.tween_property(_grande, "modulate:a", 0.0, 1.0)
+
+
+func _crear_cinturon() -> void:
+	cinturon = HBoxContainer.new()
+	cinturon.add_theme_constant_override("separation", 4)
+	cinturon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cinturon.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	cinturon.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cinturon.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	cinturon.offset_bottom = -50
+	add_child(cinturon)
+	for i in jugador.CINTURON:
+		cinturon.add_child(Hueco.crear(jugador, i, 46, false))
+	jugador.inventario_cambiado.connect(actualizar_cinturon)
+
+
+## Marca el arma que llevas en la mano.
+func actualizar_cinturon() -> void:
+	var en_mano: DatosArma = jugador._arma_actual()
+	for h: Hueco in cinturon.get_children():
+		h.actualizar(en_mano != null and jugador.arma_de(jugador.hueco(h.indice)) == en_mano)
 
 
 func mostrar_golpe(texto: String) -> void:

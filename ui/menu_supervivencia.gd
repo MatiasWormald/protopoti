@@ -3,16 +3,18 @@ extends CanvasLayer
 ## Mochila y fabricación (tecla I, o E en el banco de trabajo / la fogata).
 ## Se construye por código; lo crea el jugador. El juego no se pausa (como en Valheim).
 ##
-##   Izquierda: armas (clic = equipar) y la mochila en casillas de 8 x 4 con iconos.
-##              Clic en una casilla = ver detalles. Clic derecho en comida = comer.
-##   Derecha:   recetas que conoces; se fabrican junto a su estación.
+##   Izquierda: el cinturón (teclas 1-9) y la mochila. Todo se arrastra de una casilla a otra.
+##              Clic = detalles · clic derecho o doble clic = usar · Mayús + clic = pasar del
+##              cinturón a la mochila o al revés.
+##   Derecha:   dos pestañas: Fabricar y Maestría (niveles del arma que llevas y sus movimientos).
+##              Fabricar: recetas que conoces; se fabrican junto a su estación.
 
 var jugador: Node  # el Jugador
 
-const COLUMNAS := 8
-## Debe coincidir con CASILLAS del jugador (8 x 4).
-const CASILLAS := 32
-const TAM_CASILLA := 58
+const COLUMNAS := 9
+## Filas que se ven sin desplazar la lista.
+const FILAS := 4
+const TAM_CASILLA := 54
 
 const VERDE := "#9be07a"
 const ROJO := "#ff7a6b"
@@ -20,22 +22,23 @@ const GRIS := "#b9b9b9"
 
 var titulo: Label
 var etiqueta_casillas: Label
-var fila_armas: HBoxContainer
+var fila_cinturon: HBoxContainer
 var cuadricula: GridContainer
-var casillas: Array[Dictionary] = []  # {panel, icono, letras, cantidad, fondo, tipo}
+## Las primeras son las del cinturón, en el mismo orden que Jugador.huecos.
+var casillas: Array[Hueco] = []
 var info_nombre: Label
 var info_texto: RichTextLabel
-var boton_comer: Button
+var boton_usar: Button
 var etiqueta_comida: Label
 var titulo_fabricar: Label
 var lista_recetas: VBoxContainer
+var _pestanas: Array[Button] = []
+var _en_maestria := false
 
-var _seleccion := ""
+## Hueco elegido, o -1.
+var _seleccion := -1
 var _estaciones_previas: Array[String] = []
 var _t_revisar := 0.0
-
-var _estilo_casilla: StyleBoxFlat
-var _estilo_seleccion: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -44,6 +47,7 @@ func _ready() -> void:
 	_construir()
 	var iconos := Iconos.preparar(self)
 	iconos.listos.connect(refrescar)
+	iconos.listos.connect(func() -> void: jugador.hud.actualizar_cinturon())
 
 
 func alternar() -> void:
@@ -85,15 +89,6 @@ func _process(delta: float) -> void:
 # =========================================================
 
 func _construir() -> void:
-	_estilo_casilla = StyleBoxFlat.new()
-	_estilo_casilla.bg_color = Color(0.16, 0.13, 0.1, 0.95)
-	_estilo_casilla.border_color = Color(0.32, 0.26, 0.18)
-	_estilo_casilla.set_border_width_all(1)
-	_estilo_casilla.set_corner_radius_all(4)
-	_estilo_seleccion = _estilo_casilla.duplicate()
-	_estilo_seleccion.border_color = Color(1, 0.8, 0.35)
-	_estilo_seleccion.set_border_width_all(2)
-
 	var centro := CenterContainer.new()
 	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,7 +116,7 @@ func _construir() -> void:
 	var hueco := Control.new()
 	hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cabecera.add_child(hueco)
-	var ayuda := _etiqueta("Clic: detalles · Clic der.: comer · I / Esc: cerrar", 14)
+	var ayuda := _etiqueta("Arrastra: mover · Clic der.: usar · Mayús+clic: cinturón ↔ mochila · I: cerrar", 14)
 	ayuda.modulate = Color(1, 1, 1, 0.55)
 	cabecera.add_child(ayuda)
 
@@ -134,10 +129,10 @@ func _construir() -> void:
 	izq.add_theme_constant_override("separation", 8)
 	columnas.add_child(izq)
 
-	izq.add_child(_etiqueta("Armas  (teclas 1-5)", 16))
-	fila_armas = HBoxContainer.new()
-	fila_armas.add_theme_constant_override("separation", 6)
-	izq.add_child(fila_armas)
+	izq.add_child(_etiqueta("Cinturón  (teclas 1-9)", 16))
+	fila_cinturon = HBoxContainer.new()
+	fila_cinturon.add_theme_constant_override("separation", 5)
+	izq.add_child(fila_cinturon)
 
 	var fila_titulo := HBoxContainer.new()
 	izq.add_child(fila_titulo)
@@ -146,15 +141,19 @@ func _construir() -> void:
 	hueco2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fila_titulo.add_child(hueco2)
 	etiqueta_casillas = _etiqueta("", 15)
+	etiqueta_casillas.modulate = Color(1, 1, 1, 0.6)
 	fila_titulo.add_child(etiqueta_casillas)
+	fila_titulo.add_child(_boton("Ordenar", func() -> void: jugador.ordenar_mochila()))
 
 	cuadricula = GridContainer.new()
 	cuadricula.columns = COLUMNAS
 	cuadricula.add_theme_constant_override("h_separation", 5)
 	cuadricula.add_theme_constant_override("v_separation", 5)
-	izq.add_child(cuadricula)
-	for i in CASILLAS:
-		casillas.append(_crear_casilla(i))
+	var lista := ScrollContainer.new()
+	lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lista.custom_minimum_size = Vector2(COLUMNAS * (TAM_CASILLA + 5) + 8, FILAS * (TAM_CASILLA + 5) - 5)
+	izq.add_child(lista)
+	lista.add_child(cuadricula)
 
 	# Detalles del objeto elegido
 	var caja_info := PanelContainer.new()
@@ -174,9 +173,11 @@ func _construir() -> void:
 	textos.add_child(info_nombre)
 	info_texto = _texto_rico("")
 	textos.add_child(info_texto)
-	boton_comer = _boton("Comer", _comer_seleccion)
-	boton_comer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fila_info.add_child(boton_comer)
+	boton_usar = _boton("Usar", func() -> void:
+		jugador.usar_hueco(_seleccion)
+		refrescar())
+	boton_usar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila_info.add_child(boton_usar)
 
 	etiqueta_comida = _etiqueta("", 15)
 	etiqueta_comida.modulate = Color(0.75, 0.95, 0.65)
@@ -189,7 +190,15 @@ func _construir() -> void:
 	der.custom_minimum_size = Vector2(390, 0)
 	der.add_theme_constant_override("separation", 8)
 	columnas.add_child(der)
-	titulo_fabricar = _etiqueta("Fabricar", 19)
+	var fila_pestanas := HBoxContainer.new()
+	der.add_child(fila_pestanas)
+	for nombre in ["Fabricar", "Maestría"]:
+		var b := _boton(nombre, _ver_maestria.bind(nombre == "Maestría"))
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(130, 32)
+		fila_pestanas.add_child(b)
+		_pestanas.append(b)
+	titulo_fabricar = _etiqueta("Fabricar", 17)
 	titulo_fabricar.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	der.add_child(titulo_fabricar)
 	var scroll := ScrollContainer.new()
@@ -200,56 +209,6 @@ func _construir() -> void:
 	lista_recetas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista_recetas.add_theme_constant_override("separation", 6)
 	scroll.add_child(lista_recetas)
-
-
-func _crear_casilla(indice: int) -> Dictionary:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(TAM_CASILLA, TAM_CASILLA)
-	panel.add_theme_stylebox_override("panel", _estilo_casilla)
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	cuadricula.add_child(panel)
-
-	var capa := Control.new()
-	capa.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(capa)
-
-	var icono := TextureRect.new()
-	icono.set_anchors_preset(Control.PRESET_FULL_RECT)
-	icono.offset_left = 4
-	icono.offset_top = 4
-	icono.offset_right = -4
-	icono.offset_bottom = -4
-	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	capa.add_child(icono)
-
-	# Si aún no hay icono, se ven las primeras letras del nombre.
-	var letras := Label.new()
-	letras.set_anchors_preset(Control.PRESET_FULL_RECT)
-	letras.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	letras.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	letras.add_theme_font_size_override("font_size", 15)
-	letras.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	capa.add_child(letras)
-
-	var cantidad := Label.new()
-	cantidad.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	cantidad.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	cantidad.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	cantidad.offset_right = -4
-	cantidad.offset_bottom = -1
-	cantidad.add_theme_font_size_override("font_size", 14)
-	cantidad.add_theme_color_override("font_outline_color", Color.BLACK)
-	cantidad.add_theme_constant_override("outline_size", 4)
-	cantidad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	capa.add_child(cantidad)
-
-	var datos := {"panel": panel, "icono": icono, "letras": letras, "cantidad": cantidad, "tipo": ""}
-	panel.gui_input.connect(_clic_casilla.bind(indice))
-	panel.mouse_entered.connect(func() -> void: _mostrar_info(String(casillas[indice]["tipo"])))
-	panel.mouse_exited.connect(func() -> void: _mostrar_info(_seleccion))
-	return datos
 
 
 func _etiqueta(texto: String, tam: int) -> Label:
@@ -299,7 +258,6 @@ func _icono_pequeno(tex: Texture2D, tam: int) -> TextureRect:
 func refrescar() -> void:
 	if jugador == null or cuadricula == null:
 		return
-	var inventario: Dictionary = jugador.get("inventario")
 	var estaciones: Array[String] = jugador.call("estaciones_cerca")
 	_estaciones_previas = estaciones
 
@@ -309,149 +267,88 @@ func refrescar() -> void:
 	elif "fogata" in estaciones:
 		titulo.text = "Fogata"
 
-	_llenar_armas()
-	_llenar_casillas(inventario)
-	_llenar_recetas(jugador.call("materiales"), estaciones)
-	if _seleccion != "" and not inventario.has(_seleccion):
-		_seleccion = ""
+	if casillas.is_empty():
+		for i in jugador.CINTURON:
+			_crear_casilla(fila_cinturon)
+	if _seleccion >= 0 and jugador.hueco(_seleccion) == "":
+		_seleccion = -1
+	_llenar_huecos()
+	_pestanas[0].button_pressed = not _en_maestria
+	_pestanas[1].button_pressed = _en_maestria
+	if _en_maestria:
+		_llenar_maestria()
+	else:
+		_llenar_recetas(jugador.call("materiales"), estaciones)
 	_mostrar_info(_seleccion)
 	_actualizar_texto_comida()
 
 
-## Reparte el inventario en casillas: materiales, luego comida, luego herramientas;
-## cada tipo ocupa tantas casillas como pilas llenas tenga.
-func pilas_ordenadas(inventario: Dictionary) -> Array:
-	var tipos := inventario.keys()
-	tipos.sort_custom(func(a, b) -> bool:
-		var ca := _categoria(a)
-		var cb := _categoria(b)
-		return ca < cb if ca != cb else Catalogo.nombre(a) < Catalogo.nombre(b))
-	var pilas: Array = []
-	for tipo in tipos:
-		var n := int(inventario[tipo])
-		var p: int = jugador.call("pila_de", tipo)
-		while n > 0:
-			pilas.append([tipo, mini(n, p)])
-			n -= p
-	return pilas
+## La mochila crece con lo que lleves: siempre queda al menos una fila libre.
+func _llenar_huecos() -> void:
+	var llenos: int = jugador.huecos.size() - jugador.CINTURON
+	var filas := maxi(FILAS, ceili(float(llenos) / COLUMNAS) + 1)
+	while casillas.size() < jugador.CINTURON + filas * COLUMNAS:
+		_crear_casilla(cuadricula)
+	var en_mano: DatosArma = jugador._arma_actual()
+	for h in casillas:
+		h.visible = h.indice < jugador.CINTURON + filas * COLUMNAS
+		var arma: DatosArma = jugador.arma_de(jugador.hueco(h.indice))
+		h.actualizar(arma != null and arma == en_mano, h.indice == _seleccion)
+	if jugador.mochila_ilimitada:
+		etiqueta_casillas.text = "sin límite de espacio"
+	else:
+		etiqueta_casillas.text = "%d / %d casillas" % [jugador.casillas_usadas(), jugador.CASILLAS]
 
 
-func _categoria(tipo: String) -> int:
-	var obj := Catalogo.objeto(tipo)
-	if obj == null:
-		return 3
-	if obj.unico:
-		return 2
-	return 1 if obj.es_comida else 0
+func _crear_casilla(padre: Control) -> void:
+	var h := Hueco.crear(jugador, casillas.size(), TAM_CASILLA)
+	h.pulsado.connect(_elegir)
+	h.usado.connect(func(i: int) -> void:
+		jugador.usar_hueco(i)
+		refrescar())
+	h.paso_rapido.connect(func(i: int) -> void: jugador.mover_rapido(i))
+	h.mouse_entered.connect(func() -> void: _mostrar_info(h.indice))
+	h.mouse_exited.connect(func() -> void: _mostrar_info(_seleccion))
+	casillas.append(h)
+	padre.add_child(h)
 
 
-func _llenar_casillas(inventario: Dictionary) -> void:
-	var pilas := pilas_ordenadas(inventario)
-	etiqueta_casillas.text = "%d / %d casillas" % [mini(pilas.size(), casillas.size()), casillas.size()]
-	etiqueta_casillas.modulate = Color(1, 0.55, 0.45) if pilas.size() >= casillas.size() else Color(1, 1, 1, 0.75)
-	for i in casillas.size():
-		var c := casillas[i]
-		var icono: TextureRect = c["icono"]
-		var letras: Label = c["letras"]
-		var cantidad: Label = c["cantidad"]
-		var panel: PanelContainer = c["panel"]
-		if i < pilas.size():
-			var tipo: String = pilas[i][0]
-			var n: int = pilas[i][1]
-			c["tipo"] = tipo
-			var tex := Iconos.de(tipo)
-			icono.texture = tex
-			letras.text = "" if tex else Catalogo.nombre(tipo).substr(0, 3)
-			cantidad.text = str(n) if n > 1 or jugador.call("pila_de", tipo) > 1 else ""
-			panel.tooltip_text = Catalogo.nombre(tipo)
-			panel.add_theme_stylebox_override("panel", _estilo_seleccion if tipo == _seleccion else _estilo_casilla)
-		else:
-			c["tipo"] = ""
-			icono.texture = null
-			letras.text = ""
-			cantidad.text = ""
-			panel.tooltip_text = ""
-			panel.add_theme_stylebox_override("panel", _estilo_casilla)
+func _elegir(i: int) -> void:
+	_seleccion = i
+	refrescar()
 
 
-func _llenar_armas() -> void:
-	for h in fila_armas.get_children():
-		h.queue_free()
-	var armas: Array = jugador.get("armas")
-	var actual := int(jugador.get("indice_arma"))
-	for i in armas.size():
-		var arma: DatosArma = armas[i]
-		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(TAM_CASILLA, TAM_CASILLA)
-		panel.add_theme_stylebox_override("panel", _estilo_seleccion if i == actual else _estilo_casilla)
-		panel.tooltip_text = "%s (tecla %d)" % [arma.nombre, i + 1]
-		panel.mouse_filter = Control.MOUSE_FILTER_STOP
-		var capa := Control.new()
-		capa.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(capa)
-		var tex := Iconos.de("arma:" + arma.resource_path)
-		if tex:
-			var t := _icono_pequeno(tex, TAM_CASILLA - 8)
-			t.set_anchors_preset(Control.PRESET_FULL_RECT)
-			t.offset_left = 4; t.offset_top = 4; t.offset_right = -4; t.offset_bottom = -4
-			capa.add_child(t)
-		else:
-			var l := _etiqueta(arma.nombre.substr(0, 5), 13)
-			l.set_anchors_preset(Control.PRESET_FULL_RECT)
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			capa.add_child(l)
-		var num := _etiqueta(str(i + 1), 13)
-		num.position = Vector2(5, 2)
-		num.add_theme_color_override("font_outline_color", Color.BLACK)
-		num.add_theme_constant_override("outline_size", 4)
-		capa.add_child(num)
-		panel.gui_input.connect(func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-				jugador.call("_equipar", i)
-				_llenar_armas())
-		fila_armas.add_child(panel)
-
-
-func _clic_casilla(ev: InputEvent, indice: int) -> void:
-	if not (ev is InputEventMouseButton and ev.pressed):
+func _mostrar_info(i: int) -> void:
+	var clave: String = jugador.hueco(i) if i >= 0 else ""
+	var arma: DatosArma = jugador.arma_de(clave)
+	var obj := Catalogo.objeto(clave) if clave != "" else null
+	boton_usar.visible = i == _seleccion and (arma != null or (obj != null and obj.es_comida))
+	boton_usar.text = "Equipar" if arma else "Comer"
+	if arma:
+		info_nombre.text = arma.nombre
+		info_texto.text = "Golpe ligero: %s   ·   Pesado: %s   ·   Crítico ×%.1f\n[color=%s]Bloquea %d %%   ·   Velocidad al moverte %d %%[/color]" % [
+			_danos(arma.combo_ligero), _danos(arma.combo_pesado) if not arma.lanzable else "%d (lanzado)" % roundi(arma.dano_lanzamiento),
+			arma.multiplicador_critico, VERDE, roundi(arma.reduccion_bloqueo * 100.0), roundi(arma.multiplicador_velocidad * 100.0)]
 		return
-	var tipo := String(casillas[indice]["tipo"])
-	if tipo == "":
-		return
-	var boton := (ev as InputEventMouseButton).button_index
-	if boton == MOUSE_BUTTON_LEFT:
-		_seleccion = tipo
-		refrescar()
-	elif boton == MOUSE_BUTTON_RIGHT:
-		var obj := Catalogo.objeto(tipo)
-		if obj and obj.es_comida:
-			jugador.call("comer", tipo)
-
-
-func _comer_seleccion() -> void:
-	if _seleccion != "":
-		jugador.call("comer", _seleccion)
-
-
-func _mostrar_info(tipo: String) -> void:
-	if info_nombre == null:
-		return
-	var obj := Catalogo.objeto(tipo) if tipo != "" else null
 	if obj == null:
 		info_nombre.text = ""
-		info_texto.text = "[color=%s]Pasa el ratón por una casilla para ver qué es.[/color]" % GRIS
-		boton_comer.visible = false
+		info_texto.text = "[color=%s]Arrastra las cosas para moverlas. Lo que pongas en el cinturón se usa con su número.[/color]" % GRIS
 		return
-	var inventario: Dictionary = jugador.get("inventario")
-	info_nombre.text = "%s  ×%d" % [obj.nombre, int(inventario.get(tipo, 0))]
+	info_nombre.text = "%s  ×%d" % [obj.nombre, int(jugador.inventario.get(clave, 0))]
 	var texto := obj.descripcion
 	if obj.es_comida:
 		texto += "\n[color=%s]+%d vida   +%d estamina   ·   %d min%s[/color]" % [
 			VERDE, obj.vida, obj.estamina, roundi(obj.duracion / 60.0),
 			("   ·   regenera %.1f vida/s" % obj.regen_vida) if obj.regen_vida > 0.0 else ""]
 	info_texto.text = texto
-	boton_comer.visible = obj.es_comida and tipo == _seleccion
+
+
+## "8-16": el golpe más flojo y el más fuerte de un combo.
+static func _danos(combo: Array[DatosAtaque]) -> String:
+	if combo.is_empty():
+		return "—"
+	var todos := combo.map(func(a: DatosAtaque) -> int: return roundi(a.dano))
+	return str(todos.min()) if todos.min() == todos.max() else "%d-%d" % [todos.min(), todos.max()]
 
 
 func _llenar_recetas(inventario: Dictionary, estaciones: Array[String]) -> void:
@@ -461,7 +358,7 @@ func _llenar_recetas(inventario: Dictionary, estaciones: Array[String]) -> void:
 	var nombres_est: Array[String] = []
 	for e in estaciones:
 		nombres_est.append(Catalogo.nombre_estacion(e))
-	titulo_fabricar.text = "Fabricar  ·  " + (", ".join(nombres_est) if not nombres_est.is_empty() else "acércate a un banco o una fogata")
+	titulo_fabricar.text = "Cerca: " + (", ".join(nombres_est) if not nombres_est.is_empty() else "acércate a un banco o una fogata")
 
 	var recetas: Array[DatosReceta] = jugador.call("recetas_visibles")
 	if recetas.is_empty():
@@ -500,6 +397,74 @@ func _llenar_recetas(inventario: Dictionary, estaciones: Array[String]) -> void:
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		fila.add_child(b)
 		lista_recetas.add_child(fila)
+
+
+func _ver_maestria(si: bool) -> void:
+	_en_maestria = si
+	refrescar()
+
+
+## El arma que llevas: nivel, estilos y movimientos. Lo bloqueado se ve con el nivel que pide.
+func _llenar_maestria() -> void:
+	for h in lista_recetas.get_children():
+		h.queue_free()
+	var arma: DatosArma = jugador._arma_actual()
+	var dominio: Dominio = jugador.dominio
+	if arma == null or arma.maestria == null:
+		titulo_fabricar.text = arma.nombre if arma else "Sin arma"
+		lista_recetas.add_child(_texto_rico("[color=%s]Esta arma todavía no sube de nivel. De momento solo lo hace el Hacha: llévala en la mano para ver qué puede aprender.[/color]" % GRIS))
+		return
+	var nivel := dominio.nivel(arma)
+	titulo_fabricar.text = "%s  ·  nivel %d  ·  daño +%d %%" % [arma.nombre, nivel, roundi((dominio.multiplicador(arma) - 1.0) * 100.0)]
+	var barra := ProgressBar.new()
+	barra.max_value = 1.0
+	barra.value = dominio.progreso(arma)
+	barra.show_percentage = false
+	barra.custom_minimum_size = Vector2(0, 8)
+	barra.tooltip_text = "Sube golpeando con ella. Cada 10 niveles, un movimiento; cada 25, un estilo."
+	lista_recetas.add_child(barra)
+	if jugador.materiales_ilimitados or Guardado.ruta == Isla.RUTA_PRUEBAS:
+		lista_recetas.add_child(_boton("+5 niveles (solo en mundos de prueba)", func() -> void:
+			for i in 5:
+				dominio.ganar(arma, Maestria.golpes_para(dominio.nivel(arma)))
+			refrescar()))
+	for ranura: String in MejoraMaestria.RANURAS:
+		var mejoras := arma.maestria.desbloqueos.filter(func(m: MejoraMaestria) -> bool: return m.ranura == ranura)
+		if mejoras.is_empty():
+			continue
+		var cabecera := _etiqueta(MejoraMaestria.RANURAS[ranura], 15)
+		cabecera.modulate = Color(1, 0.86, 0.55)
+		lista_recetas.add_child(cabecera)
+		var puesta := dominio.puesta(arma, ranura)
+		lista_recetas.add_child(_fila_mejora(arma, ranura, null, puesta == null, nivel))
+		for m: MejoraMaestria in mejoras:
+			lista_recetas.add_child(_fila_mejora(arma, ranura, m, puesta == m, nivel))
+
+
+func _fila_mejora(arma: DatosArma, ranura: String, m: MejoraMaestria, puesta: bool, nivel: int) -> Control:
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 8)
+	var nombre := m.nombre if m else _de_siempre(arma, ranura)
+	var libre := m == null or m.nivel <= nivel
+	var texto := "[b]%s[/b]" % nombre if libre else "[color=%s][b]%s[/b][/color]" % [GRIS, nombre]
+	if m:
+		texto += "\n[font_size=13][color=%s]%s[/color][/font_size]" % [GRIS, m.descripcion]
+	fila.add_child(_texto_rico(texto))
+	var b := _boton("En uso" if puesta else ("Usar" if libre else "Nivel %d" % m.nivel), func() -> void:
+		jugador.dominio.elegir(arma, ranura, m)
+		refrescar(), libre and not puesta)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila.add_child(b)
+	return fila
+
+
+static func _de_siempre(arma: DatosArma, ranura: String) -> String:
+	match ranura:
+		"aereo": return arma.ataque_aereo.nombre
+		"corriendo": return arma.ataque_corriendo.nombre
+		"remate": return arma.remate.nombre
+		"pesado": return arma.combo_pesado[0].nombre
+	return "De siempre"
 
 
 func _actualizar_texto_comida() -> void:

@@ -62,11 +62,9 @@ pierde la comida.
 | Brocheta de setas | +30 | +12 | 15 min | Fogata: 3 setas + 1 rama |
 | Estofado del bosque | +25 | +30 | 20 min | Fogata: 2 setas + 4 bayas |
 
-**Mochila** (tecla **I**, o **E** en el banco de trabajo o la fogata): 32 casillas (8 × 4) con
-iconos generados a partir de los propios modelos. Cada casilla guarda una pila (50 materiales, 10
-comidas cocinadas, 1 herramienta). Clic en una casilla = detalles; clic derecho en comida = comer.
-Arriba están tus armas (clic = equipar). Con la mochila llena no se recoge nada del suelo, y lo que
-devuelve un desmontaje y no cabe cae a tus pies.
+**Mochila** (tecla **I**, o **E** en el banco de trabajo o la fogata): iconos generados a partir de
+los propios modelos. Cómo se usa está en [Cinturón y mochila](#cinturón-y-mochila). Cuando tenga
+límite, lo que no quepa se queda en el suelo.
 
 **Fabricación:** a la derecha de la mochila, siempre a la vista. Una receta aparece en cuanto
 recoges alguno de sus ingredientes, y se fabrica todo o nada: si falta algo, o el resultado no
@@ -78,6 +76,18 @@ teclas 3, 4…
 
 - **Pico:** lento y contundente, poco alcance; pica rocas a daño completo.
 - **Lanza:** estocadas rápidas de mucho alcance pero estrechas, crítico ×3 tras una parada.
+
+### Cinturón y mochila
+
+- **Cinturón:** las 9 casillas de abajo. Cada una se usa con su número: equipa el arma, come la comida
+  o saca el martillo. **Q** pasa a la siguiente arma del cinturón.
+- **Mochila (I):** todo se arrastra de una casilla a otra, también al cinturón. Clic derecho o doble
+  clic usa; Mayús + clic pasa del cinturón a la mochila o al revés; **Ordenar** junta lo de la mochila.
+- Lo gastado deja su sombra en el cinturón y vuelve a su sitio al recoger más.
+- De momento no hay límite de espacio. Con `mochila_ilimitada = false` en `jugador.gd` vuelven las 32
+  casillas y las pilas (`pila` de cada objeto).
+- `Jugador.huecos` guarda el sitio de cada cosa (0-8 = cinturón) y se guarda con la partida. La casilla
+  es `ui/hueco.gd`; un cofre puede usar la misma.
 
 ## Construcción
 
@@ -204,7 +214,7 @@ Se fabrican en el banco. En la arena `mundo/mundo.tscn` (F6) ya las tienes todas
 | **Lanza polar Anguvigaq** | Estocada, golpe ascendente, estocada profunda | Clavado polar | Corriendo: embestida |
 | **Cuchillo Pana** | Tajo, reverso, estocada baja | Picahielo: clava y arranca (dos golpes) | Corriendo: barrido agachado |
 | **Arco de tendón** | Disparo rápido (puedes moverte) | Disparo cargado | Flechas infinitas por ahora |
-| **Tambor Cauyaq** | Dos pulsos y doble redoble | Retumbo de Sila: onda de 360° | Derecho a mitad del combo: Cadencia del Yua, suelta un espíritu que atraviesa |
+| **Tambor de marco** | Dos pulsos y doble redoble | Retumbo del viento: onda de 360° | Derecho a mitad del combo: Cadencia del espíritu, suelta un espíritu que atraviesa |
 
 - Cada arma tiene su postura, bloqueo y parada propios (`anim_reposo`, `anim_bloqueo`, `anim_parada` en su `.tres`).
   La postura se mezcla por encima de caminar y correr (`jugador/capa_defensa.gd`).
@@ -247,6 +257,24 @@ Si los ojos brillan **morados**, el ataque es **imparable**: no se puede bloquea
 |---|---|---|---|
 | Hacha | bloquea 60% del daño, gasta poca estamina | 0,15 s (difícil) | x2 |
 | Espada | bloquea 45%, gasta más estamina | 0,25 s (fácil) | x2,5 |
+
+### Maestría: las armas suben con el uso
+
+De momento solo la tiene el **Hacha** (con la que se empieza). Cada golpe a un enemigo suma 1, un crítico
+2 y talar o picar 0,25. Cada nivel da +0,4 % de daño, hasta el 100. Los movimientos (cada 10 niveles) y
+los estilos (cada 25) se eligen en la mochila, pestaña **Maestría**. En los mundos de prueba hay ahí un
+botón para subir 5 niveles.
+
+Para dársela a otra arma no hace falta código: en su `.tres`, crea un `Maestria` en el campo `maestria` y
+añade `MejoraMaestria`: nivel, nombre, ranura y su `DatosAtaque` (o sus combos, si es un estilo).
+La lógica está en `jugador/dominio.gd` y lo que cuesta subir, en `armas/maestria.gd`.
+Los proyectiles aún no suman experiencia: hará falta al dársela a un arco.
+
+### Animales
+
+`animales/`: ciervo, guanaco, foca y ave. Son la misma base que los enemigos, pero huyen y sueltan
+materiales (`botin` en cada `.tscn`). El cuerpo es provisional; con un modelo propio, pon `escena_modelo`.
+Dónde sale cada uno está en `FAUNA`, en `mundo/biomas/biomas_isla.gd`. La dificultad no les afecta.
 
 ## Isla con biomas
 
@@ -383,6 +411,19 @@ Fiordos tiene un lago hondo (no se cruza) y Archipiélago uno que se vadea, con 
 - **Jefes** (`mundo/isla/jefes_isla.gd`): 16 provisionales, uno por bioma con tier 1 o 2. No reaparecen. Vida y daño de base: `VIDA` y `DANO`.
 - **Interfaz** (`ajustes/opciones.gd`): la vida y el daño de los enemigos y el panel de dificultad se quitan en Ajustes o en el menú de pausa.
 - **Partidas:** si el mapa vuelve a cambiar mucho, sube `VERSION_MAPA` en `guardado.gd`: las partidas anteriores de la isla salen como obsoletas y no se abren (no se borran).
+
+### Absorber a los jefes
+
+Al derrotar a un jefe, su esencia entra en el jugador (`mundo/isla/absorcion.gd`, con las frases del
+personaje en `FRASES`) y sube para siempre su vida y su estamina: +15 y +10 el primero de cada tier, +5 y
++4 los demás (`boss_rewards` en `biomes_config.json`). Sube algo menos que la dificultad, a propósito.
+No se guarda aparte: sale de la lista de jefes derrotados.
+
+### Culturas: inspiración, no copia
+
+Los objetos de ceremonia de pueblos que existen hoy no se reproducen: formas y nombres son inventados.
+Algunos archivos conservan su nombre interno antiguo (`kultrun_frame`, `carved_chemamull`...) para no
+romper las partidas, pero el modelo y el nombre en el juego ya son otros.
 
 ## Mapa, minimapa y tamaño de la isla
 

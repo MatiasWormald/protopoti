@@ -50,3 +50,6 @@ var vestigios: Array[Dictionary] = []
 @export var enemigos: Array[PackedScene] = []
 ## Enemigos de media por trozo de 64 x 64 m.
 @export var enemigos_por_trozo: float = 0.2
+## Animales que se cazan; se elige uno al azar, como con los enemigos.
+@export var animales: Array[PackedScene] = []
+@export var animales_por_trozo: float = 0.0

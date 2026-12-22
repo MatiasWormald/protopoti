@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://animales/animal.gd" id="1"]
+
+[node name="Ciervo" type="CharacterBody3D"]
+script = ExtResource("1")
+forma = 0
+botin = {"cuero_crudo": [1, 2], "tendon": [1, 1], "hueso": [0, 1]}
+nombre_enemigo = "Ciervo"
+vida_max = 40.0
+aguante = 30.0
+velocidad_caminar = 1.3
+velocidad_perseguir = 7.2
+velocidad_giro = 7.0
+rango_vision = 13.0
+angulo_vision = 280.0
+radio_oido = 4.0
+radio_patrulla = 9.0
+radio_separacion = 1.4
+color = Color(0.5, 0.34, 0.2, 1)
+rango_olvidar = 30.0
+tiempo_reaccion = 0.25
+tiempo_reaparecer = 90.0
+dano = 0.0
+distancia_rodear = 0.0

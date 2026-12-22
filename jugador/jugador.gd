@@ -106,7 +106,6 @@ extends CharacterBody3D
 
 const RUTAS_ARMAS_POR_DEFECTO := [
 	"res://armas/hacha.tres",
-	"res://armas/espada.tres",
 ]
 
 
@@ -159,6 +158,8 @@ var conocidos: Dictionary[String, bool] = {}
 var estomago: Estomago
 var menu: MenuSupervivencia
 var constructor: Constructor
+## Niveles de las armas y movimientos elegidos.
+var dominio: Dominio
 ## Distancia para usar puertas y otros objetos con E.
 const RADIO_INTERACCION := 3.2
 var _interactuable: Node3D
@@ -303,7 +304,14 @@ func _ready() -> void:
 	# HUD
 	# -----------------------------------------------------
 
+	# Antes que nadie: los demás leen los huecos ya ordenados.
+	inventario_cambiado.connect(ordenar_huecos)
+	dominio = Dominio.new()
+	dominio.name = "Dominio"
+	add_child(dominio)
+	dominio.subio.connect(_al_subir_arma)
 	hud = HudCombate.new()
+	hud.jugador = self
 	add_child(hud)
 
 	estomago = Estomago.new()
@@ -361,6 +369,7 @@ func _ready() -> void:
 	if hud:
 		hud.set_vida(vida, vida_max)
 
+	ordenar_huecos()
 	if not armas.is_empty():
 		_equipar(0)
 
@@ -446,13 +455,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	# CAMBIO DE ARMA
 	# -----------------------------------------------------
 
-	if event.is_action_pressed("arma_siguiente") and not armas.is_empty():
-		_equipar((indice_arma + 1) % armas.size())
+	if event.is_action_pressed("arma_siguiente"):
+		_siguiente_arma()
 		return
 
-	for i in 9:
-		if event.is_action_pressed("arma_%d" % (i + 1)) and i < armas.size():
-			_equipar(i)
+	for i in CINTURON:
+		if event.is_action_pressed("arma_%d" % (i + 1)):
+			usar_hueco(i)
 			return
 
 	# -----------------------------------------------------
@@ -706,7 +715,7 @@ func _todos_los_ataques(arma: DatosArma) -> Array[DatosAtaque]:
 
 func _solicitar_ataque(tipo: String) -> void:
 
-	var arma := _arma_actual()
+	var arma := dominio.mezcla(_arma_actual())
 	if arma == null or esquivando or aturdido > 0.0 or muerto or bloqueando:
 		return
 
@@ -754,7 +763,7 @@ func _solicitar_ataque(tipo: String) -> void:
 ## Devuelve [ataque, tipo, indice] del siguiente golpe, o [] si no hay.
 func _siguiente_ataque(tipo: String) -> Array:
 
-	var arma := _arma_actual()
+	var arma := dominio.mezcla(_arma_actual())
 
 	match tipo_combo:
 
@@ -1001,12 +1010,14 @@ func _aplicar_hitbox() -> void:
 		var dir_empuje := hacia.normalized() if hacia.length() > 0.01 else adelante
 		var fuerza := dir_empuje * atk.empuje + Vector3.UP * atk.empuje_vertical
 
-		var dano_final := atk.dano
 		var arma_actual := _arma_actual()
+		var dano_final := atk.dano * dominio.multiplicador(arma_actual)
 		if objetivo.get("expuesto") and arma_actual:
 			dano_final *= arma_actual.multiplicador_critico
 			critico = true
 
+		# Talar y picar también enseña, pero menos.
+		dominio.ganar(arma_actual, 0.25 if objetivo is Recurso else (2.0 if critico else 1.0))
 		objetivo.call("recibir_dano", dano_final, fuerza, self)
 		impacto = true
 
@@ -1142,7 +1153,7 @@ func _equipar(indice: int) -> void:
 		lanzador.equipar(arma)
 
 	if hud:
-		hud.set_arma(arma.nombre, indice, armas.size())
+		_escribir_arma()
 		hud.set_mira(arma.lanzable or arma.con_mira)
 
 
@@ -1761,8 +1772,10 @@ func _escena_actual() -> Node:
 # SUPERVIVENCIA
 # =========================================================
 
-## Casillas de la mochila (8 x 4). Cada casilla guarda hasta `pila` objetos iguales.
+## Casillas de la mochila cuando tiene límite. Cada una guarda hasta `pila` objetos iguales.
 const CASILLAS := 32
+## Sin límite de espacio por ahora. A false vuelven las casillas y las pilas.
+var mochila_ilimitada := true
 var _t_aviso_lleno := 0.0
 
 
@@ -1787,6 +1800,8 @@ func casillas_usadas() -> int:
 
 ## Cuántos de `cantidad` caben en la mochila.
 func cabe(tipo: String, cantidad: int) -> int:
+	if mochila_ilimitada:
+		return cantidad
 	var p := pila_de(tipo)
 	var n := int(inventario.get(tipo, 0))
 	var hueco_en_pila := ceili(float(n) / float(p)) * p - n
@@ -1832,6 +1847,140 @@ func _quitar(tipo: String, cantidad: int) -> void:
 		inventario.erase(tipo)
 
 
+# =========================================================
+# CINTURÓN Y MOCHILA
+# =========================================================
+
+## Los primeros huecos son el cinturón: se usan con las teclas 1-9.
+const CINTURON := 9
+## Qué hay en cada hueco: "arma:<ruta>", el id de un objeto o "". Solo guarda el sitio de cada
+## cosa; lo que tienes de verdad está en `armas` e `inventario`.
+var huecos: Array[String] = []
+
+
+static func clave_arma(arma: DatosArma) -> String:
+	return "arma:" + arma.resource_path
+
+
+func hueco(i: int) -> String:
+	return huecos[i] if i < huecos.size() else ""
+
+
+## El arma de una clave, o null si no es un arma o no la tienes.
+func arma_de(clave: String) -> DatosArma:
+	if clave.begins_with("arma:"):
+		for a in armas:
+			if clave_arma(a) == clave:
+				return a
+	return null
+
+
+## Quita lo que ya no tienes y da sitio a lo nuevo: las armas van al cinturón si queda hueco.
+func ordenar_huecos() -> void:
+	var faltan := {}
+	for a in armas:
+		faltan[clave_arma(a)] = true
+	for id in inventario:
+		faltan[id] = true
+	if huecos.size() < CINTURON:
+		huecos.resize(CINTURON)
+	for i in huecos.size():
+		var c := huecos[i]
+		if faltan.has(c):
+			faltan.erase(c)
+		# Un objeto gastado conserva su sitio en el cinturón (si no está ya en otro).
+		elif i >= CINTURON or c.begins_with("arma:") or Catalogo.objeto(c) == null or huecos.find(c) != i or inventario.has(c):
+			huecos[i] = ""
+	for c: String in faltan:
+		var i := huecos.find("", 0 if c.begins_with("arma:") else CINTURON)
+		if i < 0:
+			huecos.append(c)
+		else:
+			huecos[i] = c
+	while huecos.size() > CINTURON and huecos[-1] == "":
+		huecos.pop_back()
+
+
+## Intercambia dos huecos (lo que se arrastra y lo que había donde se suelta).
+func mover_hueco(desde: int, hasta: int) -> void:
+	if desde == hasta or hueco(desde) == "" or hasta < 0:
+		return
+	while huecos.size() <= hasta:
+		huecos.append("")
+	var c := huecos[desde]
+	huecos[desde] = huecos[hasta]
+	huecos[hasta] = c
+	inventario_cambiado.emit()
+
+
+## Del cinturón a la mochila o al revés, al primer hueco libre.
+func mover_rapido(i: int) -> void:
+	if i >= CINTURON:
+		var libre := huecos.find("")
+		if libre >= 0 and libre < CINTURON:
+			mover_hueco(i, libre)
+	else:
+		var libre := huecos.find("", CINTURON)
+		mover_hueco(i, libre if libre >= 0 else huecos.size())
+
+
+## Junta lo de la mochila: armas, comida, herramientas y materiales. El cinturón no se toca.
+func ordenar_mochila() -> void:
+	var resto := huecos.slice(CINTURON).filter(func(c: String) -> bool: return c != "")
+	resto.sort_custom(func(a: String, b: String) -> bool:
+		var ca := _categoria(a)
+		var cb := _categoria(b)
+		return ca < cb if ca != cb else Catalogo.nombre(a) < Catalogo.nombre(b))
+	huecos.resize(CINTURON)
+	huecos.append_array(resto)
+	inventario_cambiado.emit()
+
+
+static func _categoria(clave: String) -> int:
+	if clave.begins_with("arma:"):
+		return 0
+	var obj := Catalogo.objeto(clave)
+	if obj == null:
+		return 4
+	return 1 if obj.es_comida else (2 if obj.unico else 3)
+
+
+## Tecla 1-9 o clic derecho: equipa el arma, come la comida o saca el martillo.
+func usar_hueco(i: int) -> void:
+	var c := hueco(i)
+	if c == "":
+		return
+	var arma := arma_de(c)
+	if arma:
+		_equipar(armas.find(arma))
+		return
+	var obj := Catalogo.objeto(c)
+	if obj == null:
+		return
+	var aviso := ""
+	if obj.es_comida:
+		if comer(c) == "No tienes":
+			aviso = "No te queda: " + obj.nombre
+	elif c == "martillo":
+		menu.cerrar()
+		aviso = constructor.alternar()
+	else:
+		aviso = "%s: sirve para fabricar o construir" % obj.nombre
+	if aviso != "" and hud:
+		hud.mostrar_golpe(aviso)
+
+
+## Q: la siguiente arma del cinturón.
+func _siguiente_arma() -> void:
+	var lista: Array[int] = []
+	for i in CINTURON:
+		var arma := arma_de(hueco(i))
+		if arma:
+			lista.append(armas.find(arma))
+	if not lista.is_empty():
+		_equipar(lista[(lista.find(indice_arma) + 1) % lista.size()])
+
+
 func _process_supervivencia(delta: float) -> void:
 	if _ciclo == null:
 		_ciclo = get_tree().get_first_node_in_group("ciclo_dia")
@@ -1875,9 +2024,41 @@ func _buscar_interactuable() -> void:
 		hud.set_interaccion(texto)
 
 
+## Vida y estamina que han dado los jefes absorbidos (las calcula Dificultad.mejoras).
+var mejora_jefes := Vector2.ZERO
+
+
+## Lo que se gana de más también se recupera en el acto.
+func fijar_mejora_jefes(nueva: Vector2) -> void:
+	var gana := (nueva - mejora_jefes).max(Vector2.ZERO)
+	mejora_jefes = nueva
+	_actualizar_maximos()
+	if not muerto:
+		vida = minf(vida + gana.x, vida_max)
+		estamina = minf(estamina + gana.y, estamina_max)
+	if hud:
+		hud.set_vida(vida, vida_max)
+
+
+func _escribir_arma() -> void:
+	var arma := _arma_actual()
+	hud.set_arma(arma.nombre + ("  ·  nivel %d" % dominio.nivel(arma) if arma.maestria else ""))
+
+
+func _al_subir_arma(arma: DatosArma, nivel: int, nuevas: Array[MejoraMaestria]) -> void:
+	_escribir_arma()
+	if nuevas.is_empty():
+		hud.mostrar_golpe("%s: nivel %d" % [arma.nombre, nivel])
+		return
+	var texto := "%s: nivel %d" % [arma.nombre, nivel]
+	for m in nuevas:
+		texto += "\nNuevo %s: %s" % ["estilo" if m.ranura == "estilo" else "movimiento", m.nombre]
+	hud.avisar(texto + "\nElígelo en la mochila (I), en Maestría")
+
+
 func _actualizar_maximos() -> void:
-	vida_max = vida_base + (estomago.bonus_vida() if estomago else 0.0)
-	estamina_max = estamina_base + (estomago.bonus_estamina() if estomago else 0.0)
+	vida_max = vida_base + mejora_jefes.x + (estomago.bonus_vida() if estomago else 0.0)
+	estamina_max = estamina_base + mejora_jefes.y + (estomago.bonus_estamina() if estomago else 0.0)
 	vida = minf(vida, vida_max)
 	estamina = minf(estamina, estamina_max)
 	if hud:
@@ -1967,7 +2148,7 @@ func desbloquear_armas() -> int:
 			nuevas += 1
 	if nuevas > 0:
 		if hud:
-			hud.set_arma(_arma_actual().nombre, indice_arma, armas.size())
+			_escribir_arma()
 		inventario_cambiado.emit()
 	return nuevas
 
@@ -1981,7 +2162,7 @@ func fabricar(receta: DatosReceta) -> String:
 		return motivo
 
 	# Todo o nada: se comprueba que el resultado quepa contando lo que liberan los ingredientes.
-	if not receta.arma:
+	if not receta.arma and not mochila_ilimitada:
 		var simulado := inventario.duplicate()
 		if not materiales_ilimitados:
 			for id in receta.ingredientes:
@@ -1998,7 +2179,9 @@ func fabricar(receta: DatosReceta) -> String:
 		armas.append(receta.arma)
 		_equipar(armas.size() - 1)
 		if hud:
-			hud.mostrar_golpe("¡Nueva arma: %s! (tecla %d)" % [receta.arma.nombre, armas.size()])
+			ordenar_huecos()
+			var tecla := huecos.find(clave_arma(receta.arma)) + 1
+			hud.mostrar_golpe("¡Nueva arma: %s! (%s)" % [receta.arma.nombre, "tecla %d" % tecla if tecla <= CINTURON else "en la mochila"])
 	else:
 		inventario[receta.resultado] = inventario.get(receta.resultado, 0) + receta.cantidad
 		conocidos[receta.resultado] = true

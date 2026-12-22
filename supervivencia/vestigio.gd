@@ -4,20 +4,21 @@ extends Node3D
 
 signal recogido
 
-## Nombre del modelo -> nombre en el juego.
+## Nombre del modelo -> nombre en el juego. Son objetos de uso diario inspirados en cada cultura:
+## los ceremoniales no se reproducen, aunque el nombre interno de algún modelo lo recuerde.
 const TITULOS := {
 	"ivory_goggles": "Gafas de marfil", "carved_harpoon_head": "Punta de arpón tallada",
-	"bark_mask_mold": "Molde de corteza", "guanaco_bone_tool": "Punzón de hueso de guanaco",
-	"bentwood_box": "Caja de madera curvada", "copper_shield": "Cobre ceremonial",
-	"wampum_fragment": "Fragmento de wampum", "antler_comb": "Peine de asta",
-	"silver_trapelacucha": "Trapelacucha de plata", "kultrun_frame": "Cuenco de kultrún",
+	"bark_mask_mold": "Cubo de corteza", "guanaco_bone_tool": "Punzón de hueso de guanaco",
+	"bentwood_box": "Caja de madera curvada", "copper_shield": "Plato de cobre martillado",
+	"wampum_fragment": "Collar de cuentas", "antler_comb": "Peine de asta",
+	"silver_trapelacucha": "Colgante de plata", "kultrun_frame": "Batea de madera",
 	"birdman_plate": "Placa del hombre pájaro", "shell_gorget": "Gorguera de concha",
 	"turquoise_mosaic": "Mosaico de turquesa", "cylinder_jar": "Jarra cilíndrica",
 	"stirrup_vessel": "Vasija de asa estribo", "gilded_nose_ornament": "Nariguera dorada",
 	"copper_bell": "Cascabel de cobre", "obsidian_mirror": "Espejo de obsidiana",
 	"folded_codex": "Códice plegado", "gold_filigree_pendant": "Colgante de filigrana",
-	"quipu_bundle": "Quipu", "bronze_tumi": "Tumi de bronce",
-	"painted_codex": "Códice pintado", "jade_mask_piece": "Máscara de jade",
+	"quipu_bundle": "Cuerdas anudadas", "bronze_tumi": "Tumi de bronce",
+	"painted_codex": "Códice pintado", "jade_mask_piece": "Mosaico de jade",
 	"feather_mantle_clasp": "Broche de manto de plumas", "polychrome_urn": "Urna policroma",
 	"greenstone_amulet": "Amuleto de piedra verde", "conch_trumpet": "Trompeta de caracola",
 	"embossed_gold_disc": "Disco de oro repujado", "polychrome_plate": "Plato policromo",

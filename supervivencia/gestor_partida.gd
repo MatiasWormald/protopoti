@@ -131,6 +131,8 @@ func es_seguro_guardar(es_manual: bool = false) -> bool:
 	if float(j.get("_tiempo_sin_dano")) < 10.0:
 		return false
 	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e is Animal:
+			continue
 		var estado = e.get("estado")
 		# PERSEGUIR, PREPARAR, ATACAR o RECUPERAR = hay pelea.
 		if estado != null and int(estado) in [2, 4, 5, 6]:

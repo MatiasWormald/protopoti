@@ -692,6 +692,9 @@ func _colocar_enemigos() -> void:
 	for p in [Vector2(-12.0, -40.0), Vector2(8.0, -46.0)]:
 		_poner_enemigo(contenedor, escena_bandido, p)
 	_poner_enemigo(contenedor, escena_acechador, Vector2(-40.0, 18.0))
+	# Un animal de cada, para verlos y cazarlos.
+	for a: Array in [["ciervo", Vector2(16.0, 14.0)], ["camelido", Vector2(-16.0, 12.0)], ["ave", Vector2(9.0, 16.0)], ["ave", Vector2(12.0, 18.0)], ["foca", Vector2(-14.0, -10.0)]]:
+		_poner_enemigo(contenedor, load("res://animales/%s.tscn" % a[0]), a[1])
 	# Acorazado (modelo con esqueleto): cerca de la base, al norte, para verlo de prueba.
 	_poner_enemigo(contenedor, escena_acorazado, Vector2(0.0, -22.0))
 

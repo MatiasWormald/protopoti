@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://animales/animal.gd" id="1"]
+
+[node name="Ave" type="CharacterBody3D"]
+script = ExtResource("1")
+forma = 1
+botin = {"pluma": [1, 3], "hueso": [0, 1]}
+nombre_enemigo = "Ave"
+vida_max = 8.0
+aguante = 99.0
+velocidad_caminar = 0.9
+velocidad_perseguir = 6.5
+velocidad_giro = 9.0
+rango_vision = 8.0
+angulo_vision = 320.0
+radio_oido = 3.0
+radio_patrulla = 4.0
+tiempo_huida = 2.5
+radio_separacion = 0.6
+escala = 1.25
+color = Color(0.55, 0.5, 0.42, 1)
+rango_olvidar = 30.0
+tiempo_reaccion = 0.25
+tiempo_reaparecer = 90.0
+dano = 0.0
+distancia_rodear = 0.0

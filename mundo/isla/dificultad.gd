@@ -20,6 +20,7 @@ static var activa: Dificultad
 var jefes := {}
 
 var _tiers: Array = []
+var _premios: Dictionary = {}
 var _especiales: Dictionary = {}
 var _biomas: Array[BiomeData] = []
 
@@ -27,6 +28,7 @@ var _biomas: Array[BiomeData] = []
 func _init(biomas: Array[BiomeData], mundo: Dictionary) -> void:
 	_biomas = biomas
 	_tiers = mundo["tiers"]
+	_premios = mundo.get("boss_rewards", {})
 	_especiales = mundo["specials"]
 
 
@@ -83,6 +85,22 @@ func derrotar(b: BiomeData) -> bool:
 			partes.append("%s %s → %s" % [ahora[i]["nombre"], texto_nivel(antes[i]["nivel"]), texto_nivel(ahora[i]["nivel"])])
 	cambio.emit("Sube la dificultad\n" + "\n".join(partes))
 	return true
+
+
+## (vida, estamina) que dan en total los jefes derrotados. El primero de cada tier da más, para
+## poder entrar al siguiente; los demás suben algo menos de lo que sube la dificultad.
+func mejoras() -> Vector2:
+	var total := Vector2.ZERO
+	for t: Dictionary in _tiers:
+		var n := derrotados_de(int(t["tier"]))
+		if n > 0:
+			total += _premio("first") + _premio("next") * (n - 1)
+	return total
+
+
+func _premio(cual: String) -> Vector2:
+	var p: Dictionary = _premios.get(cual, {})
+	return Vector2(float(p.get("health", 0.0)), float(p.get("stamina", 0.0)))
 
 
 static func texto_nivel(n: Vector2i) -> String:

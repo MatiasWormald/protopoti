@@ -59,24 +59,27 @@ def palin_field():
     return k
 
 
-def chemamull(k, alto):
-    k.palo((0, 0, -0.8), (0, 0, alto * 0.72), 0.3, ROBLE, 0.26, 8, choca=True)
-    k.torno([(0.3, alto * 0.7), (0.33, alto * 0.78), (0.3, alto * 0.9), (0.2, alto * 0.93)], ROBLE, 8, "madera")
-    k.torno([(0.42, alto * 0.92), (0.42, alto * 0.95), (0.27, alto * 0.96), (0.25, alto * 1.06)], ROBLE, 8, "madera")
-    k.caja((0, -0.31, alto * 0.82), (0.08, 0.1, 0.2), ROBLE, "madera", tosco=0.01, choca=False)
-    for s in (-1, 1):
-        k.caja((s * 0.13, -0.3, alto * 0.86), (0.1, 0.05, 0.05), "#2a211a", "madera", tosco=0.01, choca=False)
-        k.tubo([(s * 0.3, -0.02, alto * 0.66), (s * 0.34, -0.12, alto * 0.5), (s * 0.06, -0.3, alto * 0.46)], 0.07, ROBLE, 0.05)
-    k.caja((0, -0.3, alto * 0.765), (0.16, 0.05, 0.035), "#2a211a", "madera", tosco=0.01, choca=False)
+def poste(k, alto):
+    """Poste tallado con anillos y muescas: un dibujo inventado, sin rostro ni figura."""
+    k.palo((0, 0, -0.8), (0, 0, alto), 0.3, ROBLE, 0.24, 8, choca=True)
+    for i in range(4):
+        z = alto * (0.35 + i * 0.16)
+        k.torno([(0.3, z), (0.35, z + 0.07), (0.3, z + 0.14)], ROBLE, 8, "madera")
+        if i % 2:
+            for s in range(6):
+                a = math.tau * s / 6
+                k.caja((0.28 * math.cos(a), 0.28 * math.sin(a), z + 0.27), (0.07, 0.07, 0.16), "#2a211a", "madera", (0, 0, math.degrees(a)), tosco=0.01, choca=False)
+    k.torno([(0.24, alto), (0.33, alto + 0.05), (0.33, alto + 0.16), (0.0, alto + 0.24)], ROBLE, 8, "madera")
 
 
 def carved_chemamull():
+    """Postes de un lindero. No representan figuras funerarias."""
     k = Kit("carved_chemamull", **CENIZA)
-    for x, y, g, h, inc in ((-1.6, 0, 6, 3.1, 4), (0.2, 0.5, -3, 3.6, -3), (2.0, 0.1, -10, 2.8, 9)):
+    for x, y, g, h, inc in ((-1.6, 0, 6, 3.0, 4), (0.2, 0.5, -3, 3.5, -3), (2.0, 0.1, -10, 2.7, 9)):
         with k.en(x, y, 0, g, (inc, 0)):
-            chemamull(k, h)
+            poste(k, h)
     with k.en(0.5, -2.2, 0.3, 70, (0, 86)):
-        chemamull(k, 2.7)
+        poste(k, 2.6)
     k.escombro(3.4, 12, 0.5, BASALTO, dentro=0.4)
     return k
 
@@ -96,12 +99,14 @@ def silver_trapelacucha():
 
 
 def kultrun_frame():
-    """Solo el cuenco de madera y los tientos, sin parche ni dibujo."""
+    """Batea de madera con asas, de uso diario."""
     k = Kit("kultrun_frame")
-    k.torno([(0.07, 0), (0.15, 0.05), (0.2, 0.13), (0.185, 0.13), (0.14, 0.06), (0.05, 0.02)], ROBLE, 12, "madera")
-    for i in range(6):
-        a = math.tau * i / 6
-        k.tubo([(0.2 * math.cos(a), 0.2 * math.sin(a), 0.13), (0.155 * math.cos(a + 0.2), 0.155 * math.sin(a + 0.2), 0.045), (0.06 * math.cos(a + 0.3), 0.06 * math.sin(a + 0.3), -0.004)], 0.006, "#c9b48a", lados=4)
+    k.torno([(0.0, 0), (0.12, 0.0), (0.2, 0.06), (0.215, 0.09), (0.195, 0.09), (0.11, 0.025), (0.0, 0.02)], ROBLE, 12, "madera", tosco=0.004)
+    for s in (-1, 1):
+        k.caja((s * 0.235, 0, 0.08), (0.07, 0.09, 0.02), ROBLE, "madera", tosco=0.004, choca=False)
+    for i in range(10):
+        a = math.tau * i / 10
+        k.tubo([(0.2 * math.cos(a), 0.2 * math.sin(a), 0.062), (0.207 * math.cos(a + 0.2), 0.207 * math.sin(a + 0.2), 0.078)], 0.005, "#c9b48a", lados=4)
     return k
 
 
