@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://armas/datos_arma.gd" id="1_arma"]
+[ext_resource type="Script" path="res://armas/datos_ataque.gd" id="2_ataque"]
+[ext_resource type="Script" path="res://armas/datos_escudo.gd" id="3_escudo"]
+[ext_resource type="PackedScene" path="res://armas/modelos/Escudo_Retorno.glb" id="4_modelo"]
+
+[sub_resource type="Resource" id="lanzar"]
+script = ExtResource("2_ataque")
+nombre = "Lanzamiento"
+animacion = &"Escudo_Lanzar"
+velocidad = 1.25
+frame_golpe = 9.0
+frames_activos = 2.0
+frame_fin = 18.0
+dano = 9.0
+empuje = 3.0
+hitstop = 0.03
+alcance_proyectil = 20.0
+permite_moverse = true
+estamina = 9.0
+
+[sub_resource type="Resource" id="fuerte"]
+script = ExtResource("2_ataque")
+nombre = "Lanzamiento con rebotes"
+animacion = &"Escudo_Pesado"
+velocidad = 1.2
+frame_golpe = 16.0
+frames_activos = 2.0
+frame_fin = 28.0
+dano = 12.0
+empuje = 5.0
+hitstop = 0.05
+alcance_proyectil = 20.0
+permite_moverse = true
+estamina = 20.0
+
+[sub_resource type="Resource" id="escudo"]
+script = ExtResource("3_escudo")
+transform_izquierda = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0.06)
+
+[resource]
+script = ExtResource("1_arma")
+nombre = "Chimalli de Retorno"
+modelo = ExtResource("4_modelo")
+agarre_en_puno = true
+transform_en_mano = Transform3D(-1.5, 0, 0, 0, 1.5, 0, 0, 0, -1.5, 0, 0, -0.06)
+anim_reposo = &"Escudo_Reposo"
+anim_bloqueo = &"Escudo_Bloqueo"
+anim_parada = &"Escudo_Parada"
+con_mira = true
+reduccion_bloqueo = 0.8
+estamina_por_dano = 0.45
+ventana_parada = 0.2
+aturdimiento_parada = 1.5
+multiplicador_critico = 2.0
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("lanzar")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("fuerte")])
+escudo = SubResource("escudo")

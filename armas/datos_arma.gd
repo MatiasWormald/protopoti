@@ -81,6 +81,10 @@ extends Resource
 ## Punto del modelo donde va atada la cuerda.
 @export var atadura_cuerda: Vector3 = Vector3(0, 0.43, 0)
 
+@export_group("Escudo arrojadizo")
+## Si se pone, los ataques lanzan el escudo en vez de golpear (ver LanzaEscudo).
+@export var escudo: DatosEscudo
+
 @export_group("Estadísticas")
 ## Multiplica la velocidad de movimiento mientras tienes el arma equipada.
 @export_range(0.3, 1.5, 0.05) var multiplicador_velocidad: float = 1.0

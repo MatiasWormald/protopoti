@@ -15,7 +15,7 @@ extends Node
 signal estado_cambiado
 
 ## Súbela al cambiar los mensajes: dos versiones distintas no se pueden mezclar.
-const VERSION := 2
+const VERSION := 3
 const PUERTO := 24545
 const MAX_JUGADORES := 4
 const CADA_JUGADOR := 1.0 / 15.0

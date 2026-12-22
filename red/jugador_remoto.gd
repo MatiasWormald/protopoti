@@ -22,6 +22,10 @@ var _accion := ""
 var _nuevo := true
 var _etiqueta: Label3D
 var _armas: Array[DatosArma] = []
+var _modelo_arma: Node3D
+var _escudo: EscudoVolador
+var _escudo_a := Vector3.ZERO
+var _escudo_donde := -1
 
 
 ## Lo que se manda de uno mismo: posición, giro, animación, arma, postura y vida.
@@ -31,7 +35,16 @@ static func describir(j: Node) -> Array:
 	return [j.global_position, j.modelo.rotation.y, String(ap.current_animation),
 		ap.current_animation_position if ap.is_playing() else 0.0, ap.speed_scale,
 		j.armas_del_juego().find(j._arma_actual()), j._postura() if capa and capa._postura_activa else "",
-		capa._actual if capa and capa._peso_objetivo > 0.0 else "", j.muerto, j.vida, j.vida_max]
+		capa._actual if capa and capa._peso_objetivo > 0.0 else "", j.muerto, j.vida, j.vida_max,
+		_escudo_de(j), j.lanza_escudo.volando.global_position if is_instance_valid(j.lanza_escudo.volando) else Vector3.ZERO]
+
+
+## 0 = en la derecha, 1 = en la izquierda, 2 = volando, 3 = aún no ha vuelto.
+static func _escudo_de(j: Node) -> int:
+	var l: LanzaEscudo = j.lanza_escudo
+	if is_instance_valid(l.volando):
+		return 2
+	return 3 if l.fuera() else (1 if l.izquierda else 0)
 
 
 func _ready() -> void:
@@ -60,7 +73,7 @@ func _ready() -> void:
 
 
 func recibir_estado(d: Array) -> void:
-	if d.size() != 11 or not d[0] is Vector3 or not (d[0] as Vector3).is_finite():
+	if d.size() != 13 or not d[0] is Vector3 or not (d[0] as Vector3).is_finite():
 		return
 	_destino = d[0]
 	_giro = float(d[1])
@@ -78,6 +91,8 @@ func recibir_estado(d: Array) -> void:
 			if t > 0.25:
 				_anim.seek(minf(t, _anim.current_animation_length))
 	_equipar(int(d[5]))
+	if d[12] is Vector3 and (d[12] as Vector3).is_finite():
+		_mover_escudo(int(d[11]), d[12])
 	if _capa:
 		_capa.poner_postura(String(d[6]), String(d[6]) != "")
 		var accion := String(d[7])
@@ -96,7 +111,45 @@ func recibir_estado(d: Array) -> void:
 	_etiqueta.text = "%s\n%s" % [nombre, "Ha caído" if muerto else "■".repeat(clampi(ceili(vida / vida_max * 8.0), 0, 8)) + "□".repeat(8 - clampi(ceili(vida / vida_max * 8.0), 0, 8))]
 
 
+## El escudo arrojadizo: en una mano, en la otra o en el aire.
+func _mover_escudo(donde: int, pos: Vector3) -> void:
+	var arma: DatosArma = _armas[_arma] if _arma >= 0 and _arma < _armas.size() else null
+	if arma == null or arma.escudo == null:
+		if is_instance_valid(_escudo):
+			_escudo.queue_free()
+		_escudo_donde = -1
+		return
+	if donde == 2:
+		if not is_instance_valid(_escudo):
+			_escudo = EscudoVolador.new()
+			_escudo.solo_visual = true
+			_escudo.datos = arma.escudo
+			get_parent().add_child(_escudo)
+			_escudo.preparar(arma.modelo, 1.5)
+			_escudo.global_position = pos
+		_escudo_a = pos
+	elif is_instance_valid(_escudo):
+		_escudo.queue_free()
+	if donde == _escudo_donde:
+		return
+	_escudo_donde = donde
+	var m: Node3D = _modelo_arma
+	if not is_instance_valid(m):
+		return
+	m.visible = donde < 2
+	if donde < 2:
+		m.reparent(modelo.get_node("Esqueleto/Skeleton3D/" + ("ManoIzquierda/Puno" if donde == 1 else "ManoDerecha/Puno")), false)
+		m.transform = arma.escudo.transform_izquierda if donde == 1 else arma.transform_en_mano
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_escudo):
+		_escudo.queue_free()
+
+
 func _process(delta: float) -> void:
+	if is_instance_valid(_escudo):
+		_escudo.mover_a(_escudo.global_position.lerp(_escudo_a, 1.0 - exp(-20.0 * delta)))
 	var f := 1.0 - exp(-14.0 * delta)
 	global_position = global_position.lerp(_destino, f)
 	modelo.rotation.y = lerp_angle(modelo.rotation.y, _giro, f)
@@ -106,6 +159,8 @@ func _equipar(cual: int) -> void:
 	if cual == _arma:
 		return
 	_arma = cual
+	_escudo_donde = -1
+	_modelo_arma = null
 	var base := "Esqueleto/Skeleton3D/"
 	var sitios: Array[Node3D] = []
 	for ruta in ["ManoDerecha/Agarre", "ManoDerecha/Puno", "ManoIzquierda/Puno"]:
@@ -117,15 +172,17 @@ func _equipar(cual: int) -> void:
 	if cual < 0 or cual >= _armas.size():
 		return
 	var arma := _armas[cual]
-	_colgar(sitios[2] if arma.en_mano_izquierda else (sitios[1] if arma.agarre_en_puno else sitios[0]), arma.modelo, arma.transform_en_mano)
+	_modelo_arma = _colgar(sitios[2] if arma.en_mano_izquierda else (sitios[1] if arma.agarre_en_puno else sitios[0]), arma.modelo, arma.transform_en_mano)
 	_colgar(sitios[1] if arma.en_mano_izquierda else sitios[2], arma.modelo_secundario, arma.transform_secundario)
 
 
-func _colgar(donde: Node3D, escena: PackedScene, como: Transform3D) -> void:
+func _colgar(donde: Node3D, escena: PackedScene, como: Transform3D) -> Node3D:
 	if donde and escena:
 		var m := escena.instantiate() as Node3D
 		donde.add_child(m)
 		m.transform = como
+		return m
+	return null
 
 
 ## Lo llama un enemigo de los que muevo yo.

@@ -329,8 +329,14 @@ func _mostrar_info(i: int) -> void:
 	boton_usar.text = "Equipar" if arma else "Comer"
 	if arma:
 		info_nombre.text = arma.nombre
+		var ligero := _danos(arma.combo_ligero)
+		var pesado := _danos(arma.combo_pesado) if not arma.lanzable else "%d (lanzado)" % roundi(arma.dano_lanzamiento)
+		if arma.escudo:
+			var d := arma.escudo
+			ligero = "%d-%d" % [roundi(d.dano_cerca), roundi(d.dano_lejos)]
+			pesado = "%d-%d (hasta %d enemigos)" % [roundi(d.dano_cerca * d.multiplicador_dano), roundi(d.dano_lejos * d.multiplicador_dano), d.rebotes_max]
 		info_texto.text = "Golpe ligero: %s   ·   Pesado: %s   ·   Crítico ×%.1f\n[color=%s]Bloquea %d %%   ·   Velocidad al moverte %d %%[/color]" % [
-			_danos(arma.combo_ligero), _danos(arma.combo_pesado) if not arma.lanzable else "%d (lanzado)" % roundi(arma.dano_lanzamiento),
+			ligero, pesado,
 			arma.multiplicador_critico, VERDE, roundi(arma.reduccion_bloqueo * 100.0), roundi(arma.multiplicador_velocidad * 100.0)]
 		return
 	if obj == null:

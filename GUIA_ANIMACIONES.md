@@ -6,7 +6,7 @@ este repositorio), en un `.blend` por arma con el personaje vinculado.
 
 | Armas | Dónde |
 |---|---|
-| Hacha, espada, lanza de sílex, pico | `BLENDER/Armas basicas/` |
+| Hacha, espada, lanza de sílex, pico, escudo | `BLENDER/Armas basicas/` |
 | Lanza polar, cuchillo, arpón, arco, tambor | `BLENDER/Thule-Yupik/` |
 | Caminar, correr, salto, reposo general | `BLENDER/General/Personajes/PersonajeT002.blend` |
 
@@ -39,7 +39,7 @@ El hueso `Arma.R` inclina el arma dentro del puño.
 
 ## Marcas GOLPE y FIN
 
-Las cuatro armas básicas llevan marcas en cada animación:
+Las armas básicas llevan marcas en cada golpe:
 
 - **GOLPE**: el fotograma en que hace daño. **GOLPE 2**: el segundo impacto, si lo hay.
 - **FIN**: cuándo termina el ataque. Lo que haya después no se ve.
@@ -71,3 +71,6 @@ Las de las armas básicas empiezan siendo copias de las tres antiguas.
 - **Espada:** `Golpe1-4`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`.
 - **LanzaSilex:** `Golpe1-3`, `Pesado`, `Carrera`, `Aire`, `Remate`.
 - **Pico:** `Golpe1-2`, `Pesado`, `Carrera`, `Aire`, `Remate`.
+- **Escudo** (mano derecha) y **EscudoI** (izquierda): `Lanzar`, `Pesado`, `Atrapar`, `Espera`, `Reposo`,
+  `Bloqueo`, `Parada`. Si retocas una, haz lo mismo en la otra mano. En `Lanzar` y `Pesado`, GOLPE es cuando
+  sale de la mano (cuenta la marca de la derecha). El escudo de la izquierda está oculto: actívalo con el icono del ojo.

@@ -236,6 +236,21 @@ en el grupo *Comida* del objeto.
 primeros golpes frenan un poco la caída. Para que un ataque lance al suelo, dale `impulso_vertical` negativo
 (solo lo tiene Rompesuelos, del hacha).
 
+### Chimalli de Retorno
+Se empieza con él y con el hacha. Lleva sus mismos colores; más adelante los dos serán de zonas especiales.
+
+- **Clic izquierdo:** lanzarlo. Si acierta, vuelve a la **mano contraria** y el siguiente sale desde ahí.
+- **Cerca / lejos:** de cerca vuelve antes y hace menos daño; de lejos tarda más y hace más (de 3 a 20 m).
+- **Fallar:** cae al suelo, espera y vuelve despacio a la misma mano. Acércate y lo recoges al momento.
+- **Clic derecho:** rebota en hasta 4 enemigos que tenga a la vista. Se repite cada 5 s.
+- **Bloquear (F):** para el 80 % del daño, pero solo con el escudo en la mano.
+- Un clic con el escudo volviendo se guarda y sale al atraparlo. Cambiar de arma no ahorra la espera.
+
+Todo se ajusta en `armas/escudo_retorno.tres`, apartado `escudo` (`DatosEscudo`: distancias, daño, tiempos,
+rebotes, espera y dos curvas opcionales). El vuelo está en `armas/escudo_volador.gd` y el cambio de mano en
+`jugador/lanza_escudo.gd`, que avisa con señales (`acierto`, `fallado`, `atrapado`, `suena`...) para cuando haya sonido.
+Otro escudo distinto = otro `.tres` con su `DatosEscudo`; las animaciones de la izquierda se llaman `EscudoI_*`.
+
 ### Armas Thule
 Se fabrican en el banco. En la arena `mundo/mundo.tscn` (F6) ya las tienes todas en las teclas 3 a 7.
 

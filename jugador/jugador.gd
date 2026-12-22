@@ -111,6 +111,7 @@ extends CharacterBody3D
 
 const RUTAS_ARMAS_POR_DEFECTO := [
 	"res://armas/hacha.tres",
+	"res://armas/escudo_retorno.tres",
 ]
 
 
@@ -152,6 +153,8 @@ const ANIM_AFK := "Idle"
 var capa_defensa: CapaDefensa
 ## Arpón: lanzar, cuerda y tirón (clic derecho con un arma `lanzable`).
 var lanzador: Lanzador
+## Escudo arrojadizo: vuelo, rebotes y cambio de mano (armas con `escudo`).
+var lanza_escudo: LanzaEscudo
 ## Modelo del arma que está en la mano.
 var modelo_arma: Node3D
 
@@ -384,6 +387,10 @@ func _ready() -> void:
 	lanzador.name = "Lanzador"
 	lanzador.jugador = self
 	add_child(lanzador)
+	lanza_escudo = LanzaEscudo.new()
+	lanza_escudo.name = "LanzaEscudo"
+	lanza_escudo.jugador = self
+	add_child(lanza_escudo)
 
 	if hud:
 		hud.set_vida(vida, vida_max)
@@ -776,6 +783,9 @@ func _solicitar_ataque(tipo: String) -> void:
 		buffer_tiempo = ventana_buffer_combo
 		return
 
+	if arma.escudo and not lanza_escudo.puede(tipo):
+		return
+
 	var atk: DatosAtaque = null
 	var nuevo_tipo := tipo
 
@@ -850,9 +860,10 @@ func _siguiente_ataque(tipo: String) -> Array:
 
 func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 
-	if not animation_player.has_animation(atk.animacion):
+	var clip := lanza_escudo.de_mano(String(atk.animacion))
+	if not animation_player.has_animation(clip):
 		push_warning("No existe la animación '%s'. Disponibles: %s"
-			% [atk.animacion, animation_player.get_animation_list()])
+			% [clip, animation_player.get_animation_list()])
 		return false
 
 	# Sin estamina no se puede atacar (pero sí con un poco).
@@ -890,7 +901,7 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 		adelante = objetivo_fijado.global_position - global_position
 		adelante.y = 0.0
 		adelante = adelante.normalized()
-	if atk.proyectil:
+	if _es_tiro(atk):
 		adelante = _hacia_la_mira(atk)
 
 	if adelante != Vector3.ZERO:
@@ -905,9 +916,11 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 		velocity.y = atk.impulso_vertical
 
 	# Reproducir (si es la misma animación, reiniciarla).
-	var misma := animation_player.current_animation == atk.animacion
-	animacion_actual = atk.animacion
-	animation_player.play(atk.animacion, mezcla_ataques, atk.velocidad)
+	var misma := animation_player.current_animation == clip
+	animacion_actual = clip
+	if _arma_actual().escudo and capa_defensa:
+		capa_defensa.detener()  # el gesto de atrapar no tapa el lanzamiento
+	animation_player.play(clip, mezcla_ataques, atk.velocidad)
 	if misma:
 		animation_player.seek(0.0, true)
 
@@ -932,7 +945,7 @@ func _procesar_ataque() -> void:
 	# GOLPE ACTIVO
 	# -----------------------------------------------------
 
-	if atk.proyectil and not disparado:
+	if _es_tiro(atk) and not disparado:
 		# Mientras tensas sigues la mira.
 		var hacia := _hacia_la_mira(atk)
 		modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(hacia.x, hacia.z),
@@ -943,8 +956,10 @@ func _procesar_ataque() -> void:
 		_soltar_onda(atk)
 		if atk.proyectil:
 			_disparar(atk)
+		elif _arma_actual().escudo:
+			lanza_escudo.soltar(atk, tipo_combo.contains("pesado"))
 
-	if pos >= t_golpe and not ventana_cerrada and atk.proyectil == null:
+	if pos >= t_golpe and not ventana_cerrada and not _es_tiro(atk):
 		_aplicar_hitbox()
 
 	if atk.frame_segundo_golpe > 0.0 and not _segundo_dado \
@@ -961,7 +976,15 @@ func _procesar_ataque() -> void:
 	# ENCADENAR
 	# -----------------------------------------------------
 
-	if pos >= t_cancelar and buffer_tipo != "":
+	if _arma_actual().escudo:
+		# El siguiente lanzamiento espera a que el escudo esté de vuelta.
+		if pos >= t_cancelar and buffer_tipo != "" and (pos >= t_fin or not lanza_escudo.fuera()):
+			var otro := buffer_tipo
+			_terminar_ataque()
+			_solicitar_ataque(otro)
+			return
+
+	elif pos >= t_cancelar and buffer_tipo != "":
 
 		var sig := _siguiente_ataque(buffer_tipo)
 		buffer_tipo = ""
@@ -975,6 +998,11 @@ func _procesar_ataque() -> void:
 
 	if pos >= t_fin:
 		_terminar_ataque()
+
+
+## Ataques que van adonde apunta la mira: proyectiles y escudo.
+func _es_tiro(atk: DatosAtaque) -> bool:
+	return atk.proyectil != null or (_arma_actual() != null and _arma_actual().escudo != null)
 
 
 ## Hacia donde mira la cámara, en horizontal.
@@ -1197,6 +1225,8 @@ func _equipar(indice: int) -> void:
 	# Antes de cambiar: el lanzador todavía necesita los datos del arma anterior.
 	if lanzador:
 		lanzador.recuperar_ya()
+	if lanza_escudo:
+		lanza_escudo.guardar()
 
 	indice_arma = indice
 	var arma := armas[indice]
@@ -1212,10 +1242,12 @@ func _equipar(indice: int) -> void:
 		lugar = puno_izquierdo
 	elif arma.agarre_en_puno:
 		lugar = puno_derecho
+	if arma.escudo and lanza_escudo:
+		lugar = lanza_escudo.lugar()
 	if lugar and arma.modelo:
 		modelo_arma = arma.modelo.instantiate()
 		lugar.add_child(modelo_arma)
-		modelo_arma.transform = arma.transform_en_mano
+		modelo_arma.transform = lanza_escudo.sitio_en_mano() if arma.escudo and lanza_escudo else arma.transform_en_mano
 		if modelo_arma.has_method("preparar"):
 			modelo_arma.call("preparar", self)
 
@@ -1227,6 +1259,8 @@ func _equipar(indice: int) -> void:
 
 	if lanzador:
 		lanzador.equipar(arma)
+	if lanza_escudo:
+		lanza_escudo.equipar()
 
 	if hud:
 		_escribir_arma()
@@ -1426,6 +1460,7 @@ func _morir() -> void:
 	if capa_defensa:
 		capa_defensa.detener()
 	lanzador.recuperar_ya()
+	lanza_escudo.guardar()
 	vida = 0.0
 	objetivo_fijado = null
 	animacion_actual = ""
@@ -1594,6 +1629,8 @@ func _accion_mouse(nombre: StringName, boton: MouseButton) -> void:
 ## Cómo se sujeta ahora mismo el arma ("" = sin postura propia).
 func _postura() -> String:
 	var propia := lanzador.postura()
+	if propia == "":
+		propia = lanza_escudo.postura()
 	if propia != "":
 		return propia
 	var arma := _arma_actual()
@@ -1722,6 +1759,7 @@ func _procesar_bloqueo(delta: float) -> void:
 		and not atacando
 		and not esquivando
 		and not lanzador.animando()
+		and not lanza_escudo.fuera()
 		and not muerto
 		and aturdido <= 0.0
 		and is_on_floor()
@@ -1758,7 +1796,7 @@ func _procesar_bloqueo(delta: float) -> void:
 func _clip_de_arma(propiedad: StringName, por_defecto: String) -> String:
 	var arma := _arma_actual()
 	var propia := String(arma.get(propiedad)) if arma else ""
-	return propia if propia != "" else por_defecto
+	return lanza_escudo.de_mano(propia) if propia != "" else por_defecto
 
 
 func _golpe_desde_el_frente(atacante: Node) -> bool:
