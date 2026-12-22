@@ -4,7 +4,7 @@ extends Control
 
 ## Mundos que se pueden elegir en una partida nueva (tipo, nombre, explicación).
 const MUNDOS := [
-	["isla", "Isla con biomas", "Isla de 2 km: pradera, bosque oscuro, pantano y montaña nevada."],
+	["isla", "Isla con biomas", "Una pradera tranquila, un anillo de 8 biomas de tier 1, otro de 8 de tier 2 y 2 zonas especiales."],
 	["prueba", "Mundo de prueba", "Mapa pequeño de 160 m para probar cosas rápido."],
 ]
 const NOMBRES_MUNDO := {"isla": "Isla", "prueba": "Mundo de prueba"}
@@ -16,6 +16,7 @@ var lista_partidas: VBoxContainer
 var campo_nombre: LineEdit
 var campo_semilla: LineEdit
 var selector_mundo: OptionButton
+var selector_tamano: OptionButton
 var confirmar: ConfirmationDialog
 var cargando: Control
 var _ruta_a_eliminar := ""
@@ -136,13 +137,15 @@ func _limpiar_contenido(titulo: String) -> VBoxContainer:
 
 func _actualizar_continuar() -> void:
 	var lista := Partidas.listar()
-	var hay := not lista.is_empty() and String(lista[0]["error"]) == ""
+	# Las obsoletas y las dañadas no se pueden continuar: se ofrece la más reciente que valga.
+	lista = lista.filter(func(p: Dictionary) -> bool: return String(p["error"]) == "")
+	var hay := not lista.is_empty()
 	boton_continuar.disabled = not hay
 	info_continuar.text = ("   %s · %s" % [lista[0]["nombre"], Partidas.fecha_legible(lista[0]["fecha"])]) if hay else "   No hay partidas guardadas"
 
 
 func _continuar() -> void:
-	var lista := Partidas.listar()
+	var lista := Partidas.listar().filter(func(p: Dictionary) -> bool: return String(p["error"]) == "")
 	if not lista.is_empty():
 		cargar_partida(String(lista[0]["ruta"]))
 
@@ -160,17 +163,30 @@ func _mostrar_nueva() -> void:
 	campo_nombre.custom_minimum_size = Vector2(0, 40)
 	campo_nombre.add_theme_font_size_override("font_size", 18)
 	col.add_child(campo_nombre)
-	col.add_child(EstiloMenu.etiqueta("Mundo", 17))
+	col.add_child(EstiloMenu.etiqueta("Mundo y tamaño", 17))
+	var fila_mundo := HBoxContainer.new()
+	fila_mundo.add_theme_constant_override("separation", 10)
+	col.add_child(fila_mundo)
 	selector_mundo = OptionButton.new()
 	selector_mundo.custom_minimum_size = Vector2(0, 40)
 	selector_mundo.add_theme_font_size_override("font_size", 18)
 	for m in MUNDOS:
 		selector_mundo.add_item(m[1])
-	col.add_child(selector_mundo)
+	selector_mundo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila_mundo.add_child(selector_mundo)
+	selector_tamano = OptionButton.new()
+	selector_tamano.custom_minimum_size = Vector2(190, 40)
+	selector_tamano.add_theme_font_size_override("font_size", 18)
+	for clave: String in Isla.TAMANOS:
+		selector_tamano.add_item("%s (%.1f km)" % [Isla.TAMANOS[clave][0], Isla.TAMANOS[clave][1] * 2.0 / 1000.0])
+	selector_tamano.select(1)
+	fila_mundo.add_child(selector_tamano)
 	var ayuda_mundo := EstiloMenu.etiqueta(MUNDOS[0][2], 15, Color(1, 1, 1, 0.7))
 	ayuda_mundo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(ayuda_mundo)
-	selector_mundo.item_selected.connect(func(i: int) -> void: ayuda_mundo.text = MUNDOS[i][2])
+	selector_mundo.item_selected.connect(func(i: int) -> void: 
+		ayuda_mundo.text = MUNDOS[i][2]
+		selector_tamano.visible = MUNDOS[i][0] == "isla")
 	var ayuda_semilla := EstiloMenu.etiqueta("Semilla del mundo (vacío = al azar). La misma semilla da el mismo mundo.", 15, Color(1, 1, 1, 0.7))
 	ayuda_semilla.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(ayuda_semilla)
@@ -180,12 +196,12 @@ func _mostrar_nueva() -> void:
 	campo_semilla.custom_minimum_size = Vector2(0, 40)
 	campo_semilla.add_theme_font_size_override("font_size", 18)
 	col.add_child(campo_semilla)
-	col.add_child(EstiloMenu.boton("Empezar", func() -> void: nueva_partida(campo_nombre.text, campo_semilla.text, MUNDOS[selector_mundo.selected][0]), 220))
+	col.add_child(EstiloMenu.boton("Empezar", func() -> void: nueva_partida(campo_nombre.text, campo_semilla.text, MUNDOS[selector_mundo.selected][0], Isla.TAMANOS.keys()[selector_tamano.selected]), 220))
 	campo_nombre.grab_focus()
 	campo_nombre.select_all()
 
 
-func nueva_partida(nombre: String, semilla_texto: String, tipo: String = "prueba") -> void:
+func nueva_partida(nombre: String, semilla_texto: String, tipo: String = "prueba", tamano: String = "mediano") -> void:
 	nombre = nombre.strip_edges()
 	if nombre == "":
 		nombre = "Partida %d" % (Partidas.listar().size() + 1)
@@ -196,6 +212,7 @@ func nueva_partida(nombre: String, semilla_texto: String, tipo: String = "prueba
 	Guardado.nombre_partida = nombre
 	Guardado.tiempo_jugado = 0.0
 	GeneradorMundo.semilla_pendiente = semilla
+	Isla.tamano_pendiente = tamano
 	_ir_al_mundo(tipo)
 
 
@@ -261,7 +278,7 @@ func _fila_partida(p: Dictionary) -> Control:
 		textos.add_child(EstiloMenu.etiqueta(p["error"], 14, Color(1, 0.5, 0.45)))
 	else:
 		textos.add_child(EstiloMenu.etiqueta("Guardada: %s" % Partidas.fecha_legible(p["fecha"]), 14, Color(1, 1, 1, 0.75)))
-		textos.add_child(EstiloMenu.etiqueta("%s  ·  %s jugados  ·  Semilla %d" % [NOMBRES_MUNDO[p["tipo"]], Partidas.tiempo_legible(p["tiempo_jugado"]), p["semilla"]], 14, Color(1, 1, 1, 0.6)))
+		textos.add_child(EstiloMenu.etiqueta("%s  ·  %s jugados  ·  Semilla %d" % [NOMBRES_MUNDO[p["tipo"]] + (" (%s)" % String(Isla.TAMANOS[p["tamano"]][0]).to_lower() if p["tipo"] == "isla" and Isla.TAMANOS.has(p["tamano"]) else ""), Partidas.tiempo_legible(p["tiempo_jugado"]), p["semilla"]], 14, Color(1, 1, 1, 0.6)))
 
 	var botones := VBoxContainer.new()
 	botones.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -290,14 +307,15 @@ func _eliminar_confirmado() -> void:
 func cargar_partida(ruta: String) -> void:
 	var r := Guardado.leer(ruta)
 	var datos: Dictionary = r["datos"]
-	if datos.is_empty():
-		info_continuar.text = "   " + String(r["error"])
+	if datos.is_empty() or Guardado.obsoleta(datos):
+		info_continuar.text = "   " + (Guardado.TEXTO_OBSOLETA if not datos.is_empty() else String(r["error"]))
 		return
 	Guardado.ruta = ruta
 	Guardado.nombre_partida = String(datos.get("nombre", ruta.get_file().get_basename()))
 	Guardado.tiempo_jugado = float(datos.get("tiempo_jugado", 0.0))
 	# Se genera directamente el mundo de esa semilla (sin recargar dos veces).
 	GeneradorMundo.semilla_pendiente = int(datos["semilla"])
+	Isla.tamano_pendiente = Guardado.tamano_de(datos)
 	_ir_al_mundo(Guardado.tipo_de(datos))
 
 
@@ -319,6 +337,8 @@ func _mostrar_ajustes() -> void:
 	var explica := EstiloMenu.etiqueta("Baja: menos hierba, sin efectos caros y resolución 3D al 77 %.\nMedia: equilibrada (recomendada).\nAlta: toda la hierba, SSAO, niebla volumétrica y sombras de la fogata.", 15, Color(1, 1, 1, 0.7))
 	explica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(explica)
+	col.add_child(EstiloMenu.etiqueta("Mostrar en pantalla (también en el menú de pausa)", 17))
+	col.add_child(EstiloMenu.casillas_interfaz())
 	col.add_child(HSeparator.new())
 	var carpeta := ProjectSettings.globalize_path(Partidas.carpeta)
 	col.add_child(EstiloMenu.etiqueta("Las partidas se guardan en:", 15))

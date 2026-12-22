@@ -11,6 +11,8 @@ extends Node3D
 @export var semilla: int = 2026
 ## Lado del terreno en metros (el borde es una cordillera infranqueable).
 @export var tamano: int = 160
+## Fabricar y construir gratis en este mundo. Desmárcalo para probar la supervivencia de verdad.
+@export var materiales_ilimitados: bool = true
 @export var altura_agua: float = -0.6
 
 @export_group("Cantidades")
@@ -673,6 +675,8 @@ func _colocar_jugador() -> void:
 	var p := Vector3(0.0, 0.0, 6.0)
 	p.y = altura_en(p.x, p.z) + 1.6
 	jugador.global_position = p
+	if "materiales_ilimitados" in jugador:
+		jugador.set("materiales_ilimitados", materiales_ilimitados)
 	if "posicion_inicial" in jugador:
 		jugador.set("posicion_inicial", p)
 

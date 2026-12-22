@@ -19,7 +19,6 @@ const MONTAR_POR_FRAME := 2
 ## El centro solo cambia al salirse del trozo por este margen (evita rehacer al ir y venir).
 const MARGEN := 8.0
 
-const ROCA := Color(0.42, 0.4, 0.38)
 const ARENA := Color(0.78, 0.7, 0.5)
 const FONDO := Color(0.3, 0.3, 0.24)
 
@@ -33,7 +32,7 @@ var radio_vista := 6
 var rescates := 0
 var cargando_mundo := false
 
-var _material: StandardMaterial3D
+var _material: ShaderMaterial
 var _centro := Vector2i(1 << 20, 0)
 var _vivos := {}        # Vector2i -> {nodo, detalle, colision}
 var _pendientes: Array[Vector2i] = []
@@ -44,10 +43,10 @@ var _mutex := Mutex.new()
 
 func _ready() -> void:
 	add_to_group("terreno_trozos")
-	_material = StandardMaterial3D.new()
-	_material.vertex_color_use_as_albedo = true
-	_material.vertex_color_is_srgb = true
-	_material.roughness = 0.95
+	_material = ShaderMaterial.new()
+	_material.shader = preload("res://shaders/terrain_biome_blend.gdshader")
+	_material.set_shader_parameter("detail_map", preload("res://shaders/textures/terrain_detail.png"))
+	_material.set_shader_parameter("rock_map", preload("res://shaders/textures/terrain_rock.png"))
 
 
 func _exit_tree() -> void:
@@ -58,6 +57,7 @@ func _exit_tree() -> void:
 
 func aplicar_calidad(ajustes: Dictionary) -> void:
 	radio_vista = ajustes["trozos_vista"]
+	_material.set_shader_parameter("rock_normal_strength", 0.5 if ajustes["roca_detallada"] else 0.0)
 	if _centro.x != 1 << 20:
 		_replanificar()
 
@@ -209,6 +209,9 @@ func calcular(c: Vector2i, detalle: int) -> Dictionary:
 	var vertices := PackedVector3Array()
 	var normales := PackedVector3Array()
 	var colores := PackedColorArray()
+	# Extra para el shader: color de la roca y tipo de superficie.
+	var rocas := PackedByteArray()
+	var tipos := PackedByteArray()
 	for iz in n:
 		for ix in n:
 			var k := (iz + 1) * m + ix + 1
@@ -216,20 +219,25 @@ func calcular(c: Vector2i, detalle: int) -> Dictionary:
 			var normal := Vector3(alturas[k - 1] - alturas[k + 1], 2.0 * paso, alturas[k - m] - alturas[k + m]).normalized()
 			vertices.append(Vector3(ix * paso, h, iz * paso))
 			normales.append(normal)
-			colores.append(_color(origen.x + ix * paso, origen.y + iz * paso, h, normal.y))
+			var suelo := mapa.suelo_en(origen.x + ix * paso, origen.y + iz * paso)
+			colores.append(_mojar(suelo[0], origen.x + ix * paso, origen.y + iz * paso, h))
+			_bytes(rocas, suelo[1])
+			_bytes(tipos, suelo[2])
 
 	var indices := PackedInt32Array()
 	for iz in n - 1:
 		for ix in n - 1:
 			var a := iz * n + ix
 			indices.append_array([a, a + 1, a + n + 1, a, a + n + 1, a + n])
-	_faldon(n, paso, vertices, normales, colores, indices)
+	_faldon(n, paso, vertices, normales, colores, rocas, tipos, indices)
 
 	var mallado := []
 	mallado.resize(Mesh.ARRAY_MAX)
 	mallado[Mesh.ARRAY_VERTEX] = vertices
 	mallado[Mesh.ARRAY_NORMAL] = normales
 	mallado[Mesh.ARRAY_COLOR] = colores
+	mallado[Mesh.ARRAY_CUSTOM0] = rocas
+	mallado[Mesh.ARRAY_CUSTOM1] = tipos
 	mallado[Mesh.ARRAY_INDEX] = indices
 
 	var colision := PackedFloat32Array()
@@ -243,7 +251,7 @@ func calcular(c: Vector2i, detalle: int) -> Dictionary:
 
 ## Cortina hacia abajo en los cuatro bordes: tapa las rendijas entre trozos de distinto detalle.
 func _faldon(n: int, paso: int, vertices: PackedVector3Array, normales: PackedVector3Array,
-		colores: PackedColorArray, indices: PackedInt32Array) -> void:
+		colores: PackedColorArray, rocas: PackedByteArray, tipos: PackedByteArray, indices: PackedInt32Array) -> void:
 	var bajada := Vector3(0, 1.0 + paso * 1.5, 0)
 	for borde in 4:
 		var base := vertices.size()
@@ -252,6 +260,8 @@ func _faldon(n: int, paso: int, vertices: PackedVector3Array, normales: PackedVe
 			vertices.append(vertices[k] - bajada)
 			normales.append(normales[k])
 			colores.append(colores[k])
+			rocas.append_array(rocas.slice(k * 4, k * 4 + 4))
+			tipos.append_array(tipos.slice(k * 4, k * 4 + 4))
 			if i > 0:
 				var k0: int = [i - 1, (n - 1) * n + i - 1, (i - 1) * n, (i - 1) * n + n - 1][borde]
 				var b0 := base + i - 1
@@ -260,10 +270,15 @@ func _faldon(n: int, paso: int, vertices: PackedVector3Array, normales: PackedVe
 				indices.append_array([k0, k, b1, k0, b1, b0, k0, b1, k, k0, b0, b1])
 
 
-func _color(x: float, z: float, h: float, plano: float) -> Color:
-	var c := mapa.color_suelo(x, z)
-	# Las cuestas fuertes enseñan la roca.
-	c = c.lerp(ROCA, smoothstep(0.88, 0.52, plano))
+static func _bytes(datos: PackedByteArray, c: Color) -> void:
+	datos.append(c.r8)
+	datos.append(c.g8)
+	datos.append(c.b8)
+	datos.append(c.a8)
+
+
+## Arena en la playa y fondo oscuro bajo el agua.
+func _mojar(c: Color, x: float, z: float, h: float) -> Color:
 	if h < 1.4 and mapa.distancia(x, z) > 0.84:
 		c = c.lerp(ARENA, smoothstep(1.4, 0.7, h))
 	return c.lerp(FONDO, smoothstep(0.0, -2.5, h) * 0.8)
@@ -274,7 +289,9 @@ func _montar(datos: Dictionary) -> void:
 	if _vivos.has(c):
 		(_vivos[c]["nodo"] as Node).queue_free()
 	var malla := ArrayMesh.new()
-	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos["malla"])
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos["malla"], [], {},
+		(Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		| (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
 	var con_colision: bool = datos["detalle"] == 0
 
 	var nodo := StaticBody3D.new()

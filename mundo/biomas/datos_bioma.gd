@@ -1,16 +1,10 @@
 class_name DatosBioma
 extends Resource
-## Ficha de un bioma. Para crear uno nuevo, duplica un .tres de mundo/biomas/datos/.
+## Ficha de un bioma dentro de la isla. La pradera inicial es un .tres de mundo/biomas/datos/;
+## las demás las crea BiomasIsla a partir de biomes/biomes_config.json.
 
 @export var id: String = ""
 @export var nombre: String = ""
-
-@export_group("Dónde aparece")
-## Distancia al centro de la isla (0 = inicio, 1 = costa) entre la que puede salir.
-@export_range(0.0, 1.2, 0.01) var distancia_min: float = 0.0
-@export_range(0.0, 1.2, 0.01) var distancia_max: float = 1.0
-## Ventaja al competir con otros biomas que quepan en el mismo sitio.
-@export_range(-1.0, 1.0, 0.01) var preferencia: float = 0.0
 
 @export_group("Terreno")
 ## Altura media en metros sobre el nivel del agua (0).
@@ -22,9 +16,29 @@ extends Resource
 ## Altura extra en crestas afiladas (montañas), en metros.
 @export var altura_crestas: float = 0.0
 
+## Cuánto se marcan las terrazas (0 = laderas normales, 1 = escalones de pared vertical).
+@export_range(0.0, 1.0, 0.05) var terrazas: float = 0.0
+## Altura de las dunas, en metros.
+@export var dunas: float = 0.0
+## Profundidad de los pozos redondos (cenotes), en metros.
+@export var pozos: float = 0.0
+
 @export_group("Aspecto")
+## Detalle del suelo: 0 tierra, 1 arena, 2 nieve, 3 agrietado.
+@export_range(0, 3) var superficie: int = 0
 @export var color_suelo: Color = Color(0.45, 0.62, 0.32)
+## Roca que asoma en las cuestas fuertes.
+@export var color_roca: Color = Color(0.45, 0.43, 0.4)
 @export var color_mapa: Color = Color(0.45, 0.62, 0.32)
+
+@export_group("Ruinas")
+## Lo rellena BiomasIsla: {nombre, escena, radio, altar}.
+var ruinas: Array[Dictionary] = []
+## {nombre, escena}
+var vestigios: Array[Dictionary] = []
+## Distancia media entre ruinas, en metros.
+@export var separacion_ruinas: float = 320.0
+@export_range(0.0, 1.0) var probabilidad_vestigio: float = 0.0
 
 @export_group("Vida")
 @export var poblacion: Array[DatosPoblacion] = []

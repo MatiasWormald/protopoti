@@ -36,6 +36,8 @@ func _ready() -> void:
 	col.add_child(EstiloMenu.boton("Guardar partida", _guardar))
 	col.add_child(EstiloMenu.etiqueta("Calidad gráfica", 16))
 	col.add_child(EstiloMenu.selector_calidad(get_tree()))
+	col.add_child(EstiloMenu.etiqueta("Mostrar en pantalla", 16))
+	col.add_child(EstiloMenu.casillas_interfaz())
 	col.add_child(HSeparator.new())
 	col.add_child(EstiloMenu.boton("Guardar y salir al menú", func() -> void: gestor.salir_al_menu()))
 	col.add_child(EstiloMenu.boton("Guardar y salir del juego", func() -> void: gestor.salir_del_juego()))

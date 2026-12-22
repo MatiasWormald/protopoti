@@ -10,6 +10,16 @@ const RUTA_PRUEBAS := "user://partidas/pruebas_de_la_isla.json"
 
 ## Lo lee el guardado para saber qué escena abrir.
 var tipo_mundo := "isla"
+## clave -> [nombre, radio en metros]. El primero de la lista es el más pequeño.
+const TAMANOS := {
+	"pequeno": ["Pequeño", 1200.0],
+	"mediano": ["Mediano", 2000.0],
+	"grande": ["Grande", 3000.0],
+}
+@export_enum("pequeno", "mediano", "grande") var tamano: String = "mediano"
+## Lo pone el menú antes de abrir la isla, igual que GeneradorMundo.semilla_pendiente.
+static var tamano_pendiente := ""
+
 ## F4: empezar de cero sin cargar la partida de pruebas.
 static var de_cero := false
 
@@ -17,17 +27,29 @@ var mapa: MapaBiomas
 var terreno: TerrenoTrozos
 var vida: VidaIsla
 var hierba: HierbaIsla
+var ruinas: RuinasIsla
+var dificultad: Dificultad
+var jefes: JefesIsla
+var plano: MapaIsla
 var ciclo: CicloDia
+var clima: BiomeHazardController
 var agua: MeshInstance3D
 var jugador: Node3D
 var modo_prueba := false
 var _info: Label
 var _cartel: Label
+var _aviso: Label
+var _tween_aviso: Tween
 var _bioma_actual := ""
 var _tapa: CanvasLayer
+## Solo durante la carga (ver RuinasIsla.calentar).
+var _muestra: Node3D
 var _frames := 0
 var _ultimo_seguro := Vector3.ZERO
 var _bioma_prueba := 0
+var _jefe_prueba := 0
+var _anillo_ruina := 0
+var _cola_ruinas: Array[Vector2i] = []
 
 
 func _ready() -> void:
@@ -40,7 +62,13 @@ func _ready() -> void:
 	if GeneradorMundo.semilla_pendiente >= 0:
 		semilla = GeneradorMundo.semilla_pendiente
 		GeneradorMundo.semilla_pendiente = -1
-	mapa = MapaBiomas.new(semilla)
+	if TAMANOS.has(tamano_pendiente):
+		tamano = tamano_pendiente
+	tamano_pendiente = ""
+	mapa = MapaBiomas.new(semilla, TAMANOS[tamano][1])
+	dificultad = Dificultad.new(BiomasIsla.datos(), BiomasIsla.base_de_datos().world)
+	Dificultad.activa = dificultad
+	dificultad.cambio.connect(_al_cambiar_dificultad)
 	jugador = $Jugador
 
 	ciclo = CicloDia.new()
@@ -66,7 +94,29 @@ func _ready() -> void:
 	hierba.mapa = mapa
 	hierba.jugador = jugador
 	add_child(hierba)
+	ruinas = RuinasIsla.new()
+	ruinas.name = "Ruinas"
+	ruinas.mapa = mapa
+	ruinas.jugador = jugador
+	ruinas.terreno = terreno
+	ruinas.vestigio_hallado.connect(_avisar)
+	add_child(ruinas)
+	jefes = JefesIsla.new()
+	jefes.name = "Jefes"
+	jefes.mapa = mapa
+	jefes.jugador = jugador
+	jefes.dificultad = dificultad
+	add_child(jefes)
+	clima = BiomeHazardController.new()
+	clima.name = "Clima"
+	clima.setup(jugador, mapa.clima_en, mapa.altura)
+	clima.event_announced.connect(func(_b: BiomeData, texto: String) -> void: _avisar(texto))
+	clima.event_started.connect(func(b: BiomeData) -> void: _apagar_fogatas(b.event_extinguishes_fire))
+	clima.event_ended.connect(func(_b: BiomeData) -> void: _encender_fogatas())
+	add_child(clima)
 	_crear_base()
+	# Desde las cumbres se ve muy lejos: sin esto asoma el borde del mar.
+	(jugador.get_node("PivoteCamara/SpringArm3D/Camera3D") as Camera3D).far = 14000.0
 	_colocar_jugador(Vector2(0, 6))
 	jugador.set("posicion_inicial", jugador.global_position)
 
@@ -87,7 +137,18 @@ func _ready() -> void:
 	_cartel.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 	_cartel.modulate.a = 0.0
 	capa.add_child(_cartel)
+	_aviso = _cartel.duplicate() as Label
+	_aviso.position.y = 150
+	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_aviso.add_theme_font_size_override("font_size", 21)
+	_aviso.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
+	capa.add_child(_aviso)
+	plano = MapaIsla.new()
+	plano.name = "MapaIsla"
+	plano.isla = self
+	add_child(plano)
 	_poner_tapa()
+	_muestra = ruinas.calentar(jugador.get_node("PivoteCamara/SpringArm3D/Camera3D"))
 
 	Calidad.aplicar(get_tree())
 
@@ -131,11 +192,14 @@ func contenedor_recursos() -> Node3D:
 
 
 func capturar_mundo() -> Dictionary:
-	return {"isla": vida.capturar()}
+	return {"isla": vida.capturar(), "vestigios": ruinas.capturar(), "jefes": dificultad.capturar(), "mapa": Guardado.VERSION_MAPA, "tamano": tamano}
 
 
 func restaurar_mundo(datos: Dictionary) -> void:
 	vida.restaurar(datos.get("isla", {}))
+	ruinas.restaurar(datos.get("vestigios", {}))
+	jefes.reiniciar()
+	dificultad.restaurar(datos.get("jefes", []))
 
 
 func tras_cargar() -> void:
@@ -178,14 +242,24 @@ func _colocar_jugador(p: Vector2) -> void:
 
 func _process(_delta: float) -> void:
 	var p := jugador.global_position
-	agua.global_position = Vector3(snappedf(p.x, 32.0), MapaBiomas.NIVEL_AGUA, snappedf(p.z, 32.0))
+	agua.global_position = Vector3(snappedf(p.x, 32.0), MapaBiomas.NIVEL_AGUA + clima.state.water_rise, snappedf(p.z, 32.0))
 	# La niebla tapa el borde de lo cargado.
 	var vista := (terreno.radio_vista - 0.5) * TerrenoTrozos.LADO
-	ciclo.entorno.fog_depth_begin = vista * 0.3
-	ciclo.entorno.fog_depth_end = vista
+	var e := clima.state
+	vista = minf(vista, e.current_visibility)
+	ciclo.entorno.fog_depth_begin = maxf(vista * lerpf(0.05, 0.3, smoothstep(20.0, 90.0, vista)), 4.5)
+	# La cámara va 4 m detrás: la niebla empieza después del personaje.
+	ciclo.entorno.fog_depth_end = vista + 4.0
+	# Con niebla cerrada tampoco se ve el cielo.
+	ciclo.entorno.fog_sky_affect = lerpf(0.95, 0.25, smoothstep(30.0, 220.0, vista))
+	ciclo.peso_clima = e.tint
+	ciclo.color_niebla_clima = e.fog_color
+	ciclo.color_sol_clima = e.sun_color
+	ciclo.fuerza_sol = e.sun_energy / 1.2 * (1.0 - 0.5 * e.event_level * float(e.event != BiomeData.HazardEvent.WIND_GUST))
 	if _tapa:
 		_frames += 1
 		if _frames > 5 and not terreno.cargando_cerca():
+			_muestra.queue_free()
 			_tapa.queue_free()
 			_tapa = null
 			terreno.cargando_mundo = false
@@ -193,9 +267,52 @@ func _process(_delta: float) -> void:
 	var b := mapa.bioma_en(p.x, p.z)
 	if b and b.nombre != _bioma_actual:
 		_anunciar(b, p)
+	var hud = jugador.get("hud")
+	if hud:
+		hud.set_dificultad(dificultad.resumen() if Opciones.ver("ver_dificultad") else [], BiomasIsla.datos()[mapa.biomas.find(b)] if b else null)
 	if modo_prueba:
-		_info.text = "%s  ·  %d m del inicio  ·  semilla %d\nF2 saltar de bioma  ·  F4 otra isla  ·  F3 calidad" % [
-			b.nombre if b else "Mar", roundi(Vector2(p.x, p.z).length()), semilla]
+		_info.text = "%s  ·  %d m del inicio  ·  semilla %d  ·  %s\nF2 saltar de bioma  ·  F4 otra isla  ·  F11 otro tamaño  ·  F3 calidad" % [
+			b.nombre if b else "Mar", roundi(Vector2(p.x, p.z).length()), semilla, TAMANOS[tamano][0]]
+		_info.text += "  ·  F6 evento del bioma  ·  F7 siguiente ruina  ·  F10 siguiente jefe"
+
+
+func _exit_tree() -> void:
+	if Dificultad.activa == dificultad:
+		Dificultad.activa = null
+
+
+func _al_cambiar_dificultad(texto: String) -> void:
+	if texto != "":
+		_avisar("¡Jefe derrotado!\n" + texto)
+
+
+func _avisar(texto: String) -> void:
+	_aviso.text = texto
+	if _tween_aviso:
+		_tween_aviso.kill()
+	_tween_aviso = create_tween()
+	var t := _tween_aviso
+	t.tween_property(_aviso, "modulate:a", 1.0, 0.4)
+	t.tween_interval(4.5)
+	t.tween_property(_aviso, "modulate:a", 0.0, 1.0)
+
+
+## Las tormentas de polvo y las ventiscas apagan las fogatas que no tienen techo.
+func _apagar_fogatas(apaga: bool) -> void:
+	if not apaga:
+		return
+	for f in get_tree().get_nodes_in_group("estaciones"):
+		if f.get_meta("estacion", "") == "fogata" and (f as Node3D).global_position.distance_to(jugador.global_position) < 80.0:
+			var p := (f as Node3D).global_position
+			var consulta := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.6, p + Vector3.UP * 9.0)
+			if get_world_3d().direct_space_state.intersect_ray(consulta).is_empty():
+				Estaciones.encender(f, false)
+
+
+func _encender_fogatas() -> void:
+	for f in get_tree().get_nodes_in_group("estaciones"):
+		if f.get_meta("apagada", false):
+			Estaciones.encender(f, true)
 
 
 ## Cartel con el nombre al entrar de lleno en un bioma (no al rozar la frontera).
@@ -210,10 +327,11 @@ func _anunciar(b: DatosBioma, p: Vector3) -> void:
 	t.tween_property(_cartel, "modulate:a", 0.0, 1.2)
 
 
-## Todavía no se puede nadar: mar adentro no se pasa.
+## Todavía no se puede nadar: ni mar adentro ni en los lagos hondos.
 func _physics_process(_delta: float) -> void:
 	var p := jugador.global_position
-	if mapa.distancia(p.x, p.z) > 0.8 and mapa.altura(p.x, p.z) < -1.4:
+	# Por encima del agua (un puente, un muelle) sí se puede.
+	if p.y < 1.0 and mapa.es_hondo(p.x, p.z):
 		jugador.global_position = Vector3(_ultimo_seguro.x, maxf(p.y, _ultimo_seguro.y), _ultimo_seguro.z)
 	elif jugador.call("is_on_floor"):
 		_ultimo_seguro = p
@@ -226,10 +344,23 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 	match tecla.keycode:
 		KEY_F2:
 			ir_a_bioma((_bioma_prueba + 1) % mapa.biomas.size())
+		KEY_F10:
+			ir_a_jefe()
+		KEY_F7:
+			ir_a_ruina()
+		KEY_F6:
+			clima.trigger_event()
 		KEY_F4:
-			GeneradorMundo.semilla_pendiente = randi() % 1000000
-			de_cero = true
-			get_tree().reload_current_scene()
+			_otra_isla(tamano)
+		KEY_F11:
+			_otra_isla(TAMANOS.keys()[(TAMANOS.keys().find(tamano) + 1) % TAMANOS.size()])
+
+
+func _otra_isla(nuevo: String) -> void:
+	GeneradorMundo.semilla_pendiente = randi() % 1000000
+	tamano_pendiente = nuevo
+	de_cero = true
+	get_tree().reload_current_scene()
 
 
 ## Lleva al jugador al sitio llano y seco más cercano al inicio donde ese bioma manda claramente.
@@ -238,10 +369,48 @@ func ir_a_bioma(indice: int) -> bool:
 	for r in range(0, int(mapa.radio), 20):
 		for i in 24:
 			var p := Vector2.from_angle(TAU * i / 24.0) * r
-			if mapa.pesos(p.x, p.y, MapaBiomas.MEZCLA_ALTURA)[indice] < 0.9 or mapa.distancia(p.x, p.y) > 0.8:
+			if mapa.pesos(p.x, p.y)[indice] < 0.95 or mapa.distancia(p.x, p.y) > 0.95:
 				continue
 			var h := mapa.altura(p.x, p.y)
 			if h > 0.4 and _es_llano(p, 3.0, 1.5) and _es_llano(p, 18.0, 7.0):
+				_colocar_jugador(p)
+				return true
+	return false
+
+
+## Lleva al jugador a la siguiente ruina, de la más cercana al inicio a la más lejana.
+func ir_a_ruina() -> bool:
+	var celdas := int(mapa.radio / MapaBiomas.CELDA_RUINAS) + 1
+	while _anillo_ruina <= celdas:
+		if _cola_ruinas.is_empty():
+			for x in range(-_anillo_ruina - 1, _anillo_ruina + 1):
+				for z in range(-_anillo_ruina - 1, _anillo_ruina + 1):
+					if maxi(absi(x * 2 + 1), absi(z * 2 + 1)) == _anillo_ruina * 2 + 1:
+						_cola_ruinas.append(Vector2i(x, z))
+			_anillo_ruina += 1
+		while not _cola_ruinas.is_empty():
+			var s := mapa.sitio_en(_cola_ruinas.pop_back())
+			if s:
+				# Delante de la fachada.
+				var frente := Vector2(sin(s.giro), cos(s.giro)) * (s.radio + 5.0)
+				_colocar_jugador(s.pos + frente)
+				return true
+	_anillo_ruina = 0
+	return false
+
+
+## Lleva al jugador cerca del siguiente jefe que quede vivo.
+func ir_a_jefe() -> bool:
+	var datos := BiomasIsla.datos()
+	for k in datos.size():
+		_jefe_prueba = (_jefe_prueba + 1) % datos.size()
+		var b := datos[_jefe_prueba]
+		if not dificultad.tiene_jefe(b) or dificultad.jefes.has(String(b.id)):
+			continue
+		var sitio: Vector3 = jefes.buscar(_jefe_prueba)
+		for a in 16:
+			var p := Vector2(sitio.x, sitio.z) + Vector2.from_angle(TAU * a / 16.0) * 28.0
+			if mapa.altura(p.x, p.y) > 0.3 and not mapa.en_ruina(p.x, p.y, 1.1) and _es_llano(p, 3.0, 2.0):
 				_colocar_jugador(p)
 				return true
 	return false
@@ -258,7 +427,7 @@ func _es_llano(p: Vector2, distancia: float, desnivel: float) -> bool:
 
 func _crear_agua() -> void:
 	var plano := PlaneMesh.new()
-	plano.size = Vector2(7000, 7000)
+	plano.size = Vector2(26000, 26000)
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;

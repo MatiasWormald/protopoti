@@ -12,6 +12,11 @@ extends RefCounted
 
 const VERSION := 1
 
+## Sube cuando el mapa de la isla cambia tanto que una partida empezada ya no encaja.
+##   1 = biomas según el clima · 2 = anillos por tier
+const VERSION_MAPA := 2
+const TEXTO_OBSOLETA := "Obsoleta: es de un mapa anterior de la isla"
+
 ## Escena de cada tipo de mundo. Las partidas sin `tipo_mundo` son anteriores a la isla.
 const ESCENAS := {
 	"prueba": "res://mundo/prueba/mundo_prueba.tscn",
@@ -91,6 +96,16 @@ static func migrar(datos: Dictionary) -> Dictionary:
 		datos["version"] = v
 	datos["version"] = v
 	return datos
+
+
+## Partidas de la isla hechas con un mapa anterior. No se borran, pero no se pueden abrir.
+static func obsoleta(datos: Dictionary) -> bool:
+	return tipo_de(datos) == "isla" and int((datos["mundo"] as Dictionary).get("mapa", 1)) < VERSION_MAPA
+
+
+## Tamaño de la isla de una partida (las que no lo llevan son medianas).
+static func tamano_de(datos: Dictionary) -> String:
+	return String((datos["mundo"] as Dictionary).get("tamano", "mediano"))
 
 
 static func _valida(d: Dictionary) -> bool:

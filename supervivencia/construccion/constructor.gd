@@ -205,7 +205,7 @@ func calcular_transform(datos: DatosPieza, punto: Vector3, giro_deseado: float) 
 func comprobar(datos: DatosPieza, xf: Transform3D) -> String:
 	if datos.necesita_banco and not _banco_cerca(xf.origin):
 		return "Necesitas un banco de trabajo a menos de %d m" % int(RADIO_BANCO)
-	var inventario: Dictionary = jugador.get("inventario")
+	var inventario: Dictionary = jugador.call("materiales")
 	for id in datos.coste:
 		if int(inventario.get(id, 0)) < datos.coste[id]:
 			return "Faltan materiales: %s" % _coste_plano(datos.coste)
@@ -260,8 +260,7 @@ func colocar_en(datos: DatosPieza, xf: Transform3D) -> Pieza:
 	if m != "":
 		_aviso(m)
 		return null
-	for id in datos.coste:
-		jugador.call("_quitar", id, datos.coste[id])
+	jugador.call("pagar", datos.coste)
 	var pieza := Pieza.crear(datos)
 	_contenedor().add_child(pieza)
 	pieza.global_transform = xf
@@ -283,9 +282,10 @@ func desmontar() -> bool:
 
 
 func desmontar_pieza(pieza: Pieza) -> bool:
-	# Como en Valheim, se devuelve todo lo que costó.
-	for id in pieza.datos.coste:
-		jugador.call("dar", id, pieza.datos.coste[id])
+	# Como en Valheim, se devuelve todo lo que costó (si costó algo).
+	if not jugador.get("materiales_ilimitados"):
+		for id in pieza.datos.coste:
+			jugador.call("dar", id, pieza.datos.coste[id])
 	pieza.queue_free()
 	return true
 
@@ -365,7 +365,7 @@ func _refrescar_barra() -> void:
 	for h in _barra.get_children():
 		h.queue_free()
 	_celdas.clear()
-	var inventario: Dictionary = jugador.get("inventario")
+	var inventario: Dictionary = jugador.call("materiales")
 	var lista := Catalogo.piezas()
 	for i in lista.size():
 		var d := lista[i]

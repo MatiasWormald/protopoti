@@ -22,6 +22,12 @@ const CIELO_ARRIBA := [Color(0.02, 0.03, 0.08), Color(0.22, 0.28, 0.5), Color(0.
 const CIELO_HORIZONTE := [Color(0.05, 0.06, 0.12), Color(0.95, 0.55, 0.32), Color(0.68, 0.78, 0.9)]
 const SUELO := [Color(0.02, 0.02, 0.03), Color(0.25, 0.2, 0.18), Color(0.3, 0.32, 0.3)]
 
+## Clima del bioma: lo pone la isla. `peso_clima` 0 = cielo normal.
+var peso_clima := 0.0
+var color_niebla_clima := Color(1, 1, 1)
+var color_sol_clima := Color(1, 1, 1)
+var fuerza_sol := 1.0
+
 var _ultimo_minuto := -1
 
 
@@ -117,8 +123,16 @@ func _aplicar() -> void:
 	cielo.sky_energy_multiplier = lerpf(0.35, 1.0, d)
 
 	entorno.ambient_light_energy = lerpf(0.25, 1.0, d)
-	entorno.fog_light_color = cielo.sky_horizon_color
-	entorno.volumetric_fog_albedo = cielo.sky_horizon_color.lightened(0.2)
+	var niebla := cielo.sky_horizon_color
+	if peso_clima > 0.0:
+		# De noche la niebla del bioma también se oscurece.
+		niebla = niebla.lerp(color_niebla_clima * lerpf(0.12, 1.0, d), peso_clima)
+		sol.light_color = sol.light_color.lerp(color_sol_clima, peso_clima * 0.6 * d)
+		sol.light_energy *= lerpf(1.0, fuerza_sol, peso_clima)
+		cielo.sky_horizon_color = cielo.sky_horizon_color.lerp(niebla, peso_clima)
+		cielo.ground_horizon_color = cielo.sky_horizon_color.darkened(oscuro_bajo_horizonte)
+	entorno.fog_light_color = niebla
+	entorno.volumetric_fog_albedo = niebla.lightened(0.2)
 
 
 func _mezcla(colores: Array, d: float, crepusculo: float) -> Color:

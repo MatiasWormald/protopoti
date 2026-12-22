@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://armas/modelos/Lanza_Polar.glb" id="1_malla"]
+
+[node name="LanzaPolar" type="Node3D"]
+
+[node name="Malla" parent="." instance=ExtResource("1_malla")]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0.9375, 0)

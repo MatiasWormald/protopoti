@@ -53,6 +53,19 @@ static func etiqueta(texto: String, tam: int = 18, color: Color = Color.WHITE) -
 	return l
 
 
+## Casillas para poner y quitar cosas de la interfaz (ver Opciones).
+static func casillas_interfaz() -> VBoxContainer:
+	var col := VBoxContainer.new()
+	for clave: String in Opciones.LISTA:
+		var c := CheckBox.new()
+		c.text = Opciones.LISTA[clave][0]
+		c.button_pressed = Opciones.ver(clave)
+		c.add_theme_font_size_override("font_size", 17)
+		c.toggled.connect(func(puesto: bool) -> void: Opciones.poner(clave, puesto))
+		col.add_child(c)
+	return col
+
+
 ## Fila de tres botones Baja / Media / Alta para la calidad gráfica.
 static func selector_calidad(arbol: SceneTree) -> HBoxContainer:
 	var fila := HBoxContainer.new()

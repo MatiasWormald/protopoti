@@ -16,6 +16,7 @@ const AJUSTES := {
 		"escala_3d": 0.77,
 		"distancia_arboles": 90.0,
 		"trozos_vista": 4,
+		"roca_detallada": false, "particulas_clima": 0.35,
 	},
 	"medio": {
 		"hierba_densidad": 0.7, "hierba_distancia": 42.0,
@@ -24,6 +25,7 @@ const AJUSTES := {
 		"escala_3d": 1.0,
 		"distancia_arboles": 130.0,
 		"trozos_vista": 6,
+		"roca_detallada": true, "particulas_clima": 0.7,
 	},
 	"alto": {
 		"hierba_densidad": 1.0, "hierba_distancia": 60.0,
@@ -32,6 +34,7 @@ const AJUSTES := {
 		"escala_3d": 1.0,
 		"distancia_arboles": 0.0,  # 0 = sin límite
 		"trozos_vista": 8,
+		"roca_detallada": true, "particulas_clima": 1.0,
 	},
 }
 
@@ -89,6 +92,9 @@ static func aplicar(arbol: SceneTree) -> void:
 
 	for t in arbol.get_nodes_in_group("terreno_trozos"):
 		t.call("aplicar_calidad", a)
+
+	for c in arbol.get_nodes_in_group("clima"):
+		c.call("aplicar_calidad", a)
 
 	for luz in arbol.get_nodes_in_group("luces_fogata"):
 		(luz as Light3D).shadow_enabled = a["sombra_fogata"]

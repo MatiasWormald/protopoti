@@ -12,6 +12,7 @@ extends CharacterBody3D
 var vida: float
 var posicion_inicial: Vector3
 var muerto := false
+var _t_atraccion := 0.0
 
 var malla: MeshInstance3D
 var material: StandardMaterial3D
@@ -62,6 +63,14 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravedad * delta
 
+	# Volando por el tirón del arpón: sin freno hasta caer.
+	if _t_atraccion > 0.0:
+		_t_atraccion -= delta
+		move_and_slide()
+		if _t_atraccion <= 0.0:
+			velocity = Vector3.ZERO
+		return
+
 	var horizontal := Vector3(velocity.x, 0, velocity.z).lerp(Vector3.ZERO, friccion * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
@@ -83,6 +92,14 @@ func recibir_dano(dano: float, fuerza: Vector3, _atacante: Node = null) -> void:
 
 	if vida <= 0.0:
 		_morir()
+
+
+## Tirón del arpón (ver jugador/lanzador.gd).
+func atraer(impulso: Vector3, duracion: float, _aturdido_al_caer: float, _atacante: Node = null) -> void:
+	if muerto:
+		return
+	velocity = impulso
+	_t_atraccion = duracion
 
 
 func _morir() -> void:

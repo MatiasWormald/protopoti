@@ -311,7 +311,7 @@ func refrescar() -> void:
 
 	_llenar_armas()
 	_llenar_casillas(inventario)
-	_llenar_recetas(inventario, estaciones)
+	_llenar_recetas(jugador.call("materiales"), estaciones)
 	if _seleccion != "" and not inventario.has(_seleccion):
 		_seleccion = ""
 	_mostrar_info(_seleccion)
@@ -469,6 +469,7 @@ func _llenar_recetas(inventario: Dictionary, estaciones: Array[String]) -> void:
 		return
 
 	var armas: Array = jugador.get("armas")
+	var sin_limite: bool = jugador.get("materiales_ilimitados")
 	for r in recetas:
 		var motivo := Catalogo.motivo_no_fabricable(r, inventario, estaciones, armas)
 		var fila := HBoxContainer.new()
@@ -481,7 +482,7 @@ func _llenar_recetas(inventario: Dictionary, estaciones: Array[String]) -> void:
 		for id in r.ingredientes:
 			var tengo := int(inventario.get(id, 0))
 			var necesito: int = r.ingredientes[id]
-			partes.append("[color=%s]%s %d/%d[/color]" % [VERDE if tengo >= necesito else ROJO, Catalogo.nombre(id), tengo, necesito])
+			partes.append("[color=%s]%s %s/%d[/color]" % [VERDE if tengo >= necesito else ROJO, Catalogo.nombre(id), "∞" if sin_limite else str(tengo), necesito])
 		var texto := "[b]%s[/b]" % r.nombre
 		if r.arma:
 			texto += "  [color=#f0c060](arma)[/color]"

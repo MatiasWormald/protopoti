@@ -38,6 +38,22 @@ extends Resource
 ## Ángulo del arco frente al personaje (360 = golpe giratorio).
 @export_range(10.0, 360.0, 5.0) var angulo_arco: float = 120.0
 
+## Segundo golpe dentro del mismo movimiento (-1 = no hay). Vuelve a poder dar a los mismos.
+@export var frame_segundo_golpe: float = -1.0
+
+@export_group("Proyectil")
+## Si se pone, en frame_golpe sale esto disparado hacia la mira en vez de golpear cerca.
+@export var proyectil: PackedScene
+@export var velocidad_proyectil: float = 40.0
+@export var alcance_proyectil: float = 40.0
+
+@export_group("Onda (solo visual)")
+## Radio del anillo que se abre en cada golpe (0 = sin onda).
+@export var onda: float = 0.0
+@export var color_onda: Color = Color(0.45, 0.8, 1.0, 0.7)
+## true = anillo por el suelo alrededor de ti; false = anillo que sale hacia delante.
+@export var onda_por_el_suelo: bool = false
+
 @export_group("Movimiento")
 ## Impulso hacia delante al empezar el golpe (estocada / embestida).
 @export var avance: float = 0.0

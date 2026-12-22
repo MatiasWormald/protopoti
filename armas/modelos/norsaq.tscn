@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://armas/modelos/Norsaq.glb" id="1_malla"]
+
+[node name="Norsaq" type="Node3D"]
+
+[node name="Malla" parent="." instance=ExtResource("1_malla")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)

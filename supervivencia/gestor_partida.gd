@@ -27,7 +27,8 @@ func _ready() -> void:
 
 
 func _cargar_al_iniciar() -> void:
-	if not Guardado.existe():
+	# La de pruebas del editor se empieza de nuevo si es de un mapa anterior.
+	if not Guardado.existe() or Guardado.obsoleta(_leida()):
 		# Partida nueva: se guarda ya, para que aparezca en la lista del menú.
 		Guardado.tiempo_jugado = 0.0
 		# Un par de frames para que la miniatura ya muestre el mundo.
@@ -48,12 +49,19 @@ func _cargar_al_iniciar() -> void:
 	_aplicar(datos, r["de_respaldo"])
 
 
+func _leida() -> Dictionary:
+	var datos: Dictionary = Guardado.leer()["datos"]
+	return datos if not datos.is_empty() else {"mundo": {}}
+
+
 ## Si la partida es de otra semilla o de otro tipo de mundo, abre ese mundo (que la cargará).
 func _necesita_otro_mundo(datos: Dictionary) -> bool:
 	var mundo := get_parent()
 	var tipo := Guardado.tipo_de(datos)
-	if int(datos["semilla"]) == int(mundo.get("semilla")) and tipo == Guardado.tipo_del_mundo(mundo):
+	var mismo_tamano: bool = not mundo is Isla or Guardado.tamano_de(datos) == (mundo as Isla).tamano
+	if int(datos["semilla"]) == int(mundo.get("semilla")) and tipo == Guardado.tipo_del_mundo(mundo) and mismo_tamano:
 		return false
+	Isla.tamano_pendiente = Guardado.tamano_de(datos)
 	GeneradorMundo.semilla_pendiente = int(datos["semilla"])
 	get_tree().call_deferred("change_scene_to_file", Guardado.ESCENAS[tipo])
 	return true

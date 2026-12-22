@@ -48,8 +48,9 @@ static func listar() -> Array[Dictionary]:
 			"fecha": String(d.get("fecha", "")),
 			"semilla": int(d.get("semilla", 0)),
 			"tipo": Guardado.tipo_de(d),
+			"tamano": Guardado.tamano_de(d) if not d.is_empty() else "",
 			"tiempo_jugado": float(d.get("tiempo_jugado", 0.0)),
-			"error": String(r["error"]) if d.is_empty() else "",
+			"error": String(r["error"]) if d.is_empty() else (Guardado.TEXTO_OBSOLETA if Guardado.obsoleta(d) else ""),
 		})
 	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["fecha"] > b["fecha"])
 	return lista

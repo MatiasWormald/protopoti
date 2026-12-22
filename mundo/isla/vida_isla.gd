@@ -103,7 +103,8 @@ func calcular(c: Vector2i, detalle: int) -> Dictionary:
 	var origen := Vector2(c) * lado
 	var elementos: Array[Dictionary] = []
 	var enemigos: Array[Dictionary] = []
-	for b in mapa.biomas.size():
+	var presentes := mapa.presentes_en(Rect2(origen, Vector2(lado, lado)))
+	for b in presentes:
 		for pob in mapa.biomas[b].poblacion:
 			for k in _cuantos(pob.por_trozo, rng):
 				var p := origen + Vector2(rng.randf_range(1.0, lado - 1.0), rng.randf_range(1.0, lado - 1.0))
@@ -118,7 +119,7 @@ func calcular(c: Vector2i, detalle: int) -> Dictionary:
 					continue
 				elementos.append({"tipo": pob.tipo, "variante": variante, "giro": giro, "tinte": pob.tinte,
 					"botin": pob.botin, "pos": Vector3(p.x, h - 0.08, p.y), "lote": null, "puesto": 0})
-	for b in mapa.biomas.size():
+	for b in presentes:
 		var bioma := mapa.biomas[b]
 		for k in _cuantos(bioma.enemigos_por_trozo, rng):
 			var p := origen + Vector2(rng.randf(), rng.randf()) * lado
@@ -128,7 +129,16 @@ func calcular(c: Vector2i, detalle: int) -> Dictionary:
 				continue
 			var h := _sitio(p, "enemigo")
 			if h > 0.0 and _cabe(p, "roca", elementos):
-				enemigos.append({"escena": bioma.enemigos[cual % bioma.enemigos.size()], "pos": Vector3(p.x, h + 0.05, p.y)})
+				enemigos.append({"bioma": b, "escena": bioma.enemigos[cual % bioma.enemigos.size()], "pos": Vector3(p.x, h + 0.05, p.y)})
+	# Cada ruina tiene un par de guardianes alrededor.
+	for s: MapaBiomas.Sitio in mapa.ruinas_en(Rect2(origen, Vector2(lado, lado))):
+		var lista := mapa.biomas[s.bioma].enemigos
+		for k in 2 if not lista.is_empty() else 0:
+			var p := s.pos + Vector2.from_angle(rng.randf() * TAU) * (s.radio + 4.0)
+			var h := mapa.altura(p.x, p.y)
+			var cual := rng.randi()
+			if h > 0.35:
+				enemigos.append({"bioma": s.bioma, "escena": lista[cual % lista.size()], "pos": Vector3(p.x, h + 0.05, p.y)})
 	return {"elementos": elementos, "enemigos": enemigos, "lotes": _preparar_lotes(elementos, origen, detalle)}
 
 
@@ -140,6 +150,8 @@ static func _cuantos(media: float, rng: RandomNumberGenerator) -> int:
 func _sitio(p: Vector2, tipo: String) -> float:
 	var d := p.length()
 	if d < 7.0 or (d < CLARO and SEPARACION.has(tipo) and tipo != "arbusto"):
+		return -INF
+	if mapa.en_ruina(p.x, p.y, 1.05):
 		return -INF
 	var h := mapa.altura(p.x, p.y)
 	# Los árboles secos también crecen en los charcos del pantano.
@@ -451,6 +463,7 @@ func _paso_enemigos(p: Vector3) -> void:
 				e.rotation.y = float(hash(id) % 628) / 100.0
 				# Reaparecer lo decide la isla, no el propio enemigo.
 				e.tiempo_reaparecer = 1.0e6
+				e.bioma = BiomasIsla.datos()[lista[i]["bioma"]]
 				add_child(e)
 				_enemigos[id] = e
 				return  # uno por paso: crear varios a la vez da tirones

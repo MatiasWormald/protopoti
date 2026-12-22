@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DatosReceta" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/datos_receta.gd" id="1"]
+[ext_resource type="Resource" path="res://armas/lanza_polar.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Lanza polar Anguvigaq"
+ingredientes = Dictionary[String, int]({"madera": 6, "silex": 2, "resina": 2})
+estacion = "banco"
+arma = ExtResource("2")

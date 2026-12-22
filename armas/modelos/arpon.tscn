@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://armas/modelos/Arpon.glb" id="1_malla"]
+
+[node name="Arpon" type="Node3D"]
+
+[node name="Malla" parent="." instance=ExtResource("1_malla")]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0, 0)
+
+[node name="Arpon_Cuerda" parent="Malla/Arpon_Mango" index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.3, 0)
+
+[editable path="Malla"]

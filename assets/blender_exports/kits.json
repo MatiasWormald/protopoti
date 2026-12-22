@@ -1,0 +1,629 @@
+{
+	"altiplano_andino": {
+		"bronze_tumi": {
+			"alto": 0.02,
+			"radio": 0.2
+		},
+		"fitted_stone_wall": {
+			"altar": [
+				1.5,
+				0,
+				0
+			],
+			"alto": 3.32,
+			"radio": 8.63
+		},
+		"paved_road_segment": {
+			"altar": [
+				0,
+				0.12,
+				0
+			],
+			"alto": 2.82,
+			"radio": 10.53
+		},
+		"quipu_bundle": {
+			"alto": 0.27,
+			"radio": 0.16
+		},
+		"qullqa_storehouse": {
+			"altar": [
+				0.2,
+				0.05,
+				0
+			],
+			"alto": 4.57,
+			"radio": 8.29
+		}
+	},
+	"archipielago_insular": {
+		"canoe_shed": {
+			"altar": [
+				-2.4,
+				0,
+				3.2
+			],
+			"alto": 3.56,
+			"radio": 4.43
+		},
+		"carbet_frame": {
+			"altar": [
+				0,
+				0,
+				1.3
+			],
+			"alto": 4.89,
+			"radio": 5.8
+		},
+		"conch_trumpet": {
+			"alto": 0.13,
+			"radio": 0.15
+		},
+		"greenstone_amulet": {
+			"alto": 0.13,
+			"radio": 0.06
+		},
+		"petroglyph_cave": {
+			"altar": [
+				0,
+				0,
+				-1.4
+			],
+			"alto": 5.3,
+			"radio": 7.59
+		}
+	},
+	"bosque_austral_volcanico": {
+		"carved_chemamull": {
+			"altar": [
+				0,
+				0,
+				1.1
+			],
+			"alto": 3.82,
+			"radio": 3.36
+		},
+		"kultrun_frame": {
+			"alto": 0.13,
+			"radio": 0.2
+		},
+		"palin_field": {
+			"altar": [
+				0,
+				0,
+				-1.5
+			],
+			"alto": 2.32,
+			"radio": 13.62
+		},
+		"ruka_frame": {
+			"altar": [
+				1.8,
+				0,
+				0
+			],
+			"alto": 4.63,
+			"radio": 5.98
+		},
+		"silver_trapelacucha": {
+			"alto": 0.01,
+			"radio": 0.22
+		}
+	},
+	"bosque_caducifolio": {
+		"antler_comb": {
+			"alto": 0.18,
+			"radio": 0.06
+		},
+		"corn_storage_pit": {
+			"altar": [
+				0,
+				0,
+				2.4
+			],
+			"alto": 2.67,
+			"radio": 3.21
+		},
+		"longhouse_foundation": {
+			"altar": [
+				-2.4,
+				0.08,
+				0
+			],
+			"alto": 3.97,
+			"radio": 11.61
+		},
+		"palisade_ring": {
+			"altar": [
+				0,
+				0,
+				0
+			],
+			"alto": 4.2,
+			"radio": 7.48
+		},
+		"wampum_fragment": {
+			"alto": 0.02,
+			"radio": 0.16
+		}
+	},
+	"bosque_niebla": {
+		"ballcourt_ruin": {
+			"altar": [
+				0,
+				0.1,
+				0
+			],
+			"alto": 4.06,
+			"radio": 14.74
+		},
+		"folded_codex": {
+			"alto": 0.09,
+			"radio": 0.19
+		},
+		"gold_filigree_pendant": {
+			"alto": 0.19,
+			"radio": 0.07
+		},
+		"hanging_terrace": {
+			"altar": [
+				2.4,
+				3.35,
+				-4.4
+			],
+			"alto": 4.85,
+			"radio": 8.26
+		},
+		"sealed_rock_tomb": {
+			"altar": [
+				0,
+				0,
+				2.4
+			],
+			"alto": 5.65,
+			"radio": 7.87
+		}
+	},
+	"canones_rojos": {
+		"chaco_great_house": {
+			"altar": [
+				0.4,
+				0,
+				-0.8
+			],
+			"alto": 5.29,
+			"radio": 10.11
+		},
+		"cliff_dwelling_block": {
+			"altar": [
+				-1.0,
+				0.3,
+				2.0
+			],
+			"alto": 8.34,
+			"radio": 11.52
+		},
+		"cylinder_jar": {
+			"alto": 0.25,
+			"radio": 0.06
+		},
+		"great_kiva": {
+			"altar": [
+				0,
+				0.04,
+				1.3
+			],
+			"alto": 3.17,
+			"radio": 7.23
+		},
+		"turquoise_mosaic": {
+			"alto": 0.02,
+			"radio": 0.1
+		}
+	},
+	"desierto_costero": {
+		"adobe_huaca": {
+			"altar": [
+				0,
+				6.8,
+				0
+			],
+			"alto": 8.71,
+			"radio": 15.45
+		},
+		"adobe_wall_relief": {
+			"altar": [
+				0,
+				0,
+				1.5
+			],
+			"alto": 3.41,
+			"radio": 7.61
+		},
+		"gilded_nose_ornament": {
+			"alto": 0.01,
+			"radio": 0.09
+		},
+		"looted_shaft_tomb": {
+			"altar": [
+				0,
+				0.06,
+				0
+			],
+			"alto": 0.8,
+			"radio": 6.18
+		},
+		"stirrup_vessel": {
+			"alto": 0.26,
+			"radio": 0.1
+		}
+	},
+	"estepa_subantartica": {
+		"bark_mask_mold": {
+			"alto": 0.31,
+			"radio": 0.1
+		},
+		"guanaco_bone_tool": {
+			"alto": 0.15,
+			"radio": 0.04
+		},
+		"hain_lodge_frame": {
+			"altar": [
+				1.6,
+				0,
+				0
+			],
+			"alto": 5.74,
+			"radio": 6.09
+		},
+		"peat_cache": {
+			"altar": [
+				0,
+				0,
+				1.2
+			],
+			"alto": 1.92,
+			"radio": 3.56
+		},
+		"windbreak_hut": {
+			"altar": [
+				0.3,
+				0,
+				-0.8
+			],
+			"alto": 3.02,
+			"radio": 3.17
+		}
+	},
+	"fiordos_brumosos": {
+		"bentwood_box": {
+			"alto": 0.22,
+			"radio": 0.18
+		},
+		"canoe_landing": {
+			"altar": [
+				3.6,
+				0,
+				0
+			],
+			"alto": 1.81,
+			"radio": 5.48
+		},
+		"copper_shield": {
+			"alto": 0.3,
+			"radio": 0.11
+		},
+		"fallen_totem": {
+			"altar": [
+				-1.6,
+				0,
+				1.2
+			],
+			"alto": 2.08,
+			"radio": 8.77
+		},
+		"plank_house_frame": {
+			"altar": [
+				0,
+				0.1,
+				0
+			],
+			"alto": 5.53,
+			"radio": 9.33
+		}
+	},
+	"glaciar_ceniza": {
+		"charred_whalebone_hall": {
+			"altar": [
+				-2.5,
+				0.08,
+				0
+			],
+			"alto": 4.79,
+			"radio": 10.08
+		},
+		"frostfire_core": {
+			"alto": 0.24,
+			"radio": 0.16
+		},
+		"ice_locked_yacata": {
+			"altar": [
+				0,
+				4.75,
+				4.2
+			],
+			"alto": 7.32,
+			"radio": 12.49
+		}
+	},
+	"manglar_estuario": {
+		"basalt_column_row": {
+			"altar": [
+				-2,
+				0,
+				-1.3
+			],
+			"alto": 3.24,
+			"radio": 7.85
+		},
+		"drowned_shaft_tomb": {
+			"altar": [
+				0,
+				0.2,
+				0
+			],
+			"alto": 2.62,
+			"radio": 4.24
+		},
+		"embossed_gold_disc": {
+			"alto": 0.23,
+			"radio": 0.11
+		},
+		"polychrome_plate": {
+			"alto": 0.07,
+			"radio": 0.14
+		},
+		"stilt_platform": {
+			"altar": [
+				-1,
+				2.1,
+				0
+			],
+			"alto": 4.2,
+			"radio": 5.73
+		}
+	},
+	"pantanos_aluviales": {
+		"birdman_plate": {
+			"alto": 0.3,
+			"radio": 0.12
+		},
+		"platform_mound": {
+			"altar": [
+				1.4,
+				5.0,
+				-0.8
+			],
+			"alto": 7.68,
+			"radio": 13.08
+		},
+		"shell_gorget": {
+			"alto": 0.16,
+			"radio": 0.08
+		},
+		"sunken_palisade": {
+			"altar": [
+				0,
+				0,
+				-1.6
+			],
+			"alto": 3.54,
+			"radio": 8.58
+		},
+		"woodhenge_post": {
+			"altar": [
+				2.6,
+				0,
+				0
+			],
+			"alto": 6.38,
+			"radio": 8.91
+		}
+	},
+	"salares_sumergidos": {
+		"brine_heart": {
+			"alto": 0.18,
+			"radio": 0.08
+		},
+		"crystallized_huaca": {
+			"altar": [
+				0,
+				6.4,
+				0
+			],
+			"alto": 9.54,
+			"radio": 13.8
+		},
+		"submerged_plaza": {
+			"altar": [
+				0,
+				0.05,
+				1.6
+			],
+			"alto": 3.65,
+			"radio": 9.59
+		}
+	},
+	"selva_fluvial": {
+		"collapsed_maloca": {
+			"altar": [
+				-4,
+				0,
+				1.6
+			],
+			"alto": 4.71,
+			"radio": 9.53
+		},
+		"feather_mantle_clasp": {
+			"alto": 0.01,
+			"radio": 0.16
+		},
+		"polychrome_urn": {
+			"alto": 0.25,
+			"radio": 0.14
+		},
+		"river_palisade": {
+			"altar": [
+				0,
+				0,
+				-1.0
+			],
+			"alto": 4.56,
+			"radio": 8.79
+		},
+		"shell_midden": {
+			"altar": [
+				3.0,
+				0,
+				4.6
+			],
+			"alto": 2.25,
+			"radio": 5.72
+		}
+	},
+	"selva_karstica": {
+		"cenote_shrine": {
+			"altar": [
+				0,
+				0,
+				3.8
+			],
+			"alto": 3.26,
+			"radio": 6.3
+		},
+		"corbel_arch": {
+			"altar": [
+				0,
+				0,
+				0
+			],
+			"alto": 5.31,
+			"radio": 8.06
+		},
+		"jade_mask_piece": {
+			"alto": 0.25,
+			"radio": 0.09
+		},
+		"limestone_pyramid": {
+			"altar": [
+				0,
+				8.1,
+				2.3
+			],
+			"alto": 12.02,
+			"radio": 13.45
+		},
+		"painted_codex": {
+			"alto": 0.06,
+			"radio": 0.14
+		}
+	},
+	"selva_petrificada": {
+		"fossil_root_temple": {
+			"altar": [
+				0,
+				6.05,
+				2.1
+			],
+			"alto": 13.79,
+			"radio": 11.45
+		},
+		"hanging_kiva": {
+			"altar": [
+				0,
+				3.0,
+				1.3
+			],
+			"alto": 5.3,
+			"radio": 10.27
+		},
+		"petrified_seed": {
+			"alto": 0.24,
+			"radio": 0.08
+		}
+	},
+	"sierras_volcanicas": {
+		"copper_bell": {
+			"alto": 0.15,
+			"radio": 0.05
+		},
+		"obsidian_mirror": {
+			"alto": 0.23,
+			"radio": 0.11
+		},
+		"obsidian_workshop": {
+			"altar": [
+				-0.3,
+				0,
+				0.4
+			],
+			"alto": 1.96,
+			"radio": 4.71
+		},
+		"petroglyph_wall": {
+			"altar": [
+				0,
+				0,
+				1.9
+			],
+			"alto": 3.72,
+			"radio": 5.55
+		},
+		"yacata_platform": {
+			"altar": [
+				0,
+				5.7,
+				4.2
+			],
+			"alto": 7.91,
+			"radio": 12.53
+		}
+	},
+	"tundra_artica": {
+		"carved_harpoon_head": {
+			"alto": 0.15,
+			"radio": 0.05
+		},
+		"ivory_goggles": {
+			"alto": 0.03,
+			"radio": 0.14
+		},
+		"meat_rack": {
+			"altar": [
+				0.9,
+				0,
+				1.9
+			],
+			"alto": 2.67,
+			"radio": 3.56
+		},
+		"umiak_frame": {
+			"altar": [
+				0,
+				0,
+				1.9
+			],
+			"alto": 1.65,
+			"radio": 4.45
+		},
+		"whalebone_house": {
+			"altar": [
+				0,
+				0.1,
+				-0.4
+			],
+			"alto": 3.07,
+			"radio": 6.62
+		}
+	}
+}

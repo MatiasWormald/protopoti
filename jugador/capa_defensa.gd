@@ -1,24 +1,41 @@
 class_name CapaDefensa
 extends SkeletonModifier3D
-## Capa de animación del tren superior (brazos y torso) para bloquear y hacer parada.
-## Se mezcla ENCIMA de la animación que esté sonando (caminar, idle...), así las piernas
-## siguen caminando mientras los brazos mantienen la guardia, como en Valheim.
+## Capa de animación del tren superior (torso, brazos, manos y cabeza). Se mezcla ENCIMA de la
+## animación que esté sonando (caminar, correr, idle...), así las piernas siguen a lo suyo.
 ##
-## Las animaciones vienen de PersonajeT001_defensa.glb (hechas en Blender con el mismo esqueleto).
-## Solo se aplican las pistas de rotación de los huesos de `huesos`; el resto se ignora.
+## Tiene dos niveles:
+##   Postura -> cómo se sujeta el arma equipada (bucle, siempre puesta si no atacas).
+##   Acción  -> bloquear, parar, lanzar el arpón... Va por encima de la postura.
+##
+## Las animaciones vienen de animaciones_defensa.glb (bloqueo y parada originales) y del propio
+## PersonajeT002. Solo se usan las pistas de rotación.
 
-## Huesos del tren superior que controla esta capa.
-@export var huesos: PackedStringArray = [
+## Huesos que NO toca la capa: de cintura para abajo manda la animación de cuerpo completo.
+const HUESOS_BAJOS: PackedStringArray = [
+	"Cadera", "Hueso", "Hueso.001", "Hueso.004.L.001", "Hueso.004.R.001",
+	"Hueso.006.L", "Hueso.006.R", "Hueso.007.L", "Hueso.007.R", "Pie.L", "Pie.R",
+]
+## Huesos de las animaciones originales de defensa (hechas para el esqueleto antiguo).
+const HUESOS_ANTIGUOS: PackedStringArray = [
 	"Hueso.002", "Hueso.003",
 	"Hueso.004.R", "Hueso.005.R", "handR",
 	"Hueso.004.L", "Hueso.005.L", "Hueso.005.L.001",
 ]
-## Qué tan rápido entra y sale la capa (peso por segundo).
+## Base de la capa y sus padres: se corrige para que el giro de la cadera no tuerza el arma.
+const HUESO_BASE := "Hueso.002"
+const PADRES_BASE: PackedStringArray = ["Cadera", "Hueso", "Hueso.001"]
+
+## Qué tan rápido entra y sale cada nivel (peso por segundo).
 @export var velocidad_mezcla: float = 10.0
+@export var velocidad_postura: float = 12.0
 
 var _animaciones: Dictionary[String, Animation] = {}
-## nombre de animación -> pares [índice de pista, índice de hueso]
+## nombre -> pares [índice de pista, índice de hueso]
 var _pistas: Dictionary[String, Array] = {}
+## nombre -> pistas de PADRES_BASE (vacío = animación antigua, se aplica tal cual)
+var _pistas_base: Dictionary[String, Array] = {}
+var _idx_base := -1
+var _idx_padres: Array[int] = []
 
 var _actual := ""
 var _tiempo := 0.0
@@ -26,6 +43,11 @@ var _bucle := false
 var _volver_a := ""
 var _peso := 0.0
 var _peso_objetivo := 0.0
+
+var _postura := ""
+var _t_postura := 0.0
+var _peso_postura := 0.0
+var _postura_activa := false
 
 
 ## Copia las animaciones de la escena dada (un .glb importado) para usarlas en esta capa.
@@ -39,11 +61,14 @@ func cargar(escena: PackedScene) -> void:
 		push_warning("CapaDefensa: la escena no tiene AnimationPlayer.")
 		instancia.free()
 		return
-	var ap := reproductores[0] as AnimationPlayer
-	for nombre in ap.get_animation_list():
-		_animaciones[String(nombre)] = ap.get_animation(nombre).duplicate()
+	agregar_de(reproductores[0] as AnimationPlayer)
 	instancia.free()
-	influence = 0.0
+
+
+## Añade todas las animaciones de un AnimationPlayer (por ejemplo, el del propio personaje).
+func agregar_de(ap: AnimationPlayer) -> void:
+	for nombre in ap.get_animation_list():
+		_animaciones[String(nombre)] = ap.get_animation(nombre)
 	_preparar_pistas()
 
 
@@ -55,41 +80,61 @@ func _preparar_pistas() -> void:
 	var skel := get_skeleton()
 	if skel == null:
 		return
+	_idx_base = skel.find_bone(HUESO_BASE)
+	_idx_padres.clear()
+	for h in PADRES_BASE:
+		_idx_padres.append(skel.find_bone(h))
 	_pistas.clear()
+	_pistas_base.clear()
 	for nombre in _animaciones:
 		var anim := _animaciones[nombre]
-		var pares: Array = []
+		var por_hueso: Dictionary[String, int] = {}
 		for t in anim.get_track_count():
-			if anim.track_get_type(t) != Animation.TYPE_ROTATION_3D:
-				continue
-			var hueso := String(anim.track_get_path(t).get_concatenated_subnames())
-			if not huesos.has(hueso):
+			if anim.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				por_hueso[String(anim.track_get_path(t).get_concatenated_subnames())] = t
+		# Las nuevas traen también la cadera y las manos; las antiguas, solo los brazos.
+		var nueva := por_hueso.has("Cadera") and por_hueso.has("Arma.R")
+		var pares: Array = []
+		for hueso in por_hueso:
+			if HUESOS_BAJOS.has(hueso) or (not nueva and not HUESOS_ANTIGUOS.has(hueso)):
 				continue
 			var idx := skel.find_bone(hueso)
 			if idx >= 0:
-				pares.append([t, idx])
+				pares.append([por_hueso[hueso], idx])
 		_pistas[nombre] = pares
+		var base: Array = []
+		if nueva:
+			for h in PADRES_BASE:
+				if por_hueso.has(h):
+					base.append(por_hueso[h])
+		_pistas_base[nombre] = base if base.size() == PADRES_BASE.size() else []
 
 
 func tiene(nombre: String) -> bool:
 	return _animaciones.has(nombre)
 
 
-## Reproduce una animación de la capa. Si no es en bucle, al terminar pasa a `volver_a`
-## (o se desvanece si está vacío).
-func reproducir(nombre: String, bucle: bool, volver_a: String = "") -> void:
+## Postura del arma ("" = ninguna). `activa` la desvanece sin olvidarla (al atacar).
+func poner_postura(nombre: String, activa: bool) -> void:
+	_postura_activa = activa and _animaciones.has(nombre)
+	if _postura_activa and nombre != _postura:
+		_postura = nombre
+		_t_postura = 0.0
+
+
+## Reproduce una acción. Si no es en bucle, al terminar pasa a `volver_a`
+## (o se desvanece si está vacío). `desde` = segundo en el que empieza.
+func reproducir(nombre: String, bucle: bool, volver_a: String = "", desde: float = 0.0) -> void:
 	if not _animaciones.has(nombre):
 		return
-	if _pistas.is_empty():
-		_preparar_pistas()
 	_actual = nombre
-	_tiempo = 0.0
+	_tiempo = desde
 	_bucle = bucle
 	_volver_a = volver_a
 	_peso_objetivo = 1.0
 
 
-## Desvanece la capa (vuelve a mandar la animación de cuerpo completo).
+## Desvanece la acción (vuelve la postura o la animación de cuerpo completo).
 func detener() -> void:
 	_peso_objetivo = 0.0
 	_volver_a = ""
@@ -97,26 +142,45 @@ func detener() -> void:
 
 func _process_modification_with_delta(delta: float) -> void:
 
-	_peso = move_toward(_peso, _peso_objetivo, velocidad_mezcla * delta)
-	influence = _peso
+	_peso_postura = move_toward(_peso_postura, 1.0 if _postura_activa else 0.0, velocidad_postura * delta)
+	if _peso_postura > 0.0 and _postura != "":
+		_t_postura = fmod(_t_postura + delta, maxf(_animaciones[_postura].length, 0.01))
+		_aplicar(_postura, _t_postura, _peso_postura)
 
+	_peso = move_toward(_peso, _peso_objetivo, velocidad_mezcla * delta)
 	if _peso <= 0.0 or _actual == "":
 		return
 
-	var anim := _animaciones[_actual]
+	var largo := _animaciones[_actual].length
 	_tiempo += delta
-
-	if _tiempo >= anim.length:
+	if _tiempo >= largo:
 		if _bucle:
-			_tiempo = fmod(_tiempo, anim.length)
+			_tiempo = fmod(_tiempo, largo)
 		elif _volver_a != "":
 			reproducir(_volver_a, true)
-			anim = _animaciones[_actual]
 		else:
-			_tiempo = anim.length
+			_tiempo = largo
 			_peso_objetivo = 0.0
+	_aplicar(_actual, _tiempo, _peso)
+
+
+func _aplicar(nombre: String, tiempo: float, peso: float) -> void:
 
 	var skel := get_skeleton()
-	for par in _pistas.get(_actual, []):
-		var q := anim.rotation_track_interpolate(par[0], _tiempo)
-		skel.set_bone_pose_rotation(par[1], q)
+	var anim := _animaciones[nombre]
+	var base: Array = _pistas_base.get(nombre, [])
+
+	for par in _pistas.get(nombre, []):
+		var hueso: int = par[1]
+		var q := anim.rotation_track_interpolate(par[0], tiempo)
+		if hueso == _idx_base and not base.is_empty():
+			# El torso apunta como en la animación aunque las piernas muevan la cadera.
+			var quiero := Quaternion.IDENTITY
+			var tengo := Quaternion.IDENTITY
+			for i in base.size():
+				quiero *= anim.rotation_track_interpolate(base[i], tiempo)
+				tengo *= skel.get_bone_pose_rotation(_idx_padres[i])
+			q = (tengo.inverse() * quiero * q).normalized()
+		if peso < 1.0:
+			q = skel.get_bone_pose_rotation(hueso).slerp(q, peso)
+		skel.set_bone_pose_rotation(hueso, q)

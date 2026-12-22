@@ -8,7 +8,7 @@ Organizado por función (cada carpeta tiene sus escenas, scripts y modelos junto
 ```
 res://
 ├── jugador/               jugador.tscn, jugador.gd, capa_defensa.gd
-│   └── modelo/            PersonajeT001.glb, PersonajeT001_defensa.glb (bloqueo/parry), personaje_t_001.tscn
+│   └── modelo/            PersonajeT002.glb, animaciones_defensa.glb (bloqueo/parry), personaje_t_002.tscn
 ├── armas/                 datos_arma.gd, datos_ataque.gd, hacha/espada/pico/lanza.tres
 │   └── modelos/           Hacha.glb, espada.tscn, pico.tscn, lanza.tscn
 ├── enemigos/              enemigo.gd, enemigo_bandido/bruto/acechador.tscn
@@ -29,6 +29,9 @@ res://
 ```
 
 ## Mundo de prueba (supervivencia)
+
+**Materiales ilimitados:** en el mundo de prueba fabricar y construir es gratis (Inspector →
+`materiales_ilimitados`; desmárcalo para probar la supervivencia de verdad). En la isla no se aplica.
 
 `mundo/prueba/mundo_prueba.tscn` se genera a partir de una **semilla** (Inspector → `semilla`):
 
@@ -178,8 +181,8 @@ en el grupo *Comida* del objeto.
 | Control | Acción |
 |---|---|
 | Clic izquierdo | Combo ligero (puedes moverte muy despacio mientras atacas) (corriendo: ataque en carrera · en el aire: ataque aéreo) |
-| Clic derecho | Combo pesado · a mitad del combo ligero: **remate** |
-| 1 – 5, Q | Cambiar de arma |
+| Clic derecho | Combo pesado · a mitad del combo ligero: **remate** · con el **arpón**: lanzarlo y, otra vez, tirón |
+| 1 – 9, Q | Cambiar de arma |
 | I | Inventario y fabricación (el juego no se pausa) |
 | B | Modo construcción (necesitas un martillo) |
 | E | Usar (abrir puertas) |
@@ -190,6 +193,25 @@ en el grupo *Comida* del objeto.
 | Ctrl izq. | Esquivar rodando (invulnerable al inicio). Sin dirección = paso atrás. Cancela el final de un ataque |
 | Tab / clic rueda | Fijar objetivo (lock-on) |
 | F (mantener) | Bloquear (los brazos suben a la guardia y puedes caminar despacio). Pulsarlo **justo antes** del golpe = **parada**: el enemigo queda aturdido y expuesto, y tu siguiente golpe es **crítico** |
+
+### Armas Thule
+Se fabrican en el banco. En la arena `mundo/mundo.tscn` (F6) ya las tienes todas en las teclas 3 a 7.
+
+| Arma | Clic izquierdo | Clic derecho | Extra |
+|---|---|---|---|
+| **Arpón Unaak** | 3 golpes a dos manos | Lanzar (mantén para apuntar) · otra vez: un tirón que trae al enemigo | El propulsor cuelga de la cintura |
+| **Lanza polar Anguvigaq** | Estocada, golpe ascendente, estocada profunda | Clavado polar | Corriendo: embestida |
+| **Cuchillo Pana** | Tajo, reverso, estocada baja | Picahielo: clava y arranca (dos golpes) | Corriendo: barrido agachado |
+| **Arco de tendón** | Disparo rápido (puedes moverte) | Disparo cargado | Flechas infinitas por ahora |
+| **Tambor Cauyaq** | Dos pulsos y doble redoble | Retumbo de Sila: onda de 360° | Derecho a mitad del combo: Cadencia del Yua, suelta un espíritu que atraviesa |
+
+- Cada arma tiene su postura, bloqueo y parada propios (`anim_reposo`, `anim_bloqueo`, `anim_parada` en su `.tres`).
+  La postura se mezcla por encima de caminar y correr (`jugador/capa_defensa.gd`).
+- Las animaciones están en `PersonajeT002` (`Lanza_*`, `Cuchillo_*`, `Arpon_*`, `Arco_*`, `Tambor_*`, `Lanzar`, `Tirar`).
+  Los huesos `Arma.R` y `Arma.L` llevan el arma dentro de cada puño.
+- Cualquier ataque puede disparar algo (`proyectil`), abrir una onda (`onda`) o golpear dos veces (`frame_segundo_golpe`).
+- Arpón: `jugador/lanzador.gd` y `armas/cuerda.gd`. Cada enemigo tiene `resistencia_tiron` (0 = llega hasta ti, 1 = no se mueve).
+- Al reimportar `PersonajeT002.glb`, deja desactivado *Remove Immutable Tracks*: si no, las manos se quedan con la pose del arma anterior.
 
 ### Crear un arma nueva
 1. Duplica `armas/hacha.tres` (o `espada.tres`).
@@ -227,11 +249,128 @@ Si los ojos brillan **morados**, el ataque es **imparable**: no se puede bloquea
 
 ## Isla con biomas
 
-- `mundo/isla/isla.tscn`: isla de unos 2 km con biomas. Se juega desde el menú: Nueva partida → Isla con biomas. Si la abres con **F6** usa la partida «Pruebas de la isla», con F2 para saltar al siguiente bioma y F4 para empezar otra isla.
-- La partida guarda la semilla y lo que cambió (talado, recogido, derrotado, construido). Si cambias el relieve o la población de un bioma en su `.tres`, las islas ya empezadas también cambian: las construcciones pueden quedar enterradas o flotando.
-- `mundo/biomas/visor_mapas.tscn`: mapa visto desde arriba para probar semillas (F6; Espacio = otra semilla).
-- `mundo/biomas/datos/*.tres`: un archivo por bioma (distancia al inicio, relieve, colores). Para crear otro, duplica uno y cámbiale el `id`.
+- `mundo/isla/isla.tscn`: isla de 2,4, 4 o 6 km (pequeña, mediana o grande): pradera inicial, anillo de tier 1, anillo de tier 2 y 2 zonas especiales entre ambos (ver «Tiers y dificultad»). Se juega desde el menú: Nueva partida → Isla con biomas. Si la abres con **F6** usa la partida «Pruebas de la isla», con F2 para saltar al siguiente bioma, F6 para lanzar su evento climático, F7 para ir a la siguiente ruina, F10 para ir al siguiente jefe, F11 para cambiar de tamaño y F4 para empezar otra isla.
+- La partida guarda la semilla y lo que cambió (talado, recogido, derrotado, construido). Si cambias el relieve, el reparto o la población de un bioma, las islas ya empezadas también cambian: las construcciones pueden quedar enterradas o flotando.
+- `mundo/biomas/visor_mapas.tscn`: mapa visto desde arriba para probar semillas y tamaños (F6; Espacio = otra semilla).
+- Los biomas salen de `biomes/biomes_config.json` (ver «Núcleo de biomas»). Solo la pradera inicial tiene ficha propia: `mundo/biomas/datos/pradera.tres`.
+- `mundo/biomas/biomas_isla.gd`: adapta esos biomas a la isla. Su tabla `VIDA` pone las plantas, la hierba y los enemigos de cada uno (provisional, con las mallas actuales).
 - `mundo/biomas/mapa_biomas.gd`: decide bioma y altura en cada punto. `mundo/isla/terreno_trozos.gd`: crea y borra trozos de 64 m alrededor del jugador en hilos aparte.
-- **Vida de cada bioma** (en su `.tres`, grupo *Vida*): `poblacion` (árboles, rocas, arbustos y objetos sueltos, con cantidad por trozo, agrupación y tinte), `hierba`, `flores`, `enemigos` y `enemigos_por_trozo`.
+- **Vida de cada bioma** (tabla `VIDA`; la pradera, en su `.tres`): `poblacion` (árboles, rocas, arbustos y objetos sueltos, con cantidad por trozo, agrupación y tinte), `hierba`, `flores`, `enemigos` y `enemigos_por_trozo`.
 - `mundo/isla/vida_isla.gd`: dibuja la vegetación en lotes y solo convierte en objetos reales los que tienes a menos de 22 m. Enemigos: como mucho 10 a la vez, y duermen a más de 46 m.
 - `mundo/isla/hierba_isla.gd`: hierba y flores en celdas de 16 m que se reutilizan al andar.
+
+## Núcleo de biomas (Fase 1)
+
+```
+biomes/biomes_config.json     todos los valores calibrados
+biomes/overrides/             .tres opcionales: mandan sobre el JSON
+scripts/world/BiomeData.gd          ficha de un bioma (Resource)
+scripts/world/BiomeDatabase.gd      lee el JSON y los .tres, y avisa de los errores
+scripts/world/BiomeClassifier.gd    (x, z) -> bioma dominante y hasta 4 pesos de mezcla
+scripts/world/BiomeSample.gd        ese resultado
+scripts/world/WorldRoot.gd          raíz del mundo grande
+scripts/world/BiomeMapPreview.gd    mapa de prueba
+scripts/world/ExportBiomesToTres.gd pasa el JSON a .tres
+scenes/world/world_root.tscn        F6: mapa (Espacio semilla, R releer JSON, rueda zoom)
+shaders/terrain_biome_blend.gdshader     suelo triplanar (Fase 2)
+assets/blender_exports/<id>/        ruinas y vestigios (Fase 3): los .glb con el nombre de *_kits se cargan solos
+```
+
+**Iterar rápido:** edita el JSON con `world_root.tscn` abierta y pulsa R. Para usar el Inspector, ejecuta
+`ExportBiomesToTres.gd` (Archivo → Ejecutar) y edita el `.tres` del bioma.
+
+| Quiero cambiar | Parámetro |
+|---|---|
+| Cuánto ocupa un bioma | `selection_bias` (más alto = más) |
+| Dónde aparece | `temperature_range`, `humidity_range`, `elevation_range`, `continentality_range`, `ruggedness_range` |
+| Tamaño de todos los biomas | `world.scale` (la isla usa anillos: `world.tiers`) |
+| Anchura de las fronteras | `world.blend_sharpness` (más alto = más estrechas) |
+| Cantidad de mar | `world.sea_threshold` |
+| Dónde empieza el endgame | `world.cataclysm_distance` y `cataclysm_range` de cada zona |
+| Color del suelo y la roca | `ground_color`, `cliff_color` |
+| Silueta del terreno | `base_height`, `height_amplitude`, `ridge_strength` |
+
+## Terreno, clima y peligros (Fase 2)
+
+Funciona en la isla. El generador por trozos es `mundo/isla/terreno_trozos.gd` (WorkerThreadPool, 4 niveles de
+detalle, colisión HeightMapShape3D cerca del jugador).
+
+- **Relieve** (`mapa_biomas.gd`): terrazas (`terrace_sharpness`), dunas (`relief_noise: dunes`) y cenotes (`karst`). Las terrazas dejan rampas para poder subir.
+- **Shader** (`shaders/terrain_biome_blend.gdshader`): color, roca y tipo de superficie (`surface`: soil, sand, snow, cracked) llegan por vértice. Las paredes usan triplanar. Las texturas se crean con `shaders/textures/generar_texturas.gd`.
+- **Clima** (`scripts/world/BiomeHazardController.gd`): mezcla los peligros de los biomas cercanos en `HazardState`, avisa y lanza el evento de cada uno, y pone niebla, partículas (`WeatherParticles.gd`) y zonas peligrosas (`BiomeHazardZone.gd`).
+- **Jugador** (`jugador/exposicion.gd`): frío, calor y mojado, de 0 a 100. A partir de 50 la estamina se recupera peor; a 100 se pierde vida.
+
+| Peligro | Qué hace | Cómo se combate |
+|---|---|---|
+| Frío | Más rápido de noche, mojado o en ventisca | Fogata encendida, techo, haber comido |
+| Calor | Más rápido corriendo o peleando | Agua, techo, noche |
+| Viento | Desvía las flechas | Arpón, tambor o cuerpo a cuerpo |
+| Espesura | Frena las flechas a distancia | Acercarse |
+| Barro y agua | Frenan, y más con armas pesadas | Arma ligera |
+| Polvo, arena, ventisca | Apagan las fogatas sin techo | Construir un techo |
+| Gas, géiser, suelo que cede, rayo | Daño dentro del círculo, con aviso | Salir del círculo (el rayo también se esquiva) |
+| Niebla | Se ve poco, y los enemigos también te ven menos | |
+| Hojarasca | Los enemigos te detectan desde más lejos | |
+
+**Ajustar:** todo el ritmo de frío y calor, `RITMO` en `exposicion.gd`; cada bioma, grupo *Peligros* del JSON
+(`cold_rate`, `heat_rate`, `event_interval`, `event_duration`, `event_visibility`, `pocket_damage`...); aspecto del
+suelo, parámetros del shader. `closed_armor_heat_multiplier`, `corrosion_multiplier`, `water_level` y `snow_line`
+todavía no hacen nada: los dos primeros esperan a que haya armaduras y desgaste.
+
+## Ruinas y vestigios (Fase 3)
+
+84 piezas hechas con Blender: 51 ruinas y 33 vestigios, de la cultura de cada bioma.
+
+```
+tools/blender/ruin_kit.py        librería: muros, pirámides, escaleras, postes, vasijas...
+tools/blender/biomas/<id>.py     las piezas de cada bioma
+tools/blender/build_ruins.py     las genera, guarda los .blend y exporta los .glb
+assets/blender_exports/kits.json radio, alto y sitio del vestigio de cada ruina (lo escribe el script)
+mundo/isla/ruinas_isla.gd        pone las ruinas cercanas y lleva la cuenta de vestigios
+supervivencia/vestigio.gd        la reliquia que se recoge con E
+```
+
+Regenerar un bioma (sin nombres, todos):
+
+```
+blender -b --factory-startup --python tools/blender/build_ruins.py -- selva_karstica
+```
+
+- **Escala y origen:** 1 unidad = 1 metro, origen en la base. En la isla se agrandan 1,4 veces (`ESCALA_RUINAS`), porque el personaje mide 2,5 m.
+- **Colisión:** cada ruina lleva una malla `-colonly` sencilla. Las escaleras chocan como rampas, para subir andando.
+- **Materiales:** `Ruina_piedra`, `_madera`, `_metal` y `_pulido`; el color va por vértice (atributo `Col`).
+- **Retocar a mano:** los .blend están en `modelos_fuente/ruinas/`, fuera del proyecto. El script los vuelve a crear, así que guarda tu versión con otro nombre y expórtala encima del .glb.
+- **Reparto** (`mapa_biomas.gd`): como mucho una ruina cada 256 m, en el sitio más llano, y el terreno se allana debajo. `poi_spacing` (más bajo = más ruinas) y `vestige_chance`, en el JSON.
+- **Guardianes:** dos enemigos del bioma junto a cada ruina.
+- **Vestigios:** el primero de la tundra o del glaciar enseña las recetas Thule; los demás dan sílex y resina. Cuáles has encontrado se guarda en la partida.
+
+## Tiers y dificultad
+
+La isla se reparte en anillos (`mundo/biomas/anillos.gd`): tier 0 en el centro, tier 1 alrededor y tier 2 hasta la
+costa. El orden dentro de cada anillo sale de la semilla. Las zonas especiales son manchas entre el tier 1 y el 2.
+Fiordos tiene un lago hondo (no se cruza) y Archipiélago uno que se vadea, con islas. El clasificador por clima
+(`BiomeClassifier`) ya solo lo usa `world_root.tscn`.
+
+**Niveles** (`mundo/isla/dificultad.gd`): dos contadores, no un decimal. 1,0 = 100 %, 0,1 = 10 %, 0,10 = 100 %.
+
+- Matar al jefe de un bioma sube su tier en 0,1.
+- El primer jefe de un tier sube los tiers más bajos en 1,0; los siguientes, en 0,1.
+- La pradera no cambia nunca. Los especiales suben como el tier 1 y no tienen jefe.
+
+| Quiero cambiar | Dónde (`biomes/biomes_config.json`, `world`) |
+|---|---|
+| Nivel inicial, vida o ataque de un tier | `tiers` → `level`, `health`, `damage` |
+| Tamaño de los anillos | `tiers` → `ring_end` (parte del radio) |
+| Añadir un tier 3 | una línea más en `tiers` y `tier: 3` en sus biomas |
+| Especiales | `specials` → `level`, `radius`, `after_tier`, `grows_as_tier` |
+| Mover un bioma de tier, hacerlo especial, ponerle lago | `tier`, `special`, `lake_radius`, `lake_deep` del bioma |
+
+- **Jefes** (`mundo/isla/jefes_isla.gd`): 16 provisionales, uno por bioma con tier 1 o 2. No reaparecen. Vida y daño de base: `VIDA` y `DANO`.
+- **Interfaz** (`ajustes/opciones.gd`): la vida y el daño de los enemigos y el panel de dificultad se quitan en Ajustes o en el menú de pausa.
+- **Partidas:** si el mapa vuelve a cambiar mucho, sube `VERSION_MAPA` en `guardado.gd`: las partidas anteriores de la isla salen como obsoletas y no se abren (no se borran).
+
+## Mapa, minimapa y tamaño de la isla
+
+- `ui/mapa_isla.gd`: minimapa bajo la hora (se quita en Ajustes) y mapa grande con **M**, que pausa el juego. Rueda para acercar, arrastrar para mover, y al pasar el ratón dice el bioma. Enseña inicio, jefes, ruinas y jugador; por ahora no hay zonas ocultas.
+- La isla se dibuja una vez en segundo plano al empezar (`mundo/biomas/dibujo_mapa.gd`), sin guardar bloques de terreno.
+- **Tamaños** (`Isla.TAMANOS`): se eligen en Nueva partida y se guardan con ella. Añadir otro es una línea más. Los anillos, lagos, especiales y la costa crecen con el radio; el relieve y las ruinas no, así que una isla grande tiene más ruinas, no ruinas mayores.

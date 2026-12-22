@@ -18,7 +18,7 @@ const DISTANCIA_DORMIR := 46.0
 ## Más lejos que esto, el modelo se anima a menos imágenes por segundo y no da sombra.
 const DISTANCIA_ANIM_COMPLETA := 22.0
 
-enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, ATURDIDO, MUERTO }
+enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, ATURDIDO, MUERTO, ATRAIDO }
 
 @export var nombre_enemigo: String = "Bandido"
 
@@ -28,6 +28,8 @@ enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, 
 @export var aguante: float = 20.0
 @export var tiempo_aturdido: float = 0.6
 @export var tiempo_reaparecer: float = 8.0
+## Cuánto aguanta el tirón del arpón: 0 = llega hasta ti, 1 = no se mueve del sitio.
+@export_range(0.0, 1.0, 0.05) var resistencia_tiron: float = 0.0
 
 @export_group("Movimiento")
 @export var velocidad_caminar: float = 1.5
@@ -101,6 +103,15 @@ enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, 
 ## Altura del modelo en metros (para el marcador de objetivo fijado).
 @export var altura_modelo: float = 3.2
 
+## Ha muerto (los jefes suben la dificultad con esto).
+signal derrotado
+
+var es_jefe := false
+## De qué bioma es. Decide cuánto lo multiplica la dificultad; null = no se multiplica.
+var bioma: BiomeData
+var _vida_base := 0.0
+var _dano_base := 0.0
+
 var estado: Estado = Estado.PATRULLA
 var tiempo_estado := 0.0
 var vida: float
@@ -116,6 +127,9 @@ var golpes_restantes := 0
 var posicion_inicial: Vector3
 var destino_patrulla: Vector3
 var empuje_actual := Vector3.ZERO
+var _vel_atraccion := Vector3.ZERO
+var _t_atraccion := 0.0
+var _aturdido_al_caer := 0.9
 
 # Pizarra (blackboard) de percepción: la escribe _percibir(), la leen los estados.
 var puede_ver := false
@@ -135,13 +149,21 @@ var brazo: Node3D
 var material_cuerpo: StandardMaterial3D
 var material_ojos: StandardMaterial3D
 var etiqueta: Label3D
+## Metros a los que se lee la etiqueta.
+const VER_ETIQUETA := 25.0
+var _golpeado := false
 
 
 func _ready() -> void:
 
 	add_to_group("enemigos")
 
+	_vida_base = vida_max
+	_dano_base = dano
 	vida = vida_max
+	if bioma and Dificultad.activa:
+		aplicar_dificultad()
+		Dificultad.activa.cambio.connect(func(_t: String) -> void: aplicar_dificultad())
 	posicion_inicial = global_position
 	destino_patrulla = posicion_inicial
 	altura_marcador = 2.6 * escala
@@ -155,9 +177,14 @@ func _ready() -> void:
 
 	etiqueta = Label3D.new()
 	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiqueta.position.y = 2.3 * escala
-	etiqueta.font_size = 40
-	etiqueta.outline_size = 8
+	etiqueta.position.y = maxf(2.3 * escala, altura_marcador + 0.1)
+	if es_jefe:
+		etiqueta.modulate = Color(1.0, 0.8, 0.35)
+		etiqueta.font_size = 84
+	etiqueta.font_size = 60
+	etiqueta.outline_size = 14
+	# Crece hacia arriba: así no tapa la cabeza.
+	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	etiqueta.visible = false
 	add_child(etiqueta)
 
@@ -199,6 +226,7 @@ func _physics_process(delta: float) -> void:
 	if _t_percepcion <= 0.0 and not muerto:
 		_t_percepcion = intervalo_percepcion
 		_percibir()
+		_refrescar_etiqueta()
 
 	var deseada := Vector3.ZERO
 
@@ -223,6 +251,8 @@ func _physics_process(delta: float) -> void:
 				_cambiar_estado(Estado.PERSEGUIR)
 		Estado.MUERTO:
 			pass
+		Estado.ATRAIDO:
+			deseada = _volar_atraido()
 
 	velocity.x = deseada.x + empuje_actual.x
 	velocity.z = deseada.z + empuje_actual.z
@@ -261,6 +291,12 @@ func _cambiar_estado(nuevo: Estado) -> void:
 			_mover_brazo(0.0, 0.3)
 			_inclinar(0.0, 0.3)
 
+		Estado.ATRAIDO:
+			# Sale despedido de frente, con el cuerpo vencido hacia el tirón.
+			_brillo_ojos(false)
+			_mover_brazo(-110.0, 0.12)
+			_inclinar(32.0, 0.12)
+
 		Estado.ATURDIDO:
 			_brillo_ojos(false)
 			_mover_brazo(20.0, 0.1)
@@ -273,6 +309,16 @@ func _cambiar_estado(nuevo: Estado) -> void:
 
 func _jugador_disponible() -> bool:
 	return jugador != null and not jugador.get("muerto")
+
+
+## Ajusta vida y ataque a la dificultad de su tier. Si está herido, conserva la proporción.
+func aplicar_dificultad() -> void:
+	if muerto or Dificultad.activa == null:
+		return
+	var parte := vida / vida_max
+	vida_max = roundf(_vida_base * Dificultad.activa.vida_de(bioma))
+	dano = _dano_base * Dificultad.activa.dano_de(bioma)
+	vida = vida_max * parte
 
 
 func _distancia_jugador() -> float:
@@ -376,7 +422,7 @@ func _buscar(delta: float) -> Vector3:
 
 func _en_combate() -> bool:
 	return estado in [Estado.PERSEGUIR, Estado.BUSCAR, Estado.PREPARAR,
-		Estado.ATACAR, Estado.RECUPERAR, Estado.ATURDIDO]
+		Estado.ATACAR, Estado.RECUPERAR, Estado.ATURDIDO, Estado.ATRAIDO]
 
 
 ## De lo barato a lo caro: distancia, cono de visión y por último un raycast.
@@ -388,6 +434,10 @@ func _percibir() -> void:
 
 	var hacia := jugador.global_position - global_position
 	var rango := rango_olvidar if _en_combate() else rango_vision
+	var clima := BiomeHazardController.active
+	if clima:
+		# La hojarasca te delata y la niebla te esconde.
+		rango = minf(rango * clima.noise_multiplier, maxf(clima.current_visibility * 0.8, 6.0))
 	if hacia.length_squared() > rango * rango:
 		return
 
@@ -552,12 +602,14 @@ func recibir_dano(cantidad: float, fuerza: Vector3, atacante: Node = null) -> vo
 func _morir() -> void:
 
 	muerto = true
+	derrotado.emit()
 	_cambiar_estado(Estado.MUERTO)
 	_brillo_ojos(false)
 	if _tween_inclinar:
 		_tween_inclinar.kill()
 	_mover_brazo(0.0, 0.3)
 	etiqueta.text = "%s derrotado" % nombre_enemigo
+	etiqueta.visible = true
 	collision_layer = 0
 
 	if raiz_visual:
@@ -578,6 +630,7 @@ func _morir() -> void:
 	if raiz_visual:
 		raiz_visual.rotation_degrees.x = 0.0
 		raiz_visual.position.y = 0.0
+	_golpeado = false
 	etiqueta.visible = false
 	_cambiar_estado(Estado.PATRULLA)
 
@@ -600,8 +653,23 @@ func _girar_hacia(direccion: Vector3, delta: float) -> void:
 
 func _actualizar_etiqueta() -> void:
 	etiqueta.visible = true
+	_golpeado = true
+	_escribir_etiqueta()
+
+
+func _escribir_etiqueta() -> void:
 	var llenos := int(ceilf(clampf(vida / vida_max, 0.0, 1.0) * 10.0))
 	etiqueta.text = "%s\n%s%s" % [nombre_enemigo, "■".repeat(llenos), "□".repeat(10 - llenos)]
+	if Opciones.ver("ver_enemigos"):
+		etiqueta.text += "\nVida %d/%d   ·   Daño %d" % [ceili(vida), roundi(vida_max), roundi(dano)]
+
+
+## Con la opción puesta se ve siempre de cerca; si no, solo después de golpearlo.
+func _refrescar_etiqueta() -> void:
+	var cerca := _distancia_jugador() < (60.0 if es_jefe else VER_ETIQUETA)
+	etiqueta.visible = cerca and (_golpeado or es_jefe or Opciones.ver("ver_enemigos"))
+	if etiqueta.visible:
+		_escribir_etiqueta()
 
 
 func _numero_flotante(cantidad: float) -> void:
@@ -785,6 +853,47 @@ func recibir_parada(duracion: float) -> void:
 	tween.tween_property(aviso, "global_position:y", aviso.global_position.y + 0.8, duracion)
 	tween.tween_property(aviso, "modulate:a", 0.0, duracion)
 	tween.chain().tween_callback(aviso.queue_free)
+
+
+# =========================================================
+# TIRÓN DEL ARPÓN
+# =========================================================
+
+## Lo llama el arpón (jugador/lanzador.gd): un solo tirón que lo lanza por el aire hacia
+## el jugador. `impulso` es la velocidad inicial y `duracion` lo que tarda en caer.
+func atraer(impulso: Vector3, duracion: float, aturdido_al_caer: float, atacante: Node = null) -> void:
+
+	if muerto:
+		return
+
+	if atacante is Node3D:
+		jugador = atacante as Node3D
+		puede_ver = true
+		ultima_pos_conocida = jugador.global_position
+		# De cara a quien tira.
+		var hacia := jugador.global_position - global_position
+		if Vector2(hacia.x, hacia.z).length() > 0.1:
+			rotation.y = atan2(hacia.x, hacia.z)
+
+	empuje_actual = Vector3.ZERO
+	_vel_atraccion = Vector3(impulso.x, 0.0, impulso.z)
+	_t_atraccion = duracion
+	_aturdido_al_caer = aturdido_al_caer
+	_cambiar_estado(Estado.ATRAIDO)
+	velocity.y = impulso.y
+
+
+func _volar_atraido() -> Vector3:
+
+	var ha_caido := tiempo_estado > 0.12 and is_on_floor()
+	if ha_caido or tiempo_estado > _t_atraccion + 1.0:
+		dano_acumulado = 0.0
+		duracion_aturdido_actual = _aturdido_al_caer
+		_cambiar_estado(Estado.ATURDIDO)
+		return Vector3.ZERO
+
+	# Pasado el tiempo previsto ya no avanza (por si cae por un desnivel).
+	return _vel_atraccion if tiempo_estado <= _t_atraccion else Vector3.ZERO
 
 
 ## Nodo donde añadir efectos sueltos (números, avisos). Funciona aunque no haya escena principal.

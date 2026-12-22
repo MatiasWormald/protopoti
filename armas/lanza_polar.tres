@@ -1,0 +1,129 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://armas/datos_arma.gd" id="1_arma"]
+[ext_resource type="Script" path="res://armas/datos_ataque.gd" id="2_ataque"]
+[ext_resource type="PackedScene" path="res://armas/modelos/lanza_polar.tscn" id="3_modelo"]
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("2_ataque")
+nombre = "Estocada"
+animacion = &"Lanza_Golpe1"
+frame_golpe = 8.0
+frames_activos = 3.0
+frame_fin = 20.0
+velocidad = 1.15
+dano = 11.0
+empuje = 3.0
+hitstop = 0.03
+alcance = 1.8
+radio = 1.05
+angulo_arco = 50.0
+avance = 2.0
+estamina = 8.0
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("2_ataque")
+nombre = "Golpe ascendente"
+animacion = &"Lanza_Golpe2"
+frame_golpe = 8.0
+frames_activos = 3.0
+frame_fin = 20.0
+velocidad = 1.1
+dano = 12.0
+empuje = 4.0
+empuje_vertical = 1.5
+hitstop = 0.04
+alcance = 1.6
+radio = 1.2
+angulo_arco = 130.0
+avance = 1.5
+estamina = 9.0
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("2_ataque")
+nombre = "Estocada profunda"
+animacion = &"Lanza_Golpe3"
+frame_golpe = 11.0
+frames_activos = 4.0
+frame_fin = 30.0
+velocidad = 1.1
+dano = 20.0
+empuje = 8.0
+hitstop = 0.08
+alcance = 1.9
+radio = 1.3
+angulo_arco = 50.0
+avance = 7.0
+estamina = 13.0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2_ataque")
+nombre = "Clavado polar"
+animacion = &"Lanza_Pesado"
+frame_golpe = 17.0
+frames_activos = 3.0
+frame_fin = 38.0
+velocidad = 1.1
+dano = 32.0
+empuje = 1.0
+empuje_vertical = -4.0
+hitstop = 0.12
+alcance = 2.0
+radio = 1.0
+angulo_arco = 70.0
+avance = 4.0
+estamina = 20.0
+
+[sub_resource type="Resource" id="run"]
+script = ExtResource("2_ataque")
+nombre = "Embestida"
+animacion = &"Lanza_Golpe3"
+frame_golpe = 11.0
+frames_activos = 5.0
+frame_fin = 30.0
+velocidad = 1.15
+dano = 24.0
+empuje = 10.0
+hitstop = 0.09
+alcance = 1.9
+radio = 1.3
+angulo_arco = 50.0
+avance = 12.0
+estamina = 17.0
+
+[sub_resource type="Resource" id="air"]
+script = ExtResource("2_ataque")
+nombre = "Clavado en picado"
+animacion = &"Lanza_Pesado"
+frame_golpe = 17.0
+frames_activos = 4.0
+frame_fin = 38.0
+velocidad = 1.6
+dano = 26.0
+empuje = 3.0
+empuje_vertical = -3.0
+hitstop = 0.1
+alcance = 1.6
+radio = 1.1
+angulo_arco = 90.0
+impulso_vertical = -8.0
+estamina = 17.0
+
+[resource]
+script = ExtResource("1_arma")
+nombre = "Lanza polar Anguvigaq"
+modelo = ExtResource("3_modelo")
+agarre_en_puno = true
+transform_en_mano = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0, 0)
+anim_reposo = &"Lanza_Reposo"
+anim_bloqueo = &"Lanza_Bloqueo"
+anim_parada = &"Lanza_Parada"
+reduccion_bloqueo = 0.45
+estamina_por_dano = 0.75
+ventana_parada = 0.18
+aturdimiento_parada = 1.3
+multiplicador_critico = 2.5
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("l1"), SubResource("l2"), SubResource("l3")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("p1")])
+ataque_corriendo = SubResource("run")
+ataque_aereo = SubResource("air")

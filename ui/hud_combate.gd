@@ -12,6 +12,8 @@ var tiempo_golpe := 0.0
 
 # Supervivencia
 var caja_inventario: VBoxContainer
+## Hora, minimapa e inventario, arriba a la derecha.
+var columna_derecha: VBoxContainer
 var caja_avisos: VBoxContainer
 var etiqueta_hora: Label
 
@@ -74,6 +76,15 @@ func _ready() -> void:
 	barra_estamina = _crear_barra(Color(0.95, 0.8, 0.2), alto_barra_estamina)
 	caja.add_child(barra_estamina)
 
+	# Solo se ven cuando el clima aprieta.
+	barra_frio = _crear_barra(Color(0.45, 0.75, 1.0), 6.0)
+	barra_calor = _crear_barra(Color(1.0, 0.45, 0.15), 6.0)
+	etiqueta_clima = Label.new()
+	etiqueta_clima.add_theme_font_size_override("font_size", 13)
+	for control: Control in [barra_frio, barra_calor, etiqueta_clima]:
+		control.visible = false
+		caja.add_child(control)
+
 	_crear_panel_supervivencia()
 
 	# "E: abrir puerta" en el centro, algo por debajo de la mira.
@@ -89,7 +100,7 @@ func _ready() -> void:
 	add_child(etiqueta_interaccion)
 
 	var ayuda := Label.new()
-	ayuda.text = "Clic izq: ligero · Clic der: pesado/remate · Ctrl: esquivar · F: bloquear/parar · Tab: fijar · 1-5 / Q: arma · I: inventario · B: construir · E: usar · F5/F9: guardar/cargar · F3: calidad"
+	ayuda.text = "Clic izq: ligero · Clic der: pesado/remate (arpón: lanzar/tirón) · Ctrl: esquivar · F: bloquear/parar · Tab: fijar · 1-9 / Q: arma · I: inventario · M: mapa · B: construir · E: usar · F5/F9: guardar/cargar · F3: calidad"
 	ayuda.add_theme_font_size_override("font_size", 13)
 	ayuda.modulate = Color(1, 1, 1, 0.6)
 	caja.add_child(ayuda)
@@ -110,6 +121,29 @@ func set_estamina(valor: float, maximo: float) -> void:
 	barra_estamina.value = valor
 
 
+var _mira: Panel
+
+
+## Punto en el centro de la pantalla para apuntar (armas que se lanzan).
+func set_mira(mostrar: bool) -> void:
+	if _mira == null:
+		_mira = Panel.new()
+		var estilo := StyleBoxFlat.new()
+		estilo.bg_color = Color(1, 1, 1, 0.85)
+		estilo.border_color = Color(0, 0, 0, 0.6)
+		estilo.set_border_width_all(1)
+		estilo.set_corner_radius_all(4)
+		_mira.add_theme_stylebox_override("panel", estilo)
+		_mira.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_mira.set_anchors_preset(Control.PRESET_CENTER)
+		_mira.offset_left = -4.0
+		_mira.offset_top = -4.0
+		_mira.offset_right = 4.0
+		_mira.offset_bottom = 4.0
+		add_child(_mira)
+	_mira.visible = mostrar
+
+
 func set_arma(nombre: String, indice: int, total: int) -> void:
 	etiqueta_arma.text = "%s   [%d/%d]" % [nombre, indice + 1, total]
 
@@ -123,6 +157,77 @@ func set_vida(valor: float, maximo: float) -> void:
 	_ajustar_largo(barra_vida, maximo)
 	barra_vida.max_value = maximo
 	barra_vida.value = valor
+
+
+var _panel_dificultad: PanelContainer
+var _texto_dificultad: RichTextLabel
+var _dificultad_anterior := ""
+
+
+## Nivel de cada tier (Dificultad.resumen). Lista vacía = escondido. `donde` = bioma actual.
+func set_dificultad(lineas: Array, donde: BiomeData) -> void:
+	if _panel_dificultad == null:
+		_panel_dificultad = PanelContainer.new()
+		var fondo := StyleBoxFlat.new()
+		fondo.bg_color = Color(0, 0, 0, 0.45)
+		fondo.set_corner_radius_all(4)
+		fondo.set_content_margin_all(8)
+		_panel_dificultad.add_theme_stylebox_override("panel", fondo)
+		_panel_dificultad.position = Vector2(16, 76)
+		_panel_dificultad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_panel_dificultad)
+		_texto_dificultad = RichTextLabel.new()
+		_texto_dificultad.bbcode_enabled = true
+		_texto_dificultad.fit_content = true
+		_texto_dificultad.scroll_active = false
+		_texto_dificultad.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_texto_dificultad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_texto_dificultad.add_theme_font_size_override("normal_font_size", 14)
+		_texto_dificultad.add_theme_font_size_override("bold_font_size", 14)
+		_panel_dificultad.add_child(_texto_dificultad)
+	_panel_dificultad.visible = not lineas.is_empty()
+	if lineas.is_empty():
+		return
+	var texto := "[color=#ffcc59][b]Dificultad[/b][/color]"
+	for l: Dictionary in lineas:
+		var aqui: bool = donde != null and (donde.special if l["especial"] else (not donde.special and donde.tier == l["tier"]))
+		var n: Vector2i = l["nivel"]
+		var fila := "%s   %s  (%d %%)" % [l["nombre"], Dificultad.texto_nivel(n), roundi(Dificultad.multiplicador(n) * 100.0)]
+		if l["jefes"] > 0:
+			fila += "   jefes %d/%d" % [l["muertos"], l["jefes"]]
+		texto += "\n" + ("[b]▶ %s[/b]" % fila if aqui else "[color=#ffffffb0]    %s[/color]" % fila)
+	# Solo se reescribe si cambia: se llama en cada fotograma.
+	if texto != _dificultad_anterior:
+		_dificultad_anterior = texto
+		_texto_dificultad.text = texto
+
+
+var barra_frio: ProgressBar
+var barra_calor: ProgressBar
+var etiqueta_clima: Label
+
+
+## Frío, calor y mojado, de 0 a 100.
+func set_clima(frio: float, calor: float, mojado: float) -> void:
+	barra_frio.value = frio
+	barra_frio.visible = frio > 2.0
+	barra_calor.value = calor
+	barra_calor.visible = calor > 2.0
+	var partes: Array[String] = []
+	if frio > 2.0:
+		partes.append("Frío %d%%" % roundi(frio))
+	if calor > 2.0:
+		partes.append("Calor %d%%" % roundi(calor))
+	if mojado > 25.0:
+		partes.append("Mojado")
+	etiqueta_clima.text = "  ·  ".join(partes)
+	etiqueta_clima.visible = not partes.is_empty()
+
+
+## El minimapa va justo debajo de la hora.
+func poner_minimapa(m: Control) -> void:
+	columna_derecha.add_child(m)
+	columna_derecha.move_child(m, etiqueta_hora.get_index() + 1)
 
 
 func mostrar_dano() -> void:
@@ -153,6 +258,7 @@ func _crear_panel_supervivencia() -> void:
 	etiqueta_hora.add_theme_font_size_override("font_size", 22)
 	etiqueta_hora.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	columna.add_child(etiqueta_hora)
+	columna_derecha = columna
 
 	caja_inventario = VBoxContainer.new()
 	columna.add_child(caja_inventario)

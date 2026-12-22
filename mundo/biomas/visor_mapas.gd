@@ -1,6 +1,6 @@
 extends Control
 ## Visor para probar semillas: abre visor_mapas.tscn y pulsa F6.
-## Espacio = otra semilla. Al pasar el ratón dice el bioma y la altura.
+## Espacio = otra semilla. Arriba a la derecha se elige el tamaño de la isla.
 
 const LADO := 320
 
@@ -11,6 +11,7 @@ var textura: ImageTexture
 var vista: TextureRect
 var campo: LineEdit
 var info: Label
+var tamano := "mediano"
 
 
 func _ready() -> void:
@@ -38,6 +39,15 @@ func _ready() -> void:
 	var panel := VBoxContainer.new()
 	panel.add_theme_constant_override("separation", 10)
 	margen.add_child(panel)
+	var tamanos := OptionButton.new()
+	tamanos.focus_mode = FOCUS_NONE
+	for clave: String in Isla.TAMANOS:
+		tamanos.add_item(Isla.TAMANOS[clave][0])
+	tamanos.select(1)
+	tamanos.item_selected.connect(func(i: int) -> void:
+		tamano = Isla.TAMANOS.keys()[i]
+		generar(mapa.semilla))
+	panel.add_child(tamanos)
 	var titulo := Label.new()
 	titulo.text = "Semilla"
 	panel.add_child(titulo)
@@ -70,7 +80,7 @@ func _ready() -> void:
 
 func generar(semilla: int) -> void:
 	campo.text = str(semilla)
-	mapa = MapaBiomas.new(semilla)
+	mapa = MapaBiomas.new(semilla, Isla.TAMANOS[tamano][1])
 	imagen = Image.create_empty(LADO, LADO, false, Image.FORMAT_RGB8)
 	imagen.fill(DibujoMapa.MAR_HONDO)
 	textura = ImageTexture.create_from_image(imagen)
@@ -84,7 +94,8 @@ func _process(_delta: float) -> void:
 		return
 	var limite := Time.get_ticks_msec() + 12
 	while fila < LADO and Time.get_ticks_msec() < limite:
-		DibujoMapa.pintar_fila(imagen, mapa, fila)
+		var tira := Image.create_from_data(LADO, 1, false, Image.FORMAT_RGB8, DibujoMapa.fila_rgb(mapa, fila, LADO))
+		imagen.blit_rect(tira, Rect2i(0, 0, LADO, 1), Vector2i(0, fila))
 		fila += 1
 	textura.update(imagen)
 

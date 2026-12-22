@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DatosReceta" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/datos_receta.gd" id="1"]
+[ext_resource type="Resource" path="res://armas/tambor_cauyaq.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Tambor Cauyaq"
+ingredientes = Dictionary[String, int]({"rama": 6, "madera": 4, "resina": 4})
+estacion = "banco"
+arma = ExtResource("2")

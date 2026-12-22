@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://armas/modelos/Tambor.glb" id="1_malla"]
+
+[node name="Tambor" type="Node3D"]
+
+[node name="Malla" parent="." instance=ExtResource("1_malla")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 0.693, 0)

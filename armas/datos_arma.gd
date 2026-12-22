@@ -15,6 +15,22 @@ extends Resource
 ## "pico" pica rocas a daño completo. Con otra herramienta el recurso recibe menos daño.
 @export_enum("ninguna", "hacha", "pico", "espada") var tipo_herramienta: String = "ninguna"
 
+@export_group("Manos y postura")
+## El modelo tiene su origen en la empuñadura y +Y hacia la punta: se coloca en el centro del puño.
+@export var agarre_en_puno: bool = false
+## El modelo principal va en la mano izquierda (arco, tambor).
+@export var en_mano_izquierda: bool = false
+## Modelo para la otra mano (la baqueta del tambor). Siempre va en el puño.
+@export var modelo_secundario: PackedScene
+@export var transform_secundario: Transform3D = Transform3D.IDENTITY
+## Animación en bucle de cómo se sujeta el arma (vacío = la de siempre).
+@export var anim_reposo: StringName = &""
+## Animaciones propias de bloqueo y parada (vacío = las de siempre).
+@export var anim_bloqueo: StringName = &""
+@export var anim_parada: StringName = &""
+## Muestra el punto de mira.
+@export var con_mira: bool = false
+
 @export_group("Movimientos")
 ## Click izquierdo repetido. Cada elemento es un golpe del combo.
 @export var combo_ligero: Array[DatosAtaque] = []
@@ -38,6 +54,32 @@ extends Resource
 @export var aturdimiento_parada: float = 1.5
 ## Multiplicador de daño contra enemigos expuestos (aturdidos por una parada).
 @export var multiplicador_critico: float = 2.0
+
+@export_group("Lanzamiento")
+## El clic derecho la lanza atada a una cuerda; otro clic derecho trae al enemigo de un tirón.
+## Con esto activado no se usan combo_pesado ni remate.
+@export var lanzable: bool = false
+@export var dano_lanzamiento: float = 12.0
+@export var estamina_lanzar: float = 12.0
+@export var estamina_tiron: float = 12.0
+## Metros que da la cuerda.
+@export var alcance_lanzamiento: float = 18.0
+## Metros por segundo del arma en el aire.
+@export var velocidad_lanzamiento: float = 42.0
+## Metros por segundo a los que llega volando el enemigo.
+@export var velocidad_tiron: float = 16.0
+## Segundos que queda aturdido al caer a tus pies.
+@export var aturdimiento_tiron: float = 0.9
+## Cómo queda el arma en el puño al lanzarla (apuntando hacia delante).
+@export var transform_al_lanzar: Transform3D = Transform3D.IDENTITY
+## Propulsor: va colgado a la cintura y pasa a la mano derecha al lanzar.
+@export var modelo_propulsor: PackedScene
+@export var transform_propulsor: Transform3D = Transform3D.IDENTITY
+@export var transform_propulsor_cintura: Transform3D = Transform3D.IDENTITY
+## Distancia del agarre (origen del modelo) a la punta, en unidades del modelo (eje +Y).
+@export var largo_punta: float = 1.6
+## Punto del modelo donde va atada la cuerda.
+@export var atadura_cuerda: Vector3 = Vector3(0, 0.43, 0)
 
 @export_group("Estadísticas")
 ## Multiplica la velocidad de movimiento mientras tienes el arma equipada.

@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://armas/proyectil.gd" id="1_p"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_nucleo"]
+shading_mode = 0
+albedo_color = Color(0.75, 0.95, 1, 1)
+
+[sub_resource type="SphereMesh" id="Esfera_nucleo"]
+material = SubResource("Mat_nucleo")
+radius = 0.22
+height = 0.7
+radial_segments = 10
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_halo"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(0.3, 0.7, 1, 0.35)
+
+[sub_resource type="SphereMesh" id="Esfera_halo"]
+material = SubResource("Mat_halo")
+radius = 0.5
+height = 1.5
+radial_segments = 12
+rings = 6
+
+[node name="Espiritu" type="Node3D"]
+script = ExtResource("1_p")
+caida = 0.0
+radio = 0.8
+atraviesa = true
+largo_punta = 0.4
+
+[node name="Nucleo" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Esfera_nucleo")
+
+[node name="Halo" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Esfera_halo")
+
+[node name="Luz" type="OmniLight3D" parent="."]
+light_color = Color(0.45, 0.8, 1, 1)
+light_energy = 2.0
+omni_range = 5.0

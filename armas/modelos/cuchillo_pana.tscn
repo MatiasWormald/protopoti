@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://armas/modelos/Cuchillo_Pana.glb" id="1_malla"]
+
+[node name="CuchilloPana" type="Node3D"]
+
+[node name="Malla" parent="." instance=ExtResource("1_malla")]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 0, 0)

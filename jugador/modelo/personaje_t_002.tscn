@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://jugador/modelo/PersonajeT002.glb" id="1_t002"]
+
+[node name="PersonajeT002" instance=ExtResource("1_t002")]
+
+[node name="ManoDerecha" type="BoneAttachment3D" parent="Esqueleto/Skeleton3D" index="2"]
+bone_name = "Arma.R"
+
+[node name="Agarre" type="Node3D" parent="Esqueleto/Skeleton3D/ManoDerecha"]
+transform = Transform3D(0.02552, -0.99655, 0.07901, 0.30311, 0.08303, 0.94933, -0.95261, -0.00028, 0.30418, 0.48858, -0.02574, -0.09588)
+
+[node name="Puno" type="Node3D" parent="Esqueleto/Skeleton3D/ManoDerecha"]
+
+[node name="ManoIzquierda" type="BoneAttachment3D" parent="Esqueleto/Skeleton3D" index="3"]
+bone_name = "Arma.L"
+
+[node name="Puno" type="Node3D" parent="Esqueleto/Skeleton3D/ManoIzquierda"]
+
+[node name="Cintura" type="BoneAttachment3D" parent="Esqueleto/Skeleton3D" index="4"]
+bone_name = "Cadera"

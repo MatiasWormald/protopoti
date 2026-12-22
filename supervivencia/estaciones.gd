@@ -56,6 +56,7 @@ static func armar_fogata(cuerpo: StaticBody3D) -> void:
 	mat_llama.emission_energy_multiplier = 2.0
 	llama.material = mat_llama
 	fuego.mesh = llama
+	fuego.name = "Fuego"
 	cuerpo.add_child(fuego)
 
 	var luz := LuzParpadeante.new()
@@ -68,6 +69,18 @@ static func armar_fogata(cuerpo: StaticBody3D) -> void:
 	luz.shadow_enabled = Calidad.actual()["sombra_fogata"]
 	luz.position.y = 0.8
 	cuerpo.add_child(luz)
+
+
+## Apaga o enciende una fogata (lo hacen las tormentas cuando no tiene techo).
+## Apagada no calienta ni sirve para cocinar.
+static func encender(fogata: Node3D, encendida: bool) -> void:
+	fogata.set_meta("apagada", not encendida)
+	var fuego := fogata.get_node_or_null("Fuego") as CPUParticles3D
+	if fuego:
+		fuego.emitting = encendida
+	var luz := fogata.get_node_or_null("Luz") as Light3D
+	if luz:
+		luz.visible = encendida
 
 
 static func armar_banco(cuerpo: StaticBody3D) -> void:

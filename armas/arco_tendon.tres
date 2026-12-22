@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="DatosArma" format=3]
+
+[ext_resource type="Script" path="res://armas/datos_arma.gd" id="1_arma"]
+[ext_resource type="Script" path="res://armas/datos_ataque.gd" id="2_ataque"]
+[ext_resource type="PackedScene" path="res://armas/modelos/arco.tscn" id="3_modelo"]
+[ext_resource type="PackedScene" path="res://armas/modelos/flecha_disparada.tscn" id="4_flecha"]
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("2_ataque")
+nombre = "Disparo rápido"
+animacion = &"Arco_Rapido"
+frame_golpe = 11.0
+frames_activos = 3.0
+frame_fin = 28.0
+velocidad = 1.25
+frame_cancelar = 25.0
+dano = 11.0
+empuje = 2.0
+hitstop = 0.02
+permite_moverse = true
+estamina = 8.0
+proyectil = ExtResource("4_flecha")
+velocidad_proyectil = 42.0
+alcance_proyectil = 45.0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2_ataque")
+nombre = "Disparo cargado"
+animacion = &"Arco_Cargado"
+frame_golpe = 33.0
+frames_activos = 3.0
+frame_fin = 51.0
+velocidad = 1.3
+frame_cancelar = 47.0
+dano = 30.0
+empuje = 7.0
+hitstop = 0.08
+estamina = 18.0
+proyectil = ExtResource("4_flecha")
+velocidad_proyectil = 62.0
+alcance_proyectil = 60.0
+
+[resource]
+script = ExtResource("1_arma")
+nombre = "Arco de tendón"
+modelo = ExtResource("3_modelo")
+agarre_en_puno = true
+en_mano_izquierda = true
+transform_en_mano = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0, 0)
+anim_reposo = &"Arco_Reposo"
+anim_bloqueo = &"Arco_Bloqueo"
+anim_parada = &"Arco_Parada"
+con_mira = true
+reduccion_bloqueo = 0.2
+estamina_por_dano = 1.2
+ventana_parada = 0.15
+multiplicador_critico = 2.0
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("l1"), SubResource("l1"), SubResource("l1")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("p1")])
+ataque_aereo = SubResource("l1")

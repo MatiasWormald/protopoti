@@ -6,6 +6,15 @@
 [ext_resource type="PackedScene" path="res://enemigos/enemigo_bruto.tscn" id="4_bruto"]
 [ext_resource type="PackedScene" path="res://enemigos/enemigo_acechador.tscn" id="5_acechador"]
 
+[ext_resource type="Script" path="res://armas/datos_arma.gd" id="6_arma"]
+[ext_resource type="Resource" path="res://armas/hacha.tres" id="7_hacha"]
+[ext_resource type="Resource" path="res://armas/espada.tres" id="8_espada"]
+[ext_resource type="Resource" path="res://armas/arpon.tres" id="9_arpon"]
+[ext_resource type="Resource" path="res://armas/lanza_polar.tres" id="10_lanza"]
+[ext_resource type="Resource" path="res://armas/cuchillo_pana.tres" id="11_cuchillo"]
+[ext_resource type="Resource" path="res://armas/arco_tendon.tres" id="12_arco"]
+[ext_resource type="Resource" path="res://armas/tambor_cauyaq.tres" id="13_tambor"]
+
 [sub_resource type="BoxMesh" id="BoxMesh_i33ed"]
 size = Vector3(80, 1, 80)
 
@@ -42,6 +51,7 @@ environment = SubResource("Environment_i33ed")
 
 [node name="Jugador" parent="." unique_id=220843278 instance=ExtResource("1_6ba58")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2291439, 2.716268, -2.954576)
+armas = Array[ExtResource("6_arma")]([ExtResource("7_hacha"), ExtResource("8_espada"), ExtResource("9_arpon"), ExtResource("10_lanza"), ExtResource("11_cuchillo"), ExtResource("12_arco"), ExtResource("13_tambor")])
 
 [node name="Muneco1" parent="." instance=ExtResource("2_muneco")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.6, -8.0)
