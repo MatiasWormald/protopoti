@@ -440,7 +440,7 @@ Fiordos tiene un lago hondo (no se cruza) y Archipiélago uno que se vadea, con 
 | Especiales | `specials` → `level`, `radius`, `after_tier`, `grows_as_tier` |
 | Mover un bioma de tier, hacerlo especial, ponerle lago | `tier`, `special`, `lake_radius`, `lake_deep` del bioma |
 
-- **Jefes** (`mundo/isla/jefes_isla.gd`): 16 provisionales, uno por bioma con tier 1 o 2. No reaparecen. Vida y daño de base: `VIDA` y `DANO`.
+- **Jefes** (`mundo/isla/jefes_isla.gd`): 16 provisionales, uno por bioma con tier 1 o 2. Esperan siempre más allá del 60 % de su anillo contando desde la pradera (`LEJOS`), casi siempre junto a una ruina. No reaparecen. Vida y daño de base: `VIDA` y `DANO`.
 - **Interfaz** (`ajustes/opciones.gd`): la vida y el daño de los enemigos y el panel de dificultad se quitan en Ajustes o en el menú de pausa.
 - **Partidas:** si el mapa vuelve a cambiar mucho, sube `VERSION_MAPA` en `guardado.gd`: las partidas anteriores de la isla salen como obsoletas y no se abren (no se borran).
 
