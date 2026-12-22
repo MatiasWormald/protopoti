@@ -2,7 +2,8 @@ class_name Isla
 extends Node3D
 ## Isla grande con biomas. Se entra desde el menú principal (Nueva partida).
 ## Si la abres directamente desde el editor (F6) usa una partida aparte, «Pruebas de la isla»,
-## con teclas de prueba: F2 = saltar al siguiente bioma, F4 = empezar otra isla.
+## con teclas de prueba: F2 = saltar al siguiente bioma, F4 = empezar otra isla,
+## F1 = ver el despertar en el cráter.
 
 const RUTA_PRUEBAS := "user://partidas/pruebas_de_la_isla.json"
 
@@ -31,6 +32,8 @@ var ruinas: RuinasIsla
 var dificultad: Dificultad
 var jefes: JefesIsla
 var plano: MapaIsla
+## Null en las partidas empezadas antes de que hubiera cráter.
+var crater: Crater
 var ciclo: CicloDia
 var clima: BiomeHazardController
 var agua: MeshInstance3D
@@ -66,6 +69,9 @@ func _ready() -> void:
 		tamano = tamano_pendiente
 	tamano_pendiente = ""
 	mapa = MapaBiomas.new(semilla, TAMANOS[tamano][1])
+	var guardada: Dictionary = {} if de_cero else Guardado.leer()["datos"]
+	var nueva := de_cero or not Guardado.existe() or (not guardada.is_empty() and Guardado.obsoleta(guardada))
+	mapa.con_crater = nueva or guardada.is_empty() or bool((guardada["mundo"] as Dictionary).get("crater", false))
 	dificultad = Dificultad.new(BiomasIsla.datos(), BiomasIsla.base_de_datos().world)
 	Dificultad.activa = dificultad
 	dificultad.cambio.connect(_al_cambiar_dificultad)
@@ -119,6 +125,16 @@ func _ready() -> void:
 	(jugador.get_node("PivoteCamara/SpringArm3D/Camera3D") as Camera3D).far = 14000.0
 	_colocar_jugador(Vector2(0, 6))
 	jugador.set("posicion_inicial", jugador.global_position)
+	if mapa.con_crater:
+		crater = Crater.new()
+		crater.name = "Crater"
+		crater.mapa = mapa
+		crater.jugador = jugador
+		add_child(crater)
+		# En las pruebas del editor no sale sola: se ve con F1.
+		if nueva and not modo_prueba:
+			_ultimo_seguro = crater.global_position + Vector3.UP * 1.7
+			crater.preparar()
 
 	var capa := CanvasLayer.new()
 	add_child(capa)
@@ -181,7 +197,9 @@ func _poner_tapa() -> void:
 
 ## Espera a que los alrededores estén listos y la pantalla de carga se haya quitado.
 func esperar_listo() -> void:
-	while _tapa != null:
+	# En una partida nueva, también a que el jugador se haya levantado: así la primera miniatura
+	# muestra el cráter y no la pantalla en negro.
+	while _tapa != null or (crater and crater.despertando):
 		await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -192,7 +210,8 @@ func contenedor_recursos() -> Node3D:
 
 
 func capturar_mundo() -> Dictionary:
-	return {"isla": vida.capturar(), "vestigios": ruinas.capturar(), "jefes": dificultad.capturar(), "mapa": Guardado.VERSION_MAPA, "tamano": tamano}
+	return {"isla": vida.capturar(), "vestigios": ruinas.capturar(), "jefes": dificultad.capturar(), "mapa": Guardado.VERSION_MAPA, "tamano": tamano,
+		"crater": mapa.con_crater}
 
 
 func restaurar_mundo(datos: Dictionary) -> void:
@@ -263,6 +282,10 @@ func _process(_delta: float) -> void:
 			_tapa.queue_free()
 			_tapa = null
 			terreno.cargando_mundo = false
+			if crater and crater.despertando:
+				crater.empezar()
+		return
+	if crater and crater.despertando:
 		return
 	var b := mapa.bioma_en(p.x, p.z)
 	if b and b.nombre != _bioma_actual:
@@ -271,7 +294,7 @@ func _process(_delta: float) -> void:
 	if hud:
 		hud.set_dificultad(dificultad.resumen() if Opciones.ver("ver_dificultad") else [], BiomasIsla.datos()[mapa.biomas.find(b)] if b else null)
 	if modo_prueba:
-		_info.text = "%s  ·  %d m del inicio  ·  semilla %d  ·  %s\nF2 saltar de bioma  ·  F4 otra isla  ·  F11 otro tamaño  ·  F3 calidad" % [
+		_info.text = "%s  ·  %d m del inicio  ·  semilla %d  ·  %s\nF2 saltar de bioma  ·  F4 otra isla  ·  F11 otro tamaño  ·  F3 calidad  ·  F1 despertar" % [
 			b.nombre if b else "Mar", roundi(Vector2(p.x, p.z).length()), semilla, TAMANOS[tamano][0]]
 		_info.text += "  ·  F6 evento del bioma  ·  F7 siguiente ruina  ·  F10 siguiente jefe"
 
@@ -342,6 +365,10 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 	if not modo_prueba or tecla == null or not tecla.pressed or tecla.echo:
 		return
 	match tecla.keycode:
+		KEY_F1:
+			if crater and not crater.despertando:
+				crater.preparar()
+				crater.empezar()
 		KEY_F2:
 			ir_a_bioma((_bioma_prueba + 1) % mapa.biomas.size())
 		KEY_F10:

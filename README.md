@@ -259,6 +259,20 @@ Si los ojos brillan **morados**, el ataque es **imparable**: no se puede bloquea
 - `mundo/isla/vida_isla.gd`: dibuja la vegetación en lotes y solo convierte en objetos reales los que tienes a menos de 22 m. Enemigos: como mucho 10 a la vez, y duermen a más de 46 m.
 - `mundo/isla/hierba_isla.gd`: hierba y flores en celdas de 16 m que se reutilizan al andar.
 
+## El cráter del inicio
+
+Las partidas nuevas de la isla empiezan con el jugador despertando en un cráter, a 30 m de la fogata.
+Dura unos 13 segundos y se salta con Espacio. Abriendo `isla.tscn` con F6 se repite con **F1**.
+
+- `mundo/isla/crater.gd`: el meteorito, las rocas, el humo y la escena. Arriba están las tablas que se
+  tocan para cambiarla: `FRASES`, `PARPADOS` (cómo se abren los ojos) y `CAMARA`.
+- `mundo/biomas/mapa_biomas.gd`: sitio y forma del hoyo (`CRATER`, `CRATER_BORDE`, `CRATER_HONDO`...).
+- `modelos_fuente/personaje/despertar.py`: crea la animación «Despertar» en `PersonajeT002.blend`.
+  Si cambia su duración, cambia también `DURACION` en `crater.gd`.
+- `tools/blender/build_meteorito.py`: crea el meteorito.
+- Las islas empezadas antes de que existiera siguen sin cráter (`crater` en los datos del mundo).
+- Historia: el personaje cree que algo cayó cerca de él. No debe saber aquí que llegó dentro.
+
 ## Núcleo de biomas (Fase 1)
 
 ```

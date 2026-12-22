@@ -2,24 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tn3alfy1p0l8"
-path.s3tc="res://.godot/imported/PersonajeT002_T002_color.png-a406f8315dcc94b5ba0156256c4d5ebc.s3tc.ctex"
+uid="uid://ck0gh8vfhwjru"
+path="res://.godot/imported/PersonajeT002_T004_harapos.png-8dc98f633645aba27eef30f0976baf97.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
-"md5": "0410e73889c3dea5703f74a64d896d3a"
+"md5": "46eb1dda0450ecb188268c4ed1e489b3"
 }
 
 [deps]
 
-source_file="res://jugador/modelo/PersonajeT002_T002_color.png"
-dest_files=["res://.godot/imported/PersonajeT002_T002_color.png-a406f8315dcc94b5ba0156256c4d5ebc.s3tc.ctex"]
+source_file="res://jugador/modelo/PersonajeT002_T004_harapos.png"
+dest_files=["res://.godot/imported/PersonajeT002_T004_harapos.png-8dc98f633645aba27eef30f0976baf97.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -44,4 +43,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

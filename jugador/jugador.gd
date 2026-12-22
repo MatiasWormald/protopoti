@@ -125,6 +125,8 @@ const TIEMPO_BUFFER := 0.1
 const ANIM_IDLE := "AFK"
 const ANIM_CAMINAR := "Caminar"
 const ANIM_CORRER := "Correr"
+## La carrera dura 1 s en Blender; a este ritmo, la zancada equivale a 9 m/s.
+const RITMO_CORRER := 2.0
 const ANIM_SALTO := "Salto"
 const ANIM_AFK := "Idle"
 
@@ -1513,6 +1515,8 @@ func _postura() -> String:
 
 func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> void:
 
+	animation_player.speed_scale = 1.0  # solo la carrera lo cambia, más abajo
+
 	var postura := _postura()
 	if capa_defensa:
 		capa_defensa.poner_postura(postura, postura != "" and not atacando and not esquivando and not muerto)
@@ -1552,6 +1556,10 @@ func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> voi
 		afk_reproduciendo = false
 
 		_reproducir(ANIM_CORRER if corriendo else ANIM_CAMINAR)
+		if corriendo and animacion_actual == ANIM_CORRER:
+			# El ritmo sigue a la velocidad real para que los pies no patinen.
+			var rapidez := Vector2(velocity.x, velocity.z).length() / velocidad_correr
+			animation_player.speed_scale = RITMO_CORRER * clampf(rapidez, 0.55, 1.4)
 		return
 
 	# -----------------------------------------------------

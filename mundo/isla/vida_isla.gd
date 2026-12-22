@@ -151,7 +151,7 @@ func _sitio(p: Vector2, tipo: String) -> float:
 	var d := p.length()
 	if d < 7.0 or (d < CLARO and SEPARACION.has(tipo) and tipo != "arbusto"):
 		return -INF
-	if mapa.en_ruina(p.x, p.y, 1.05):
+	if mapa.en_ruina(p.x, p.y, 1.05) or mapa.distancia_crater(p.x, p.y) < MapaBiomas.CRATER_FIN:
 		return -INF
 	var h := mapa.altura(p.x, p.y)
 	# Los árboles secos también crecen en los charcos del pantano.

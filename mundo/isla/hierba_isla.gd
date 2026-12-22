@@ -110,7 +110,8 @@ func _trabajo(c: Vector2i, dens: float, version: int) -> void:
 			cuanta += w[i] * b.hierba
 			florido += w[i] * b.flores
 			color += b.color_hierba * w[i]
-		if tirada > cuanta or x * x + z * z < 9.0 or mapa.en_ruina(x, z, 0.85):
+		if tirada > cuanta or x * x + z * z < 9.0 or mapa.en_ruina(x, z, 0.85) \
+				or mapa.distancia_crater(x, z) < lerpf(MapaBiomas.CRATER_BORDE, MapaBiomas.CRATER_FIN + 2.0, rng.randf()):
 			continue
 		var h := mapa.altura(x, z)
 		if h < 0.15 or absf(mapa.altura(x + 1.0, z) - h) > 0.65:

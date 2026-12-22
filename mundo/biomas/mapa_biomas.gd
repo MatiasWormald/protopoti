@@ -22,6 +22,15 @@ const MEZCLA_ALTURA := 95.0
 const FONDO_LAGO := -7.0
 const FONDO_VADO := -0.8
 
+## Cráter donde despierta el jugador, a un paseo de la fogata del inicio.
+const CRATER := Vector2(0.0, 30.0)
+const CRATER_FONDO := 3.0
+const CRATER_BORDE := 11.0
+const CRATER_FIN := 17.0
+const CRATER_HONDO := 2.6
+const CRATER_LABIO := 0.9
+const COLOR_QUEMADO := Color(0.17, 0.135, 0.115)
+
 const PASO := 8.0
 const CELDAS := 16
 const NODOS := CELDAS + 1
@@ -44,6 +53,8 @@ var radio: float
 ## El primero es el inicial; el resto va en el orden del JSON.
 var biomas: Array[DatosBioma] = []
 
+## Las partidas empezadas antes de que hubiera cráter siguen sin él. Se fija al crear la isla.
+var con_crater := true
 var anillos: Anillos
 var _mezcla_altura := MEZCLA_ALTURA
 var _costa := FastNoiseLite.new()
@@ -378,8 +389,25 @@ func _relieve(x: float, z: float, d: float, h: float, lomas: float, crestas: flo
 	# Claro llano del inicio.
 	var centro := Vector2(x, z).length()
 	h = lerpf(ALTURA_INICIO, h, smoothstep(RADIO_INICIO * 0.6, RADIO_INICIO * 2.0, centro))
+	h = _excavar_crater(x, z, h)
 	# Playa: baja poco a poco hasta el fondo del mar.
 	return lerpf(h, FONDO_MAR, smoothstep(0.86, 1.2, d))
+
+
+## Fondo llano, pared por la que se sube andando y un labio de tierra levantada alrededor.
+func _excavar_crater(x: float, z: float, h: float) -> float:
+	var d := distancia_crater(x, z)
+	if d >= CRATER_FIN:
+		return h
+	var fondo := ALTURA_INICIO - CRATER_HONDO
+	if d < CRATER_BORDE:
+		return lerpf(fondo, h + CRATER_LABIO, smoothstep(CRATER_FONDO, CRATER_BORDE, d))
+	return h + CRATER_LABIO * (1.0 - smoothstep(CRATER_BORDE, CRATER_FIN, d))
+
+
+## Metros hasta el centro del cráter (INF si esta isla no lo tiene).
+func distancia_crater(x: float, z: float) -> float:
+	return Vector2(x, z).distance_to(CRATER) if con_crater else INF
 
 
 ## Rellanos con un talud corto entre uno y otro.
@@ -406,7 +434,16 @@ func suelo_en(x: float, z: float) -> Array[Color]:
 	var tipos := Color()
 	for i in 4:
 		tipos[i] = lerpf(lerpf(a[k + 6 + i], a[k + DE_COLOR + 6 + i], fx), lerpf(a[m + 6 + i], a[m + DE_COLOR + 6 + i], fx), fz)
-	return [suelo, _mezclar_color(a, k + 3, fx, fz), tipos]
+	var roca := _mezclar_color(a, k + 3, fx, fz)
+	var d := distancia_crater(x, z)
+	if d < CRATER_FIN + 4.0:
+		# Tierra quemada, con el borde irregular.
+		var quemado := 1.0 - smoothstep(CRATER_BORDE - 1.0, CRATER_FIN + 1.0, d + _detalle.get_noise_2d(x * 2.0, z * 2.0) * 5.0)
+		suelo = suelo.lerp(COLOR_QUEMADO * (1.0 + _detalle.get_noise_2d(z * 3.0, x * 3.0) * 0.5), quemado)
+		suelo.a = 1.0
+		roca = roca.lerp(COLOR_QUEMADO, quemado)
+		tipos = tipos.lerp(Color(0, 0, 0, 1), quemado * 0.8)
+	return [suelo, roca, tipos]
 
 
 static func _mezclar_color(a: PackedFloat32Array, k: int, fx: float, fz: float) -> Color:
