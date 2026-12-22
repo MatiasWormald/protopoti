@@ -339,6 +339,15 @@ func _mostrar_ajustes() -> void:
 	col.add_child(explica)
 	col.add_child(EstiloMenu.etiqueta("Mostrar en pantalla (también en el menú de pausa)", 17))
 	col.add_child(EstiloMenu.casillas_interfaz())
+	var armas := EstiloMenu.boton("Desbloquear todas las armas", func() -> void: pass, 320)
+	var al_pulsar := func() -> void:
+		GestorPartida.armas_pendientes = true
+		armas.text = "Las tendrás al entrar en la partida"
+		armas.disabled = true
+	armas.pressed.connect(al_pulsar)
+	if GestorPartida.armas_pendientes:
+		al_pulsar.call()
+	col.add_child(armas)
 	col.add_child(HSeparator.new())
 	var carpeta := ProjectSettings.globalize_path(Partidas.carpeta)
 	col.add_child(EstiloMenu.etiqueta("Las partidas se guardan en:", 15))

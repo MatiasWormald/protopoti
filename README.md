@@ -122,9 +122,10 @@ El juego empieza en el **menú principal** (`ui/menu_principal.tscn`):
 - **Partidas guardadas:** todas tus partidas con miniatura, fecha, tiempo jugado y semilla.
   **Cargar** o **Eliminar** (pide confirmación; borra la partida y su copia y no se puede deshacer).
 - **Ajustes:** calidad gráfica y la carpeta donde están las partidas (con botón para abrirla).
+  **Desbloquear todas las armas** las da al entrar en la siguiente partida que abras.
 
 Durante el juego, **Esc** abre el **menú de pausa** (pausa el juego): Continuar, Guardar, calidad
-gráfica, *Guardar y salir al menú* y *Guardar y salir del juego*. Si la mochila o el modo
+gráfica, *Desbloquear las armas* (todas, al momento), *Guardar y salir al menú* y *Guardar y salir del juego*. Si la mochila o el modo
 construcción están abiertos, Esc primero los cierra.
 
 ## Guardar partida

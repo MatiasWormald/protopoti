@@ -25,7 +25,7 @@ func _ready() -> void:
 	centro.add_child(panel)
 	_caja = panel
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override("separation", 6)
 	panel.add_child(col)
 
 	col.add_child(EstiloMenu.etiqueta("Pausa", 30, EstiloMenu.ORO))
@@ -38,6 +38,9 @@ func _ready() -> void:
 	col.add_child(EstiloMenu.selector_calidad(get_tree()))
 	col.add_child(EstiloMenu.etiqueta("Mostrar en pantalla", 16))
 	col.add_child(EstiloMenu.casillas_interfaz())
+	col.add_child(EstiloMenu.boton("Desbloquear las armas", func() -> void:
+		cerrar()
+		gestor.desbloquear_armas()))
 	col.add_child(HSeparator.new())
 	col.add_child(EstiloMenu.boton("Guardar y salir al menú", func() -> void: gestor.salir_al_menu()))
 	col.add_child(EstiloMenu.boton("Guardar y salir del juego", func() -> void: gestor.salir_del_juego()))

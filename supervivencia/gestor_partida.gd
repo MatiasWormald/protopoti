@@ -11,6 +11,9 @@ extends Node
 @export var intervalo_autoguardado := 120.0
 @export var cargar_al_iniciar := true
 
+## Pedido desde Ajustes, sin partida abierta: se dan al entrar en la siguiente.
+static var armas_pendientes := false
+
 var _t_autoguardado := 0.0
 var _cargando := false
 var pausa: MenuPausa
@@ -37,6 +40,7 @@ func _cargar_al_iniciar() -> void:
 		if get_parent().has_method("esperar_listo"):
 			await get_parent().call("esperar_listo")
 		if is_inside_tree():
+			_dar_armas_pendientes()
 			guardar(true, false)
 		return
 	var r := Guardado.leer()
@@ -47,6 +51,7 @@ func _cargar_al_iniciar() -> void:
 	if _necesita_otro_mundo(datos):
 		return
 	_aplicar(datos, r["de_respaldo"])
+	_dar_armas_pendientes()
 
 
 func _leida() -> Dictionary:
@@ -65,6 +70,20 @@ func _necesita_otro_mundo(datos: Dictionary) -> bool:
 	GeneradorMundo.semilla_pendiente = int(datos["semilla"])
 	get_tree().call_deferred("change_scene_to_file", Guardado.ESCENAS[tipo])
 	return true
+
+
+func _dar_armas_pendientes() -> void:
+	if armas_pendientes:
+		armas_pendientes = false
+		desbloquear_armas()
+
+
+## Da al jugador todas las armas que le falten. Quedan en la partida al guardarla.
+func desbloquear_armas() -> void:
+	var j := get_tree().get_first_node_in_group("jugador")
+	if j:
+		var nuevas: int = j.call("desbloquear_armas")
+		_aviso("Todas las armas desbloqueadas (teclas 1-9)" if nuevas > 0 else "Ya tienes todas las armas")
 
 
 func _process(delta: float) -> void:

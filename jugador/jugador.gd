@@ -1955,6 +1955,23 @@ func recetas_visibles() -> Array[DatosReceta]:
 	return lista
 
 
+## Da todas las armas de res://armas que falten (botón de Ajustes). Devuelve cuántas eran nuevas.
+func desbloquear_armas() -> int:
+	var nuevas := 0
+	for archivo in ResourceLoader.list_directory("res://armas"):
+		if not archivo.ends_with(".tres"):
+			continue
+		var arma := load("res://armas/" + archivo) as DatosArma
+		if arma and not arma in armas:
+			armas.append(arma)
+			nuevas += 1
+	if nuevas > 0:
+		if hud:
+			hud.set_arma(_arma_actual().nombre, indice_arma, armas.size())
+		inventario_cambiado.emit()
+	return nuevas
+
+
 ## Fabrica una receta. Todo o nada: primero se comprueba, luego se gasta y se entrega.
 func fabricar(receta: DatosReceta) -> String:
 	var motivo := Catalogo.motivo_no_fabricable(receta, materiales(), estaciones_cerca(), armas)
