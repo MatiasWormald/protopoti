@@ -236,6 +236,13 @@ en el grupo *Comida* del objeto.
 | Rueda | Acercar o alejar la cámara. La altura, el hombro y el campo de visión se ajustan en el Jugador (`camara_altura`, `camara_hombro`, `camara_fov`) |
 | Tab / clic rueda | Fijar objetivo (lock-on) |
 | F (mantener) | Bloquear (los brazos suben a la guardia y puedes caminar despacio). Pulsarlo **justo antes** del golpe = **parada**: el enemigo queda aturdido y expuesto, y tu siguiente golpe es **crítico** |
+| F + clic | **Golpe desde la guardia**. Hacha: izquierdo empuja con el mango y desequilibra; derecho engancha al enemigo y lo acerca. Escudo: izquierdo aparta a todos los de delante; derecho, la Represalia (maestría). Encadena con los combos |
+
+**Bloqueo + clic en otra arma:** crea sus `DatosAtaque` y ponlos en `ataque_bloqueo` y `ataque_bloqueo_pesado`
+de su `.tres`. Sin ellos, el clic mientras bloqueas no hace nada, como antes. `rompe` es cuánto desequilibra y un
+`empuje` negativo atrae. Volver a la guardia tras el golpe no da otra parada hasta soltar F.
+
+**Un clic a mitad de la esquiva** se guarda y sale al terminarla, con cualquier arma.
 
 **En el aire** se puede golpear con los dos clics y encadenar uno con otro. El salto sigue su curso y los dos
 primeros golpes frenan un poco la caída. Para que un ataque lance al suelo, dale `impulso_vertical` negativo
@@ -247,13 +254,30 @@ Se empieza con él y con el hacha. Lleva sus mismos colores; más adelante los d
 - **Clic izquierdo:** lanzarlo. Si acierta, vuelve a la **mano contraria** y el siguiente sale desde ahí.
 - **Cerca / lejos:** de cerca vuelve antes y hace menos daño; de lejos tarda más y hace más (de 3 a 20 m).
 - **Fallar:** cae al suelo, espera y vuelve despacio a la misma mano. Acércate y lo recoges al momento.
-- **Clic derecho:** rebota en hasta 4 enemigos que tenga a la vista. Se repite cada 5 s: la espera se ve abajo a la derecha (`ui/espera_golpe.gd`).
-- **Bloquear (F):** para el 80 % del daño, pero solo con el escudo en la mano.
+- **Clic derecho:** rebota en hasta 4 enemigos que tenga a la vista. Se repite cada 5 s: las esperas se ven abajo a la derecha (`ui/espera_golpe.gd`).
+- **Bloquear (F):** para el 80 % del daño, pero solo con el escudo en la mano. **F + clic izquierdo:** golpe de umbo, que aleja.
 - Un clic con el escudo volviendo se guarda y sale al atraparlo. Cambiar de arma no ahorra la espera.
 
-Todo se ajusta en `armas/escudo_retorno.tres`, apartado `escudo` (`DatosEscudo`: distancias, daño, tiempos,
-rebotes, espera y dos curvas opcionales). El vuelo está en `armas/escudo_volador.gd` y el cambio de mano en
-`jugador/lanza_escudo.gd`, que avisa con señales (`acierto`, `fallado`, `atrapado`, `suena`...) para cuando haya sonido.
+**Maestría del escudo.** Cada clic tiene sus propios estilos, así que se combinan como quieras:
+
+| Combinación | Nivel | Movimiento |
+|---|---|---|
+| A la carrera + clic | 10 | **Embestida:** unos 6 m detrás del escudo; aparta a todos y para el 80 % del daño de frente |
+| Doble salto + clic | 20 | **Meteoro:** permite saltar otra vez en el aire; con clic flotas y el escudo estalla donde apuntas (4,2 m). Espera 7 s |
+| Clic izquierdo | 25 | **Onda de choque:** estalla donde choca (3,2 m), no se cae y vuelve enseguida. Espera 4 s |
+| Clic derecho | 25 | **Escudos gemelos:** dos a la vez, con daño fijo y sin espera; busca a un segundo enemigo cerca de la mira |
+| Bloqueo + clic derecho | 30 | **Represalia:** guarda hasta 3 golpes bloqueados (una parada los llena) y los devuelve en una onda |
+| Tras esquivar + clic | 40 | **Respuesta:** lanzamiento con el daño de lejos aunque el enemigo esté al lado |
+| Clic izquierdo | 50 | **Escudos giratorios:** tres giran a tu alrededor 8 s con daño bajo y continuo. Espera 14 s |
+| Clic derecho | 50 | **Cuerpo a cuerpo:** tres golpes sin soltarlo; paran la mitad del daño de frente y el tercero desequilibra |
+
+Mientras la onda o los giratorios se recargan, el clic izquierdo hace un lanzamiento simple: nunca se queda sin golpe.
+
+El daño, la espera y el alcance de cada habilidad están en su `DatosAtaque`, dentro de `armas/escudo_retorno.tres`
+(`tiro` dice qué hace el escudo, `espera` cada cuánto se repite y `mientras` qué sale entre tanto). En el apartado
+`escudo` (`DatosEscudo`) están las distancias, los rebotes, los giratorios y las cargas de la Represalia. El vuelo está
+en `armas/escudo_volador.gd`, los estallidos en `armas/estallido.gd`, los giratorios en `armas/orbita_escudos.gd` y el
+cambio de mano en `jugador/lanza_escudo.gd`, que avisa con señales (`acierto`, `fallado`, `atrapado`, `suena`...) para cuando haya sonido.
 Otro escudo distinto = otro `.tres` con su `DatosEscudo`; las animaciones de la izquierda se llaman `EscudoI_*`.
 
 ### Armas Thule
@@ -317,13 +341,15 @@ Si los ojos brillan **morados**, el ataque es **imparable**: no se puede bloquea
 ### Maestría: las armas suben con el uso
 
 Todas las armas suben de nivel, también con flechas y lanzamientos. Movimientos y estilos nuevos solo los
-tiene de momento el **Hacha**. Cada golpe a un enemigo suma 1, un crítico
+tienen de momento el **Hacha** y el **Chimalli de Retorno**. Cada golpe a un enemigo suma 1, un crítico
 2 y talar o picar 0,25. Cada nivel da +0,4 % de daño, hasta el 100. Los movimientos (cada 10 niveles) y
 los estilos (cada 25) se eligen en la mochila, pestaña **Maestría**: lista de todas las armas y, al pulsar una, su detalle. En los mundos de prueba hay ahí un
 botón para subir 5 niveles.
 
 Para dársela a otra arma no hace falta código: en su `.tres`, crea un `Maestria` en el campo `maestria` y
-añade `MejoraMaestria`: nivel, nombre, ranura y su `DatosAtaque` (o sus combos, si es un estilo).
+añade `MejoraMaestria`: nivel, nombre, ranura y su `DatosAtaque` (o sus combos, si es un estilo). Las ranuras
+son `estilo` (los dos clics a la vez), `ligero` y `pesado` (cada clic por su lado) y las de un solo golpe. Si el arma no
+tenía nada en una ranura, lo primero que aprende ahí se pone solo.
 La lógica está en `jugador/dominio.gd` y lo que cuesta subir, en `armas/maestria.gd`.
 
 ### Animales

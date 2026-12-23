@@ -4,36 +4,360 @@
 [ext_resource type="Script" path="res://armas/datos_ataque.gd" id="2_ataque"]
 [ext_resource type="Script" path="res://armas/datos_escudo.gd" id="3_escudo"]
 [ext_resource type="PackedScene" path="res://armas/modelos/Escudo_Retorno.glb" id="4_modelo"]
+[ext_resource type="Script" path="res://armas/maestria.gd" id="5_maestria"]
+[ext_resource type="Script" path="res://armas/mejora_maestria.gd" id="6_mejora"]
 
 [sub_resource type="Resource" id="lanzar"]
 script = ExtResource("2_ataque")
 nombre = "Lanzamiento"
 animacion = &"Escudo_Lanzar"
-velocidad = 1.25
-frame_golpe = 9.0
+frame_golpe = 5.0
 frames_activos = 2.0
-frame_fin = 18.0
+frame_cancelar = 12.0
+frame_fin = 15.0
 dano = 9.0
 empuje = 3.0
 hitstop = 0.03
 alcance_proyectil = 20.0
+avance = 1.0
+frame_avance = 4.0
 permite_moverse = true
+tiro = "normal"
 estamina = 6.0
 
-[sub_resource type="Resource" id="fuerte"]
+[sub_resource type="Resource" id="simple"]
+script = ExtResource("2_ataque")
+nombre = "Lanzamiento simple"
+animacion = &"Escudo_Lanzar"
+frame_golpe = 5.0
+frames_activos = 2.0
+frame_cancelar = 12.0
+frame_fin = 15.0
+dano = 7.0
+empuje = 2.0
+hitstop = 0.02
+alcance_proyectil = 20.0
+avance = 1.0
+frame_avance = 4.0
+permite_moverse = true
+tiro = "simple"
+estamina = 5.0
+
+[sub_resource type="Resource" id="rebotes"]
 script = ExtResource("2_ataque")
 nombre = "Lanzamiento con rebotes"
 animacion = &"Escudo_Pesado"
-velocidad = 1.2
-frame_golpe = 16.0
+frame_golpe = 13.0
 frames_activos = 2.0
-frame_fin = 28.0
+frame_cancelar = 21.0
+frame_fin = 27.0
 dano = 12.0
 empuje = 5.0
 hitstop = 0.05
+espera = 5.0
 alcance_proyectil = 20.0
+avance = 3.0
+frame_avance = 11.0
 permite_moverse = true
+tiro = "rebotes"
 estamina = 20.0
+
+[sub_resource type="Resource" id="empujon"]
+script = ExtResource("2_ataque")
+nombre = "Golpe de umbo"
+animacion = &"Escudo_Empujon"
+frame_golpe = 7.0
+frames_activos = 3.0
+frame_cancelar = 12.0
+frame_fin = 22.0
+dano = 8.0
+empuje = 13.0
+hitstop = 0.07
+rompe = 14.0
+protege = 0.5
+alcance = 1.1
+radio = 1.5
+angulo_arco = 150.0
+onda = 1.2
+color_onda = Color(0.65, 1, 0.55, 0.7)
+avance = 3.0
+frame_avance = 4.0
+estamina = 14.0
+
+[sub_resource type="Resource" id="gemelos"]
+script = ExtResource("2_ataque")
+nombre = "Escudos gemelos"
+animacion = &"Escudo_Gemelos"
+frame_golpe = 9.0
+frames_activos = 2.0
+frame_cancelar = 15.0
+frame_fin = 18.0
+dano = 5.0
+empuje = 2.0
+hitstop = 0.02
+alcance_proyectil = 20.0
+avance = 1.0
+frame_avance = 8.0
+permite_moverse = true
+tiro = "gemelos"
+estamina = 10.0
+
+[sub_resource type="Resource" id="melee1"]
+script = ExtResource("2_ataque")
+nombre = "Revés de escudo"
+animacion = &"Escudo_Melee1"
+frame_golpe = 8.0
+frames_activos = 3.0
+frame_cancelar = 13.0
+frame_fin = 24.0
+dano = 10.0
+empuje = 3.0
+hitstop = 0.05
+rompe = 3.0
+protege = 0.5
+alcance = 1.2
+radio = 1.1
+angulo_arco = 130.0
+avance = 3.0
+frame_avance = 6.0
+estamina = 8.0
+
+[sub_resource type="Resource" id="melee2"]
+script = ExtResource("2_ataque")
+nombre = "Canto"
+animacion = &"Escudo_Melee2"
+frame_golpe = 8.0
+frames_activos = 3.0
+frame_cancelar = 13.0
+frame_fin = 24.0
+dano = 11.0
+empuje = 3.0
+hitstop = 0.05
+rompe = 3.0
+protege = 0.5
+alcance = 1.2
+radio = 1.1
+angulo_arco = 140.0
+avance = 3.0
+frame_avance = 6.0
+estamina = 8.0
+
+[sub_resource type="Resource" id="melee3"]
+script = ExtResource("2_ataque")
+nombre = "Quiebra"
+animacion = &"Escudo_Melee3"
+frame_golpe = 12.0
+frames_activos = 3.0
+frame_cancelar = 18.0
+frame_fin = 30.0
+dano = 19.0
+empuje = 8.0
+hitstop = 0.1
+rompe = 20.0
+protege = 0.75
+alcance = 1.4
+radio = 1.1
+angulo_arco = 100.0
+onda = 1.1
+color_onda = Color(0.65, 1, 0.55, 0.7)
+avance = 6.0
+frame_avance = 9.0
+estamina = 13.0
+
+[sub_resource type="Resource" id="onda"]
+script = ExtResource("2_ataque")
+nombre = "Onda de choque"
+animacion = &"Escudo_Onda"
+frame_golpe = 10.0
+frames_activos = 2.0
+frame_cancelar = 18.0
+frame_fin = 24.0
+dano = 8.0
+empuje = 2.0
+hitstop = 0.0
+espera = 4.0
+mientras = SubResource("simple")
+alcance_proyectil = 20.0
+avance = 2.0
+frame_avance = 8.0
+permite_moverse = true
+color_onda = Color(1, 0.86, 0.5, 0.75)
+tiro = "onda"
+dano_estallido = 14.0
+radio_estallido = 3.2
+empuje_estallido = 7.0
+estamina = 14.0
+
+[sub_resource type="Resource" id="orbita"]
+script = ExtResource("2_ataque")
+nombre = "Escudos giratorios"
+animacion = &"Escudo_Orbita"
+frame_golpe = 11.0
+frames_activos = 2.0
+frame_cancelar = 17.0
+frame_fin = 21.0
+dano = 0.0
+espera = 14.0
+mientras = SubResource("simple")
+permite_moverse = true
+tiro = "orbita"
+estamina = 25.0
+
+[sub_resource type="Resource" id="embestida"]
+script = ExtResource("2_ataque")
+nombre = "Embestida"
+animacion = &"Escudo_Embestida"
+frame_golpe = 4.0
+frames_activos = 10.0
+frame_cancelar = 17.0
+frame_fin = 21.0
+dano = 14.0
+empuje = 10.0
+empuje_vertical = 2.0
+hitstop = 0.05
+rompe = 16.0
+protege = 0.8
+alcance = 0.9
+radio = 1.2
+angulo_arco = 180.0
+embestida = 14.0
+frame_avance = 3.0
+cuerpo_entero = true
+estamina = 18.0
+
+[sub_resource type="Resource" id="meteoro"]
+script = ExtResource("2_ataque")
+nombre = "Meteoro"
+animacion = &"Escudo_Meteoro"
+frame_golpe = 13.0
+frames_activos = 2.0
+frame_cancelar = 27.0
+frame_fin = 33.0
+dano = 0.0
+empuje = 0.0
+hitstop = 0.0
+espera = 7.0
+mientras = SubResource("lanzar")
+alcance_proyectil = 14.0
+levita = true
+cuerpo_entero = true
+color_onda = Color(1, 0.86, 0.5, 0.75)
+tiro = "meteoro"
+dano_estallido = 28.0
+radio_estallido = 4.2
+empuje_estallido = 9.0
+estamina = 22.0
+
+[sub_resource type="Resource" id="represalia"]
+script = ExtResource("2_ataque")
+nombre = "Represalia"
+animacion = &"Escudo_Represalia"
+frame_golpe = 12.0
+frames_activos = 3.0
+frame_cancelar = 24.0
+frame_fin = 31.0
+dano = 8.0
+empuje = 7.0
+hitstop = 0.1
+rompe = 10.0
+protege = 0.5
+alcance = 2.2
+radio = 2.6
+angulo_arco = 120.0
+onda = 3.6
+onda_por_el_suelo = true
+color_onda = Color(1, 0.86, 0.5, 0.75)
+avance = 3.0
+frame_avance = 10.0
+cuerpo_entero = true
+dano_por_carga = 12.0
+estamina = 18.0
+
+[sub_resource type="Resource" id="respuesta"]
+script = ExtResource("2_ataque")
+nombre = "Respuesta"
+animacion = &"Escudo_Respuesta"
+frame_golpe = 5.0
+frames_activos = 2.0
+frame_cancelar = 12.0
+frame_fin = 16.0
+dano = 22.0
+empuje = 4.0
+hitstop = 0.06
+alcance_proyectil = 20.0
+avance = 2.0
+frame_avance = 3.0
+permite_moverse = true
+tiro = "maximo"
+estamina = 8.0
+
+[sub_resource type="Resource" id="mj1"]
+script = ExtResource("6_mejora")
+nivel = 10
+nombre = "Embestida"
+descripcion = "Cargas unos seis metros detrás del escudo: apartas a todos y te cubre de frente."
+ranura = "corriendo"
+ataque = SubResource("embestida")
+
+[sub_resource type="Resource" id="mj2"]
+script = ExtResource("6_mejora")
+nivel = 20
+nombre = "Meteoro"
+descripcion = "Salta otra vez en el aire para subir más. Con clic te quedas flotando y el escudo estalla donde apuntas. Espera: 7 s."
+ranura = "doble_salto"
+ataque = SubResource("meteoro")
+
+[sub_resource type="Resource" id="mj3"]
+script = ExtResource("6_mejora")
+nivel = 25
+nombre = "Onda de choque"
+descripcion = "Estalla donde choca y vuelve enseguida, sin caerse. Espera: 4 s; mientras, lanzamientos simples."
+ranura = "ligero"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("onda")])
+
+[sub_resource type="Resource" id="mj4"]
+script = ExtResource("6_mejora")
+nivel = 25
+nombre = "Escudos gemelos"
+descripcion = "Lanzas dos, uno con cada mano, sin espera. Pegan menos y siempre lo mismo, de cerca o de lejos."
+ranura = "pesado"
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("gemelos")])
+
+[sub_resource type="Resource" id="mj5"]
+script = ExtResource("6_mejora")
+nivel = 30
+nombre = "Represalia"
+descripcion = "Cada golpe que bloqueas se guarda, hasta tres, y una parada los llena. Los devuelves todos en una onda."
+ranura = "bloqueo_pesado"
+ataque = SubResource("represalia")
+
+[sub_resource type="Resource" id="mj6"]
+script = ExtResource("6_mejora")
+nivel = 40
+nombre = "Respuesta"
+descripcion = "Un lanzamiento con el daño máximo, aunque el enemigo esté al lado."
+ranura = "esquiva"
+ataque = SubResource("respuesta")
+
+[sub_resource type="Resource" id="mj7"]
+script = ExtResource("6_mejora")
+nivel = 50
+nombre = "Escudos giratorios"
+descripcion = "Tres escudos giran a tu alrededor durante 8 s. Dañan poco, pero sin parar. Espera: 14 s; mientras, lanzamientos simples."
+ranura = "ligero"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("orbita")])
+
+[sub_resource type="Resource" id="mj8"]
+script = ExtResource("6_mejora")
+nivel = 50
+nombre = "Cuerpo a cuerpo"
+descripcion = "Tres golpes sin soltar el escudo. Mientras pegas paras la mitad del daño de frente, y el tercero desequilibra."
+ranura = "pesado"
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("melee1"), SubResource("melee2"), SubResource("melee3")])
+
+[sub_resource type="Resource" id="maestria"]
+script = ExtResource("5_maestria")
+desbloqueos = Array[ExtResource("6_mejora")]([SubResource("mj1"), SubResource("mj2"), SubResource("mj3"), SubResource("mj4"), SubResource("mj5"), SubResource("mj6"), SubResource("mj7"), SubResource("mj8")])
 
 [sub_resource type="Resource" id="escudo"]
 script = ExtResource("3_escudo")
@@ -55,5 +379,7 @@ ventana_parada = 0.2
 aturdimiento_parada = 1.5
 multiplicador_critico = 2.0
 combo_ligero = Array[ExtResource("2_ataque")]([SubResource("lanzar")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("fuerte")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("rebotes")])
 escudo = SubResource("escudo")
+ataque_bloqueo = SubResource("empujon")
+maestria = SubResource("maestria")

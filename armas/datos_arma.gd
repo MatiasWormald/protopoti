@@ -42,6 +42,13 @@ extends Resource
 @export var ataque_aereo: DatosAtaque
 ## Click derecho a mitad del combo ligero (desde el 2º golpe): golpe final especial.
 @export var remate: DatosAtaque
+## Bloqueando: clic izquierdo y clic derecho.
+@export var ataque_bloqueo: DatosAtaque
+@export var ataque_bloqueo_pesado: DatosAtaque
+## Clic izquierdo tras saltar otra vez en el aire. Si no está vacío, el arma permite el doble salto.
+@export var ataque_doble_salto: DatosAtaque
+## Clic izquierdo justo después de esquivar.
+@export var ataque_esquiva: DatosAtaque
 
 @export_group("Defensa")
 ## Parte del daño que se bloquea (0.6 = recibes solo el 40%).
@@ -82,7 +89,7 @@ extends Resource
 @export var atadura_cuerda: Vector3 = Vector3(0, 0.43, 0)
 
 @export_group("Escudo arrojadizo")
-## Si se pone, los ataques lanzan el escudo en vez de golpear (ver LanzaEscudo).
+## Los ataques con `tiro` lanzan este escudo (ver LanzaEscudo).
 @export var escudo: DatosEscudo
 
 @export_group("Estela")

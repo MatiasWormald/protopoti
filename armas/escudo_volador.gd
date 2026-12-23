@@ -5,12 +5,14 @@ extends Node3D
 ##
 ##   SALIENDO  -> acierta: VOLVIENDO (golpe normal) o REBOTANDO (golpe fuerte)
 ##             -> falla:   EN_SUELO, y después VOLVIENDO_LENTO
+##
+## Lo que cambia de una habilidad a otra (daño fijo, estallido...) está en `atk.tiro`: ver LanzaEscudo.
 
 signal acierto(enemigo: Node3D, dano: float, lejania: float)
 signal ha_fallado
 ## Acaba de llegar a la mano (o lo has recogido del suelo).
 signal ha_vuelto
-## Para el sonido: "enemigo", "mundo", "rebote", "suelo".
+## Para el sonido: "enemigo", "mundo", "rebote", "suelo", "estallido".
 signal suena(que: StringName)
 
 enum Fase { SALIENDO, REBOTANDO, EN_SUELO, VOLVIENDO, VOLVIENDO_LENTO }
@@ -26,6 +28,10 @@ const COLOR_POLVO := Color(0.55, 0.47, 0.36, 0.55)
 var jugador
 var datos: DatosEscudo
 var arma: DatosArma
+## El golpe que lo ha lanzado.
+var atk: DatosAtaque
+## Metros que vuela antes de darse por perdido.
+var alcance := 20.0
 var fuerte := false
 var empuje := 4.0
 var hitstop := 0.04
@@ -107,7 +113,7 @@ func _physics_process(delta: float) -> void:
 # =========================================================
 
 func _salir(paso: float) -> void:
-	paso = minf(paso, datos.distancia_lejos - _recorrido)
+	paso = minf(paso, alcance - _recorrido)
 	var desde := global_position
 	var hasta := desde + _dir * paso
 	_recorrido += paso
@@ -122,11 +128,28 @@ func _salir(paso: float) -> void:
 		global_position = hasta + (pared.normal as Vector3) * 0.25
 		suena.emit(&"mundo")
 		_chispas(8)
-		_fallar(pared.normal)
+		if not _estallar():
+			_fallar(pared.normal)
 	else:
 		global_position = hasta
-		if _recorrido >= datos.distancia_lejos - 0.01:
+		if _recorrido >= alcance - 0.01 and not _estallar():
 			_fallar(Vector3.ZERO)
+
+
+## Onda y meteoro: revientan donde chocan, aunque no haya nadie, y vuelven enseguida.
+func _estallar() -> bool:
+	if atk.radio_estallido <= 0.0:
+		return false
+	var meteoro := atk.tiro == "meteoro"
+	var cuantos := Estallido.soltar(jugador, arma, global_position, atk.radio_estallido, atk.dano_estallido,
+		atk.empuje_estallido, 4.5 if meteoro else 2.0, atk.color_onda)
+	_particulas(26 if meteoro else 14, COLOR_POLVO, 0.28 if meteoro else 0.2, 0.7, 6.0 if meteoro else 4.0, 9.0)
+	_chispas(18)
+	suena.emit(&"estallido")
+	if cuantos > 0:
+		jugador._hitstop(0.09 if meteoro else 0.06)
+	_empezar_vuelta(0.45 if meteoro else 0.3, Fase.VOLVIENDO)
+	return true
 
 
 ## Se mira todo el tramo recorrido, no solo el final: así no atraviesa a nadie por ir rápido.
@@ -156,9 +179,15 @@ func _golpear(e: Node3D) -> void:
 	# Cuenta la distancia al jugador, no lo que ha volado: así también vale en los rebotes.
 	var t := datos.lejania(jugador.global_position.distance_to(e.global_position))
 	var critico: bool = e.get("expuesto") == true
-	var total: float = datos.dano(t) * jugador.dominio.multiplicador(arma)
-	if fuerte:
-		total *= datos.multiplicador_dano
+	var total: float = atk.dano
+	match atk.tiro:
+		"normal":
+			total = datos.dano(t)
+		"maximo":
+			total = datos.dano(1.0)
+		"rebotes":
+			total = datos.dano(t) * datos.multiplicador_dano
+	total *= jugador.dominio.multiplicador(arma)
 	if critico:
 		total *= arma.multiplicador_critico
 	jugador.dominio.ganar(arma, 2.0 if critico else 1.0)
@@ -174,14 +203,16 @@ func _golpear(e: Node3D) -> void:
 	_chispas(16)
 	suena.emit(&"rebote" if _tocados.size() > 1 else &"enemigo")
 	acierto.emit(e, total, t)
-	if fuerte and _tocados.size() < datos.rebotes_max:
+	if _estallar():
+		return
+	if atk.tiro == "rebotes" and _tocados.size() < datos.rebotes_max:
 		_objetivo = _siguiente()
 		if _objetivo:
 			fase = Fase.REBOTANDO
 			_t = 0.0
 			_ritmo = 1.4
 			return
-	_empezar_vuelta(minf(datos.vuelta(t), 0.45) if fuerte else datos.vuelta(t), Fase.VOLVIENDO)
+	_empezar_vuelta(minf(datos.vuelta(t), {"rebotes": 0.45, "simple": 0.35, "maximo": 0.35}.get(atk.tiro, INF)), Fase.VOLVIENDO)
 
 
 # =========================================================
@@ -237,6 +268,11 @@ func _rebotar(paso: float) -> void:
 # =========================================================
 
 func _fallar(normal: Vector3) -> void:
+	ha_fallado.emit()
+	# Solo el lanzamiento de siempre y el de los rebotes se caen: los demás ya pegan menos.
+	if atk.tiro == "simple" or atk.tiro == "gemelos":
+		_empezar_vuelta(0.45 if atk.tiro == "simple" else datos.vuelta(1.0), Fase.VOLVIENDO)
+		return
 	fase = Fase.EN_SUELO
 	_t = 0.0
 	_t_suelo = 0.0
@@ -245,7 +281,6 @@ func _fallar(normal: Vector3) -> void:
 	if normal != Vector3.ZERO:
 		_vel = _vel.bounce(normal) * 0.7 + normal * 1.5
 	_vel.y = minf(_vel.y, 2.5)
-	ha_fallado.emit()
 
 
 func _caer(delta: float) -> void:

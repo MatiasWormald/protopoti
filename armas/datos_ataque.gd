@@ -29,6 +29,18 @@ extends Resource
 @export var empuje_vertical: float = 0.0
 ## Tiempo que se congela el juego al impactar (sensación de golpe).
 @export_range(0.0, 0.3, 0.01) var hitstop: float = 0.05
+## Cuánto más desequilibra que su daño: se suma a lo que le falta al enemigo para quedar aturdido.
+@export var rompe: float = 0.0
+
+@export_group("Defensa")
+## Mientras golpeas, parte del daño de frente que se para (1 = todo). Además no te interrumpen.
+@export_range(0.0, 1.0, 0.05) var protege: float = 0.0
+
+@export_group("Espera")
+## Segundos hasta poder repetirlo (0 = sin espera). Se ve abajo a la derecha.
+@export var espera: float = 0.0
+## Lo que sale si lo pides antes de tiempo. Vacío = nada.
+@export var mientras: DatosAtaque
 
 @export_group("Alcance (hitbox)")
 ## Distancia al frente del personaje donde se centra el golpe.
@@ -59,6 +71,10 @@ extends Resource
 @export var avance: float = 0.0
 ## Impulso vertical al empezar el golpe (golpe ascendente, salto-ataque).
 @export var impulso_vertical: float = 0.0
+## Embestida: metros por segundo sin frenar, desde frame_avance hasta que deja de golpear.
+@export var embestida: float = 0.0
+## Se queda flotando mientras dura (golpes en el aire).
+@export var levita: bool = false
 ## Fotograma en que empiezan el avance y el impulso (1 = desde el principio). Que coincida con el paso.
 @export var frame_avance: float = 1.0
 ## Las piernas son siempre las de la animación (giros y saltos). Si no, al moverte andan solas.
@@ -67,6 +83,16 @@ extends Resource
 @export var permite_moverse: bool = false
 ## Si es true, el personaje gira hacia la cámara al iniciar el golpe.
 @export var orientar_a_camara: bool = true
+
+@export_group("Escudo arrojadizo")
+## Qué hace el escudo en frame_golpe (ver LanzaEscudo). "ninguno" = golpe cuerpo a cuerpo.
+@export_enum("ninguno", "normal", "rebotes", "simple", "maximo", "gemelos", "onda", "orbita", "meteoro") var tiro: String = "ninguno"
+## Onda y meteoro: el estallido. `dano` es el del golpe directo.
+@export var dano_estallido: float = 0.0
+@export var radio_estallido: float = 0.0
+@export var empuje_estallido: float = 0.0
+## Daño que añade cada golpe bloqueado que lleves guardado (los gasta todos).
+@export var dano_por_carga: float = 0.0
 
 @export_group("Coste")
 @export var estamina: float = 10.0

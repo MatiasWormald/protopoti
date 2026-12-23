@@ -45,8 +45,23 @@ extends Resource
 @export var repetir_objetivos: bool = false
 @export var velocidad_fuerte: float = 44.0
 @export var multiplicador_dano: float = 1.3
-## Segundos entre un golpe fuerte y el siguiente.
-@export var espera_fuerte: float = 5.0
+
+@export_group("Escudos giratorios")
+@export_range(1, 6) var orbita_escudos: int = 3
+@export var orbita_duracion: float = 8.0
+@export var orbita_radio: float = 1.75
+## Radianes por segundo.
+@export var orbita_velocidad: float = 4.6
+@export var orbita_dano: float = 3.0
+## Segundos entre un golpe y otro al mismo enemigo.
+@export var orbita_cada: float = 0.5
+@export var orbita_empuje: float = 1.2
+
+@export_group("Represalia")
+## Golpes bloqueados que se guardan como mucho (una parada los llena).
+@export_range(1, 6) var cargas_max: int = 3
+## Segundos sin bloquear hasta perderlos.
+@export var cargas_duran: float = 12.0
 
 @export_group("Mano izquierda")
 ## Como DatosArma.transform_en_mano, pero para la izquierda.

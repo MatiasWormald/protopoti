@@ -154,6 +154,44 @@ estamina = 20.0
 frame_avance = 18.0
 
 
+[sub_resource type="Resource" id="h_blo"]
+script = ExtResource("2_ataque")
+nombre = "Golpe de mango"
+animacion = &"Hacha_Mango"
+frame_golpe = 7.0
+frames_activos = 3.0
+frame_cancelar = 12.0
+frame_fin = 22.0
+dano = 7.0
+empuje = 10.0
+hitstop = 0.06
+rompe = 20.0
+alcance = 1.2
+radio = 1.1
+angulo_arco = 120.0
+avance = 3.5
+frame_avance = 4.0
+estamina = 12.0
+
+[sub_resource type="Resource" id="h_blop"]
+script = ExtResource("2_ataque")
+nombre = "Enganche"
+animacion = &"Hacha_Enganche"
+frame_golpe = 13.0
+frames_activos = 3.0
+frame_cancelar = 20.0
+frame_fin = 30.0
+dano = 15.0
+empuje = -7.0
+hitstop = 0.08
+rompe = 12.0
+alcance = 1.9
+radio = 1.3
+angulo_arco = 90.0
+avance = 2.0
+frame_avance = 6.0
+estamina = 16.0
+
 [sub_resource type="Resource" id="m_aire"]
 script = ExtResource("2_ataque")
 nombre = "Rompesuelos"
@@ -452,4 +490,6 @@ combo_pesado = Array[ExtResource("2_ataque")]([SubResource("h_p1"), SubResource(
 ataque_corriendo = SubResource("h_run")
 ataque_aereo = SubResource("h_air")
 remate = SubResource("h_rem")
+ataque_bloqueo = SubResource("h_blo")
+ataque_bloqueo_pesado = SubResource("h_blop")
 maestria = SubResource("maestria")

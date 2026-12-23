@@ -62,12 +62,13 @@ a otro ritmo que en Blender.
 En `Armas basicas` el modelo del arma es solo una referencia: cambiarlo ahí no cambia
 el del juego.
 
-## Cómo están hechas las del personaje y el hacha
+## Cómo están hechas las del personaje, el hacha y el escudo
 
-Son el modelo a seguir para las demás armas. Se crearon por poses con tres scripts de
+Son el modelo a seguir para las demás armas. Se crearon por poses con los scripts de
 `modelos_fuente/personaje/` (fuera del repositorio):
 
-- `animar_personaje.py`: los movimientos. `animar_hacha.py`: los 19 golpes, la guardia y la parada.
+- `animar_personaje.py`: los movimientos. `animar_hacha.py`: los 21 golpes, la guardia y la parada.
+- `animar_escudo.py`: todo lo del escudo. Se hace con la derecha y saca solo el espejo de la izquierda.
 - `animador.py`: la herramienta. Reparte el movimiento (cadera, pecho, brazo, arma), clava los pies,
   dobla codos y rodillas y pone el filo por delante al cortar.
 
@@ -93,10 +94,11 @@ Espada, lanza de sílex y pico siguen siendo copias de las tres antiguas.
 
 - **Hacha:** `Golpe1-3`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`. Maestría:
   `Rompesuelos`, `SaltoPartidor`, `DobleGiro`, `TajoLargo`, `Vendaval1-3`,
-  `VendavalPesado`, `Verdugo1-2`, `VerdugoPesado`. Defensa: `Bloqueo`, `Parada`.
+  `VendavalPesado`, `Verdugo1-2`, `VerdugoPesado`. Defensa: `Bloqueo`, `Parada`, `Mango` y `Enganche` (F + clic).
 - **Espada:** `Golpe1-4`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`.
 - **LanzaSilex:** `Golpe1-3`, `Pesado`, `Carrera`, `Aire`, `Remate`.
 - **Pico:** `Golpe1-2`, `Pesado`, `Carrera`, `Aire`, `Remate`.
 - **Escudo** (mano derecha) y **EscudoI** (izquierda): `Lanzar`, `Pesado`, `Atrapar`, `Espera`, `Reposo`,
-  `Bloqueo`, `Parada`. Si retocas una, haz lo mismo en la otra mano. En `Lanzar` y `Pesado`, GOLPE es cuando
+  `Bloqueo`, `Parada`, `Empujon` y `Represalia` (F + clic), `Embestida`, `Meteoro`, `Onda`, `Orbita`, `Gemelos`,
+  `Melee1-3`, `Respuesta`. Si retocas una, haz lo mismo en la otra mano. En las que lanzan, GOLPE es cuando
   sale de la mano (cuenta la marca de la derecha). El escudo de la izquierda está oculto: actívalo con el icono del ojo.

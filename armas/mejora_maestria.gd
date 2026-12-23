@@ -6,18 +6,33 @@ extends Resource
 
 const RANURAS := {
 	"estilo": "Estilo de combate",
-	"aereo": "Golpe en el aire",
-	"corriendo": "Golpe a la carrera",
-	"remate": "Remate del combo",
-	"pesado": "Golpe pesado",
+	"ligero": "Clic izquierdo",
+	"pesado": "Clic derecho",
+	"remate": "Remate del combo (clic derecho a mitad)",
+	"corriendo": "A la carrera + clic",
+	"aereo": "En el aire + clic",
+	"doble_salto": "Doble salto + clic",
+	"bloqueo": "Bloqueo + clic izquierdo",
+	"bloqueo_pesado": "Bloqueo + clic derecho",
+	"esquiva": "Tras esquivar + clic",
+}
+## Ranuras de un solo golpe -> dónde va en el DatosArma.
+const CAMPOS := {
+	"remate": "remate",
+	"corriendo": "ataque_corriendo",
+	"aereo": "ataque_aereo",
+	"doble_salto": "ataque_doble_salto",
+	"bloqueo": "ataque_bloqueo",
+	"bloqueo_pesado": "ataque_bloqueo_pesado",
+	"esquiva": "ataque_esquiva",
 }
 
 @export var nivel: int = 10
 @export var nombre: String = ""
 @export_multiline var descripcion: String = ""
-@export_enum("estilo", "aereo", "corriendo", "remate", "pesado") var ranura: String = "aereo"
+@export_enum("estilo", "ligero", "pesado", "remate", "corriendo", "aereo", "doble_salto", "bloqueo", "bloqueo_pesado", "esquiva") var ranura: String = "aereo"
 ## Para los movimientos.
 @export var ataque: DatosAtaque
-## Para los estilos.
+## Para los estilos. En las ranuras "ligero" y "pesado" se usa solo el suyo.
 @export var combo_ligero: Array[DatosAtaque] = []
 @export var combo_pesado: Array[DatosAtaque] = []

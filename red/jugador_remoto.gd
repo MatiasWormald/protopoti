@@ -34,6 +34,9 @@ var _modelo_arma: Node3D
 var _escudo: EscudoVolador
 var _escudo_a := Vector3.ZERO
 var _escudo_donde := -1
+var _gemelo: EscudoVolador
+var _gemelo_a := Vector3.ZERO
+var _orbita: OrbitaEscudos
 
 
 ## Lo que se manda de uno mismo: posición, giro, animación, arma, postura y vida.
@@ -44,7 +47,9 @@ static func describir(j: Node) -> Array:
 		ap.current_animation_position if ap.is_playing() else 0.0, ap.speed_scale,
 		j.armas_del_juego().find(j._arma_actual()), j._postura() if capa and capa._postura_activa else "",
 		capa._actual if capa and capa._peso_objetivo > 0.0 else "", j.muerto, j.vida, j.vida_max,
-		_escudo_de(j), j.lanza_escudo.volando.global_position if is_instance_valid(j.lanza_escudo.volando) else Vector3.ZERO]
+		_escudo_de(j), j.lanza_escudo.volando.global_position if is_instance_valid(j.lanza_escudo.volando) else Vector3.ZERO,
+		j.lanza_escudo.gemelo.global_position if is_instance_valid(j.lanza_escudo.gemelo) else Vector3.ZERO,
+		is_instance_valid(j.lanza_escudo.orbita)]
 
 
 ## 0 = en la derecha, 1 = en la izquierda, 2 = volando, 3 = aún no ha vuelto.
@@ -95,7 +100,7 @@ func _ready() -> void:
 
 
 func recibir_estado(d: Array) -> void:
-	if d.size() != 13 or not d[0] is Vector3 or not (d[0] as Vector3).is_finite():
+	if d.size() != 15 or not d[0] is Vector3 or not (d[0] as Vector3).is_finite():
 		return
 	var ahora := Time.get_ticks_msec() / 1000.0
 	if not _nuevo and ahora - _t_estado < 0.5:
@@ -122,6 +127,8 @@ func recibir_estado(d: Array) -> void:
 	_equipar(int(d[5]))
 	if d[12] is Vector3 and (d[12] as Vector3).is_finite():
 		_mover_escudo(int(d[11]), d[12])
+	if d[13] is Vector3 and (d[13] as Vector3).is_finite():
+		_mover_gemelo(d[13], bool(d[14]))
 	if _capa:
 		_capa.poner_postura(String(d[6]), String(d[6]) != "")
 		var accion := String(d[7])
@@ -151,12 +158,7 @@ func _mover_escudo(donde: int, pos: Vector3) -> void:
 		return
 	if donde == 2:
 		if not is_instance_valid(_escudo):
-			_escudo = EscudoVolador.new()
-			_escudo.solo_visual = true
-			_escudo.datos = arma.escudo
-			get_parent().add_child(_escudo)
-			_escudo.preparar(arma.modelo, 1.5)
-			_escudo.global_position = pos
+			_escudo = _escudo_visto(arma, pos)
 		_escudo_a = pos
 	elif is_instance_valid(_escudo):
 		_escudo.queue_free()
@@ -172,14 +174,44 @@ func _mover_escudo(donde: int, pos: Vector3) -> void:
 		m.transform = arma.escudo.transform_izquierda if donde == 1 else arma.transform_en_mano
 
 
+## El segundo escudo (cuando se lanzan dos) y los que giran alrededor.
+func _mover_gemelo(pos: Vector3, girando: bool) -> void:
+	var arma: DatosArma = _armas[_arma] if _arma >= 0 and _arma < _armas.size() else null
+	var hay := arma != null and arma.escudo != null
+	if hay and pos != Vector3.ZERO:
+		if not is_instance_valid(_gemelo):
+			_gemelo = _escudo_visto(arma, pos)
+		_gemelo_a = pos
+	elif is_instance_valid(_gemelo):
+		_gemelo.queue_free()
+	if hay and girando and not muerto:
+		if not is_instance_valid(_orbita):
+			_orbita = OrbitaEscudos.crear(get_parent(), self, arma, 1.5, true)
+	elif is_instance_valid(_orbita):
+		_orbita.terminar()
+
+
+func _escudo_visto(arma: DatosArma, pos: Vector3) -> EscudoVolador:
+	var e := EscudoVolador.new()
+	e.solo_visual = true
+	e.datos = arma.escudo
+	get_parent().add_child(e)
+	e.preparar(arma.modelo, 1.5)
+	e.global_position = pos
+	return e
+
+
 func _exit_tree() -> void:
-	if is_instance_valid(_escudo):
-		_escudo.queue_free()
+	for n: Variant in [_escudo, _gemelo, _orbita]:
+		if is_instance_valid(n):
+			n.queue_free()
 
 
 func _process(delta: float) -> void:
 	if is_instance_valid(_escudo):
 		_escudo.mover_a(_escudo.global_position.lerp(_escudo_a, 1.0 - exp(-20.0 * delta)))
+	if is_instance_valid(_gemelo):
+		_gemelo.mover_a(_gemelo.global_position.lerp(_gemelo_a, 1.0 - exp(-20.0 * delta)))
 	var f := 1.0 - exp(-14.0 * delta)
 	global_position = global_position.lerp(_destino, f)
 	modelo.rotation.y = lerp_angle(modelo.rotation.y, _giro, f)

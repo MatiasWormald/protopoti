@@ -2,7 +2,7 @@ class_name Dominio
 extends Node
 ## Niveles de cada arma y los movimientos elegidos. Lo crea el jugador.
 ## Todas las armas suben de nivel y pegan más. Los movimientos y estilos nuevos solo los tienen las
-## que llevan `maestria` (de momento, el hacha).
+## que llevan `maestria` (de momento, el hacha y el escudo).
 
 signal cambio
 signal subio(arma: DatosArma, nivel: int, nuevas: Array[MejoraMaestria])
@@ -50,6 +50,7 @@ func ganar(arma: DatosArma, cuanta: float) -> void:
 	for m in mejoras(arma):
 		if m.nivel > antes and m.nivel <= d["nivel"]:
 			nuevas.append(m)
+	_mezclas.erase(arma.resource_path)
 	subio.emit(arma, d["nivel"], nuevas)
 	cambio.emit()
 
@@ -64,6 +65,7 @@ func al_maximo(arma: DatosArma) -> void:
 	var d := _de(arma)
 	d["nivel"] = Maestria.NIVEL_MAX
 	d["exp"] = 0.0
+	_mezclas.erase(arma.resource_path)
 	cambio.emit()
 
 
@@ -71,11 +73,19 @@ func al_maximo(arma: DatosArma) -> void:
 func puesta(arma: DatosArma, ranura: String) -> MejoraMaestria:
 	if arma == null:
 		return null
-	var nombre := String(_de(arma)["puestos"].get(ranura, ""))
+	var elegida: Variant = _de(arma)["puestos"].get(ranura)
 	for m in mejoras(arma):
-		if m.ranura == ranura and m.nombre == nombre and m.nivel <= nivel(arma):
+		if m.ranura != ranura or m.nivel > nivel(arma):
+			continue
+		# Donde no había ningún movimiento, el primero que aprendes se pone solo.
+		if m.nombre == elegida or (elegida == null and vacia(arma, ranura)):
 			return m
 	return null
+
+
+## El arma no trae nada en esa ranura: solo lo tiene si lo aprende.
+static func vacia(arma: DatosArma, ranura: String) -> bool:
+	return MejoraMaestria.CAMPOS.has(ranura) and arma.get(MejoraMaestria.CAMPOS[ranura]) == null
 
 
 ## `mejora` null = volver al movimiento de siempre. Devuelve false si aún no está desbloqueada.
@@ -84,6 +94,8 @@ func elegir(arma: DatosArma, ranura: String, mejora: MejoraMaestria) -> bool:
 		return false
 	if mejora:
 		_de(arma)["puestos"][ranura] = mejora.nombre
+	elif vacia(arma, ranura):
+		_de(arma)["puestos"][ranura] = ""
 	else:
 		_de(arma)["puestos"].erase(ranura)
 	_mezclas.erase(arma.resource_path)
@@ -103,12 +115,17 @@ func mezcla(arma: DatosArma) -> DatosArma:
 		if estilo:
 			m.combo_ligero = estilo.combo_ligero
 			m.combo_pesado = estilo.combo_pesado
-		for ranura: String in ["aereo", "corriendo", "remate"]:
+		for ranura: String in MejoraMaestria.CAMPOS:
 			var mejora := puesta(arma, ranura)
 			if mejora:
-				m.set({"aereo": "ataque_aereo", "corriendo": "ataque_corriendo", "remate": "remate"}[ranura], mejora.ataque)
+				m.set(MejoraMaestria.CAMPOS[ranura], mejora.ataque)
+		var ligero := puesta(arma, "ligero")
+		if ligero:
+			m.combo_ligero = ligero.combo_ligero
 		var pesado := puesta(arma, "pesado")
-		if pesado and not m.combo_pesado.is_empty():
+		if pesado and not pesado.combo_pesado.is_empty():
+			m.combo_pesado = pesado.combo_pesado
+		elif pesado and not m.combo_pesado.is_empty():
 			var combo := m.combo_pesado.duplicate()
 			combo[0] = pesado.ataque
 			m.combo_pesado = combo

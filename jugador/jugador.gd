@@ -123,6 +123,9 @@ const RUTAS_ARMAS_POR_DEFECTO := [
 # ---------------------------------------------------------
 
 const TIEMPO_COYOTE := 0.1
+## Doble salto: cuánto más fuerte es que el normal y lo que cuesta.
+const DOBLE_SALTO := 1.6
+const ESTAMINA_DOBLE_SALTO := 8.0
 const TIEMPO_BUFFER := 0.1
 
 
@@ -249,6 +252,21 @@ var buffer_tiempo := 0.0
 
 var golpeados: Array[Node] = []
 var ventana_cerrada := false
+## Golpe con espera -> segundos que le faltan para poder repetirse.
+var _esperas: Dictionary[DatosAtaque, float] = {}
+## Ya has saltado por segunda vez desde que dejaste el suelo.
+var _doble_salto := false
+## Segundos que quedan para que un clic cuente como respuesta a una esquiva.
+var _t_tras_esquiva := 0.0
+const TRAS_ESQUIVA := 0.35
+## Clic hecho a mitad de la esquiva: sale al terminarla.
+var _clic_esquiva := ""
+## Se sigue bloqueando desde antes del golpe: volver a la guardia no da otra parada gratis.
+var _guardia_seguida := false
+## Daño que añaden a este golpe las cargas de la Represalia.
+var _extra_golpe := 0.0
+## Enemigos que atraviesa la embestida.
+var _atravesados: Array[Node] = []
 ## El ataque actual ya soltó su proyectil o su onda.
 var disparado := false
 var _segundo_dado := false
@@ -589,6 +607,12 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 0.0
 		tiempo_coyote = TIEMPO_COYOTE
 		_golpes_aire = 0
+		_doble_salto = false
+
+	if atacando and ataque_actual and ataque_actual.levita and not is_on_floor():
+		# Colgado en el aire: se frena la subida, la caída y lo que llevaba de carrera.
+		velocity.y = lerpf(velocity.y, 0.0, 1.0 - exp(-9.0 * delta))
+		_inercia = _inercia.lerp(Vector3.ZERO, 1.0 - exp(-4.0 * delta))
 
 	# -----------------------------------------------------
 	# SALTO
@@ -605,6 +629,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = fuerza_salto
 		buffer_salto = 0.0
 		tiempo_coyote = 0.0
+
+	elif Input.is_action_just_pressed("jump") and _puede_doble_salto():
+		_saltar_otra_vez()
 
 	# -----------------------------------------------------
 	# MOVIMIENTO
@@ -678,6 +705,9 @@ func _physics_process(delta: float) -> void:
 			libre = direccion_input * velocidad * multiplicador * fraccion
 			if not is_on_floor() and _inercia != Vector3.ZERO:
 				libre = _inercia
+			if _embistiendo():
+				libre = _adelante_modelo() * ataque_actual.embestida
+				velocidad_avance = Vector3.ZERO
 
 		velocity.x = velocidad_avance.x + libre.x
 		velocity.z = velocidad_avance.z + libre.z
@@ -744,6 +774,12 @@ func _physics_process(delta: float) -> void:
 	# COMBATE
 	# -----------------------------------------------------
 
+	_t_tras_esquiva = maxf(_t_tras_esquiva - delta, 0.0)
+	for golpe: DatosAtaque in _esperas.keys():
+		_esperas[golpe] -= delta
+		if _esperas[golpe] <= 0.0:
+			_esperas.erase(golpe)
+
 	if buffer_tiempo > 0.0:
 		buffer_tiempo -= delta
 		if buffer_tiempo <= 0.0:
@@ -782,6 +818,8 @@ func _arma_actual() -> DatosArma:
 
 ## Golpeando en el aire se cae algo más despacio, para que dé tiempo a acertar.
 func _freno_de_caida() -> float:
+	if atacando and ataque_actual and ataque_actual.levita:
+		return 0.0
 	# Un golpe que lanza al suelo se queda colgado arriba mientras carga.
 	if atacando and ataque_actual and ataque_actual.impulso_vertical < 0.0 and not _avance_dado:
 		return 0.3
@@ -795,17 +833,27 @@ func _todos_los_ataques(arma: DatosArma) -> Array[DatosAtaque]:
 	var lista: Array[DatosAtaque] = []
 	lista.append_array(arma.combo_ligero)
 	lista.append_array(arma.combo_pesado)
-	for extra in [arma.ataque_corriendo, arma.ataque_aereo, arma.remate]:
-		if extra:
-			lista.append(extra)
+	for campo: String in MejoraMaestria.CAMPOS.values():
+		if arma.get(campo):
+			lista.append(arma.get(campo))
 	return lista
 
 
 func _solicitar_ataque(tipo: String) -> void:
 
 	var arma := dominio.mezcla(_arma_actual())
-	if arma == null or esquivando or aturdido > 0.0 or muerto or bloqueando:
+	if arma == null or aturdido > 0.0 or muerto:
 		return
+	if esquivando:
+		_clic_esquiva = tipo
+		return
+
+	# Con el bloqueo pulsado el clic es otro golpe, también a mitad de un combo.
+	if tipo in ["ligero", "pesado"] and (bloqueando or (Input.is_action_pressed("block") and is_on_floor())):
+		if arma.ataque_bloqueo if tipo == "ligero" else arma.ataque_bloqueo_pesado:
+			tipo = "bloqueo" if tipo == "ligero" else "bloqueo pesado"
+		elif bloqueando:
+			return
 
 	# Arpón: si está fuera vuelve a la mano en el acto; si lo estás lanzando, termina antes.
 	if lanzador.fase == Lanzador.Fase.LANZANDO:
@@ -830,6 +878,12 @@ func _solicitar_ataque(tipo: String) -> void:
 		if not is_on_floor():
 			atk = arma.ataque_aereo if arma.ataque_aereo or arma.combo_ligero.is_empty() else arma.combo_ligero[0]
 			nuevo_tipo = "aereo"
+			if _doble_salto and arma.ataque_doble_salto:
+				atk = arma.ataque_doble_salto
+
+		elif _t_tras_esquiva > 0.0 and arma.ataque_esquiva:
+			atk = arma.ataque_esquiva
+			nuevo_tipo = "esquiva"
 
 		elif corriendo_ahora and arma.ataque_corriendo:
 			atk = arma.ataque_corriendo
@@ -847,8 +901,52 @@ func _solicitar_ataque(tipo: String) -> void:
 			if not is_on_floor():
 				nuevo_tipo = "aereo pesado"
 
+	elif tipo == "bloqueo":
+		atk = arma.ataque_bloqueo
+
+	elif tipo == "bloqueo pesado":
+		atk = arma.ataque_bloqueo_pesado
+
+	atk = _listo(atk)
 	if atk:
 		_iniciar_ataque(atk, nuevo_tipo, 0)
+
+
+## Si el golpe todavía se está recargando, lo que sale en su lugar (o null, y avisa).
+func _listo(atk: DatosAtaque) -> DatosAtaque:
+	if atk == null or not _esperas.has(atk):
+		return atk
+	if atk.mientras == null and hud:
+		hud.mostrar_golpe("%s en %d s" % [atk.nombre, ceili(_esperas[atk])])
+	return atk.mientras
+
+
+## Segundos que le faltan a un golpe para poder repetirse.
+func espera_de(atk: DatosAtaque) -> float:
+	return _esperas.get(atk, 0.0)
+
+
+func _puede_doble_salto() -> bool:
+	return not _doble_salto and tiempo_coyote <= 0.0 and not is_on_floor() and not atacando and not esquivando \
+		and aturdido <= 0.0 and not muerto and estamina > 0.0 and _arma_actual() != null \
+		and dominio.mezcla(_arma_actual()).ataque_doble_salto != null
+
+
+func _saltar_otra_vez() -> void:
+	_doble_salto = true
+	buffer_salto = 0.0
+	velocity.y = fuerza_salto * DOBLE_SALTO
+	_gastar_estamina(ESTAMINA_DOBLE_SALTO)
+	OndaExpansiva.crear(_escena_actual(), global_position + Vector3.DOWN * 1.1, Vector3.UP, 0.9, Color(0.9, 0.95, 1.0, 0.5))
+	animacion_actual = ""
+	_mezcla_normal = 0.08
+	_reproducir(ANIM_SALTO)
+	animation_player.seek(0.0)
+
+
+## La embestida va a velocidad fija mientras golpea.
+func _embistiendo() -> bool:
+	return ataque_actual != null and ataque_actual.embestida > 0.0 and _avance_dado and not ventana_cerrada
 
 
 ## Devuelve [ataque, tipo, indice] del siguiente golpe, o [] si no hay.
@@ -856,7 +954,18 @@ func _siguiente_ataque(tipo: String) -> Array:
 
 	var arma := dominio.mezcla(_arma_actual())
 
+	if tipo == "bloqueo" or tipo == "bloqueo pesado":
+		return [arma.ataque_bloqueo if tipo == "bloqueo" else arma.ataque_bloqueo_pesado, tipo, 0] if is_on_floor() else []
+
 	match tipo_combo:
+
+		"bloqueo", "bloqueo pesado", "esquiva":
+			# Tras apartar al enemigo se entra en el combo por su segundo golpe.
+			if tipo == "ligero" and not arma.combo_ligero.is_empty():
+				var cual := mini(1, arma.combo_ligero.size() - 1)
+				return [arma.combo_ligero[cual], "ligero", cual]
+			if tipo == "pesado" and not arma.combo_pesado.is_empty():
+				return [arma.combo_pesado[0], "pesado", 0]
 
 		"ligero":
 			if tipo == "ligero" and indice_combo + 1 < arma.combo_ligero.size():
@@ -915,6 +1024,17 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 		# Al encadenar en el aire se conserva la del primer golpe.
 		if not atacando:
 			_inercia = Vector3(velocity.x, 0.0, velocity.z)
+
+	if bloqueando:
+		bloqueando = false
+		_guardia_seguida = true
+		if capa_defensa:
+			capa_defensa.detener()
+		if escudo_visual:
+			escudo_visual.visible = false
+	_extra_golpe = 0.0
+	_t_tras_esquiva = 0.0
+	lanza_escudo.al_empezar(atk)
 
 	atacando = true
 	_t_ataque = 0.0
@@ -1005,13 +1125,18 @@ func _procesar_ataque() -> void:
 
 	if pos >= t_golpe and not disparado:
 		disparado = true
-		_soltar_onda(atk)
+		if atk.espera > 0.0:
+			_esperas[atk] = atk.espera
+		if atk.dano_por_carga > 0.0:
+			_extra_golpe = atk.dano_por_carga * lanza_escudo.gastar_cargas()
+		if atk.radio_estallido <= 0.0:
+			_soltar_onda(atk)
 		if atk.proyectil:
 			_disparar(atk)
-		elif _arma_actual().escudo:
-			lanza_escudo.soltar(atk, tipo_combo.contains("pesado"))
+		elif atk.tiro != "ninguno":
+			lanza_escudo.soltar(atk)
 
-	if pos >= t_golpe and not ventana_cerrada and not _es_tiro(atk):
+	if pos >= t_golpe and not ventana_cerrada and atk.tiro == "ninguno" and not atk.proyectil:
 		_aplicar_hitbox()
 
 	if atk.frame_segundo_golpe > 0.0 and not _segundo_dado \
@@ -1029,9 +1154,13 @@ func _procesar_ataque() -> void:
 	# -----------------------------------------------------
 
 	if _arma_actual().escudo:
-		# El siguiente lanzamiento espera a que el escudo esté de vuelta.
+		# El siguiente espera a que el escudo esté de vuelta.
 		if pos >= t_cancelar and buffer_tipo != "" and (pos >= t_fin or not lanza_escudo.fuera()):
 			var otro := buffer_tipo
+			var sig := _siguiente_ataque(otro) if not lanza_escudo.fuera() else []
+			var golpe := _listo(sig[0]) if not sig.is_empty() else null
+			if golpe and _iniciar_ataque(golpe, sig[1], sig[2]):
+				return
 			_terminar_ataque()
 			_solicitar_ataque(otro)
 			return
@@ -1041,7 +1170,8 @@ func _procesar_ataque() -> void:
 		var sig := _siguiente_ataque(buffer_tipo)
 		buffer_tipo = ""
 
-		if not sig.is_empty() and _iniciar_ataque(sig[0], sig[1], sig[2]):
+		var golpe := _listo(sig[0]) if not sig.is_empty() else null
+		if golpe and _iniciar_ataque(golpe, sig[1], sig[2]):
 			return
 
 	# -----------------------------------------------------
@@ -1059,7 +1189,7 @@ func _procesar_ataque() -> void:
 
 ## Ataques que van adonde apunta la mira: proyectiles y escudo.
 func _es_tiro(atk: DatosAtaque) -> bool:
-	return atk.proyectil != null or (_arma_actual() != null and _arma_actual().escudo != null)
+	return atk.proyectil != null or not atk.tiro in ["ninguno", "orbita"]
 
 
 ## Hacia donde mira la cámara, en horizontal.
@@ -1100,9 +1230,11 @@ func _soltar_onda(atk: DatosAtaque) -> void:
 	agregar_trauma(0.12)
 	if atk.onda_por_el_suelo:
 		OndaExpansiva.crear(_escena_actual(), global_position + Vector3.DOWN * 1.2, Vector3.UP, atk.onda, atk.color_onda)
+		Red.onda(global_position + Vector3.DOWN * 1.2, Vector3.UP, atk.onda, atk.color_onda, 0.0)
 	else:
 		OndaExpansiva.crear(_escena_actual(), global_position + Vector3.UP * 0.2 + _adelante_modelo() * 0.9,
 			_adelante_modelo(), atk.onda, atk.color_onda, atk.alcance)
+		Red.onda(global_position + Vector3.UP * 0.2 + _adelante_modelo() * 0.9, _adelante_modelo(), atk.onda, atk.color_onda, atk.alcance)
 
 
 func _terminar_ataque() -> void:
@@ -1116,6 +1248,11 @@ func _terminar_ataque() -> void:
 	animacion_actual = ""
 	_avance_dado = true
 	_mezcla_normal = 0.3
+	lanza_escudo.al_terminar()
+	for e in _atravesados:
+		if is_instance_valid(e):
+			remove_collision_exception_with(e)
+	_atravesados.clear()
 
 
 func _adelante_modelo() -> Vector3:
@@ -1171,13 +1308,18 @@ func _aplicar_hitbox() -> void:
 		var fuerza := dir_empuje * atk.empuje + Vector3.UP * atk.empuje_vertical
 
 		var arma_actual := _arma_actual()
-		var dano_final := atk.dano * dominio.multiplicador(arma_actual)
+		var dano_final := (atk.dano + _extra_golpe) * dominio.multiplicador(arma_actual)
 		if objetivo.get("expuesto") and arma_actual:
 			dano_final *= arma_actual.multiplicador_critico
 			critico = true
 
 		# Talar y picar también enseña, pero menos.
 		dominio.ganar(arma_actual, 0.25 if objetivo is Recurso else (2.0 if critico else 1.0))
+		if atk.rompe > 0.0 and objetivo.has_method("romper_guardia"):
+			objetivo.call("romper_guardia", atk.rompe)
+		if atk.embestida > 0.0 and objetivo is Enemigo:
+			_atravesados.append(objetivo)
+			add_collision_exception_with(objetivo)
 		objetivo.call("recibir_dano", dano_final, fuerza, self)
 		impacto = true
 
@@ -1383,6 +1525,7 @@ func _solicitar_esquiva() -> void:
 		direccion_esquiva = -_adelante_modelo()
 
 	esquivando = true
+	_clic_esquiva = ""
 	tiempo_esquiva = 0.0
 
 	var clip := String(anim_esquiva) if anim_esquiva != &"" else (ANIM_RODAR if con_direccion else ANIM_ATRAS)
@@ -1429,6 +1572,12 @@ func _terminar_esquiva() -> void:
 	if not muerto:
 		modelo.rotation.x = 0.0
 
+	_t_tras_esquiva = TRAS_ESQUIVA
+	if _clic_esquiva != "":
+		var tipo := _clic_esquiva
+		_clic_esquiva = ""
+		_solicitar_ataque(tipo)
+
 
 func es_invulnerable() -> bool:
 	return esquivando and tiempo_esquiva < duracion_invulnerable
@@ -1448,6 +1597,17 @@ func recibir_dano(dano: float, fuerza: Vector3, _atacante: Node = null) -> bool:
 		if hud:
 			hud.mostrar_golpe("¡Esquivado!")
 		return false
+
+	# ---- Golpes que cubren de frente mientras los das ----
+	if atacando and ataque_actual and ataque_actual.protege > 0.0 and _golpe_desde_el_frente(_atacante) \
+	and not (_atacante != null and _atacante.get("imparable") == true):
+		lanza_escudo.cargar(1)
+		_feedback("pequeno")
+		if hud:
+			hud.mostrar_golpe("Cubierto")
+		if ataque_actual.protege < 1.0:
+			_aplicar_dano(dano * (1.0 - ataque_actual.protege))
+		return true
 
 	# ---- Bloqueo / parada ----
 	if bloqueando and _golpe_desde_el_frente(_atacante):
@@ -1469,6 +1629,7 @@ func recibir_dano(dano: float, fuerza: Vector3, _atacante: Node = null) -> bool:
 
 			if estamina >= coste:
 				_gastar_estamina(coste)
+				lanza_escudo.cargar(1)
 				velocidad_avance = Vector3(fuerza.x, 0.0, fuerza.z) * 0.4
 				aturdido = 0.1
 				_destello_escudo(Color(0.6, 0.8, 1.0))
@@ -1492,6 +1653,7 @@ func recibir_dano(dano: float, fuerza: Vector3, _atacante: Node = null) -> bool:
 			return true
 
 	if esquivando:
+		_clic_esquiva = ""
 		_terminar_esquiva()
 
 	if atacando:
@@ -1882,6 +2044,9 @@ func _actualizar_cuerpo() -> void:
 
 func _procesar_bloqueo(delta: float) -> void:
 
+	if not Input.is_action_pressed("block"):
+		_guardia_seguida = false
+
 	var quiere := (
 		Input.is_action_pressed("block")
 		and not atacando
@@ -1896,7 +2061,7 @@ func _procesar_bloqueo(delta: float) -> void:
 
 	if quiere and not bloqueando:
 		bloqueando = true
-		tiempo_bloqueo = 0.0
+		tiempo_bloqueo = 1.0 if _guardia_seguida else 0.0
 		lanzador.recuperar_ya()
 		if capa_defensa:
 			capa_defensa.reproducir(_clip_de_arma("anim_bloqueo", "Bloqueo"), true)
@@ -1950,6 +2115,7 @@ func _parada(atacante: Node, arma: DatosArma) -> void:
 	if atacante and atacante.has_method("recibir_parada"):
 		atacante.call("recibir_parada", arma.aturdimiento_parada)
 
+	lanza_escudo.cargar(99)
 	# Una parada devuelve algo de estamina: premia el buen tiempo.
 	estamina = minf(estamina + 15.0, estamina_max)
 

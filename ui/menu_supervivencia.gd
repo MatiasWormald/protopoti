@@ -332,9 +332,9 @@ func _mostrar_info(i: int) -> void:
 		var ligero := _danos(arma.combo_ligero)
 		var pesado := _danos(arma.combo_pesado) if not arma.lanzable else "%d (lanzado)" % roundi(arma.dano_lanzamiento)
 		if arma.escudo:
-			var d := arma.escudo
-			ligero = "%d-%d" % [roundi(d.dano_cerca), roundi(d.dano_lejos)]
-			pesado = "%d-%d (hasta %d enemigos)" % [roundi(d.dano_cerca * d.multiplicador_dano), roundi(d.dano_lejos * d.multiplicador_dano), d.rebotes_max]
+			var elegida: DatosArma = jugador.dominio.mezcla(arma)
+			ligero = _dano_escudo(arma.escudo, elegida.combo_ligero)
+			pesado = _dano_escudo(arma.escudo, elegida.combo_pesado)
 		info_texto.text = "Golpe ligero: %s   ·   Pesado: %s   ·   Crítico ×%.1f\n[color=%s]Bloquea %d %%   ·   Velocidad al moverte %d %%[/color]" % [
 			ligero, pesado,
 			arma.multiplicador_critico, VERDE, roundi(arma.reduccion_bloqueo * 100.0), roundi(arma.multiplicador_velocidad * 100.0)]
@@ -350,6 +350,18 @@ func _mostrar_info(i: int) -> void:
 			VERDE, obj.vida, obj.estamina, roundi(obj.duracion / 60.0),
 			("   ·   regenera %.1f vida/s" % obj.regen_vida) if obj.regen_vida > 0.0 else ""]
 	info_texto.text = texto
+
+
+## Lo que hace el escudo con el movimiento que has elegido.
+static func _dano_escudo(d: DatosEscudo, combo: Array[DatosAtaque]) -> String:
+	var a := combo[0]
+	match a.tiro:
+		"normal": return "%d-%d" % [roundi(d.dano_cerca), roundi(d.dano_lejos)]
+		"rebotes": return "%d-%d (hasta %d enemigos)" % [roundi(d.dano_cerca * d.multiplicador_dano), roundi(d.dano_lejos * d.multiplicador_dano), d.rebotes_max]
+		"gemelos": return "%d + %d" % [roundi(a.dano), roundi(a.dano)]
+		"onda": return "%d + %d alrededor" % [roundi(a.dano), roundi(a.dano_estallido)]
+		"orbita": return "%d por toque" % roundi(d.orbita_dano)
+	return _danos(combo)
 
 
 ## "8-16": el golpe más flojo y el más fuerte de un combo.
@@ -499,8 +511,10 @@ func _llenar_detalle(arma: DatosArma) -> void:
 				dominio.ganar(arma, Maestria.golpes_para(dominio.nivel(arma)))
 			refrescar()))
 	for ranura: String in MejoraMaestria.RANURAS:
-		var siempre := _de_siempre(arma, ranura)
-		if siempre == "":
+		var nuevos := Dominio.mejoras(arma).filter(func(m: MejoraMaestria) -> bool: return m.ranura == ranura)
+		# Una ranura sin nada nuevo solo se enseña si es un golpe que el arma ya tiene.
+		if nuevos.is_empty() and (_de_siempre(arma, ranura) == "" or ranura == "ligero" \
+		or (ranura == "estilo" and not Dominio.mejoras(arma).is_empty())):
 			continue
 		var cabecera := _etiqueta(MejoraMaestria.RANURAS[ranura], 15)
 		cabecera.modulate = Color(1, 0.86, 0.55)
@@ -516,6 +530,8 @@ func _fila_mejora(arma: DatosArma, ranura: String, m: MejoraMaestria, puesta: bo
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 8)
 	var nombre := m.nombre if m else _de_siempre(arma, ranura)
+	if nombre == "":
+		nombre = "Ninguno"
 	var libre: bool = (m == null or m.nivel <= nivel) and arma in jugador.armas
 	var texto := "[b]%s[/b]" % nombre if libre else "[color=%s][b]%s[/b][/color]" % [GRIS, nombre]
 	if m:
@@ -534,10 +550,9 @@ static func _de_siempre(arma: DatosArma, ranura: String) -> String:
 	var ataque: DatosAtaque
 	match ranura:
 		"estilo": return "De siempre"
-		"aereo": ataque = arma.ataque_aereo
-		"corriendo": ataque = arma.ataque_corriendo
-		"remate": ataque = arma.remate
+		"ligero": ataque = arma.combo_ligero[0] if not arma.combo_ligero.is_empty() else null
 		"pesado": ataque = arma.combo_pesado[0] if not arma.combo_pesado.is_empty() else null
+		_: ataque = arma.get(MejoraMaestria.CAMPOS[ranura])
 	return ataque.nombre if ataque else ""
 
 

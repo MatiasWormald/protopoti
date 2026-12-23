@@ -708,6 +708,16 @@ func recibir_dano(cantidad: float, fuerza: Vector3, atacante: Node = null) -> vo
 		dano_acumulado = 0.0
 
 
+## Golpes que desequilibran más de lo que dañan (DatosAtaque.rompe). Va justo antes del golpe.
+func romper_guardia(puntos: float) -> void:
+	if muerto:
+		return
+	if marioneta:
+		Red.romper_enemigo(id_red, puntos)
+		return
+	dano_acumulado += puntos
+
+
 func _morir() -> void:
 
 	muerto = true

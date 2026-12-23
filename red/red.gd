@@ -15,7 +15,7 @@ extends Node
 signal estado_cambiado
 
 ## Súbela al cambiar los mensajes: dos versiones distintas no se pueden mezclar.
-const VERSION := 3
+const VERSION := 4
 const PUERTO := 24545
 const MAX_JUGADORES := 4
 const CADA_JUGADOR := 1.0 / 15.0
@@ -432,6 +432,20 @@ func disparo(cual: int, desde: Vector3, hacia: Vector3, rapidez: float) -> void:
 	p.lanzar(desde, hacia, clampf(rapidez, 1.0, 120.0))
 
 
+## Anillos de los golpes de los demás (solo se ven).
+static func onda(centro: Vector3, eje: Vector3, radio: float, color: Color, avance: float) -> void:
+	if en_linea():
+		_nodo.onda_vista.rpc(centro, eje, radio, color, avance)
+
+
+@rpc("any_peer", "unreliable")
+func onda_vista(centro: Vector3, eje: Vector3, radio: float, color: Color, avance: float) -> void:
+	if _de() == 0 or isla == null or not centro.is_finite() or not eje.is_finite() or eje.length() < 0.1:
+		return
+	if isla.jugador.global_position.distance_to(centro) < 80.0:
+		OndaExpansiva.crear(isla, centro, eje, clampf(radio, 0.1, 8.0), color, clampf(avance, 0.0, 6.0))
+
+
 # =========================================================
 # ENEMIGOS
 # =========================================================
@@ -569,6 +583,18 @@ func golpe_enemigo(id: Vector3i, dano: float, fuerza: Vector3) -> void:
 	var e := _mio(id)
 	if e and is_finite(dano) and fuerza.is_finite():
 		e.recibir_dano(maxf(dano, 0.0), fuerza, remotos.get(_de()))
+
+
+static func romper_enemigo(id: Vector3i, puntos: float) -> void:
+	if en_linea() and _nodo.duenos.has(id):
+		_nodo.rotura_enemigo.rpc_id(_nodo.duenos[id], id, puntos)
+
+
+@rpc("any_peer", "reliable")
+func rotura_enemigo(id: Vector3i, puntos: float) -> void:
+	var e := _mio(id)
+	if e and is_finite(puntos):
+		e.romper_guardia(clampf(puntos, 0.0, 100.0))
 
 
 static func atraer_enemigo(id: Vector3i, impulso: Vector3, duracion: float, aturdido: float) -> void:

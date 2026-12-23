@@ -108,7 +108,7 @@ func _ready() -> void:
 	add_child(etiqueta_interaccion)
 
 	var ayuda := Label.new()
-	ayuda.text = "Clic izq: ligero · Clic der: pesado/remate (arpón: lanzar/tirón) · Ctrl: esquivar · F: bloquear/parar · Tab: fijar · 1-9: cinturón · Q: arma · I: inventario · M: mapa · B: construir · E: usar · F5/F9: guardar/cargar · F3: calidad"
+	ayuda.text = "Clic izq: ligero · Clic der: pesado/remate (arpón: lanzar/tirón) · Ctrl: esquivar · F: bloquear/parar (con clic, golpe) · Tab: fijar · 1-9: cinturón · Q: arma · I: inventario · M: mapa · B: construir · E: usar · F5/F9: guardar/cargar · F3: calidad"
 	ayuda.add_theme_font_size_override("font_size", 13)
 	ayuda.modulate = Color(1, 1, 1, 0.6)
 	caja.add_child(ayuda)
