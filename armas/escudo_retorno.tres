@@ -25,24 +25,6 @@ permite_moverse = true
 tiro = "normal"
 estamina = 6.0
 
-[sub_resource type="Resource" id="simple"]
-script = ExtResource("2_ataque")
-nombre = "Lanzamiento simple"
-animacion = &"Escudo_Lanzar"
-frame_golpe = 5.0
-frames_activos = 2.0
-frame_cancelar = 12.0
-frame_fin = 15.0
-dano = 7.0
-empuje = 2.0
-hitstop = 0.02
-alcance_proyectil = 20.0
-avance = 1.0
-frame_avance = 4.0
-permite_moverse = true
-tiro = "simple"
-estamina = 5.0
-
 [sub_resource type="Resource" id="rebotes"]
 script = ExtResource("2_ataque")
 nombre = "Lanzamiento con rebotes"
@@ -100,7 +82,7 @@ avance = 1.0
 frame_avance = 8.0
 permite_moverse = true
 tiro = "gemelos"
-estamina = 10.0
+estamina = 8.0
 
 [sub_resource type="Resource" id="melee1"]
 script = ExtResource("2_ataque")
@@ -176,7 +158,6 @@ dano = 8.0
 empuje = 2.0
 hitstop = 0.0
 espera = 4.0
-mientras = SubResource("simple")
 alcance_proyectil = 20.0
 avance = 2.0
 frame_avance = 8.0
@@ -198,7 +179,6 @@ frame_cancelar = 17.0
 frame_fin = 21.0
 dano = 0.0
 espera = 14.0
-mientras = SubResource("simple")
 permite_moverse = true
 tiro = "orbita"
 estamina = 25.0
@@ -237,7 +217,6 @@ dano = 0.0
 empuje = 0.0
 hitstop = 0.0
 espera = 7.0
-mientras = SubResource("lanzar")
 alcance_proyectil = 14.0
 levita = true
 cuerpo_entero = true
@@ -311,17 +290,17 @@ ataque = SubResource("meteoro")
 script = ExtResource("6_mejora")
 nivel = 25
 nombre = "Onda de choque"
-descripcion = "Estalla donde choca y vuelve enseguida, sin caerse. Espera: 4 s; mientras, lanzamientos simples."
-ranura = "ligero"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("onda")])
+descripcion = "Estalla donde choca y vuelve enseguida, sin caerse. Espera: 4 s."
+ranura = "pesado"
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("onda")])
 
 [sub_resource type="Resource" id="mj4"]
 script = ExtResource("6_mejora")
 nivel = 25
 nombre = "Escudos gemelos"
 descripcion = "Lanzas dos, uno con cada mano, sin espera. Pegan menos y siempre lo mismo, de cerca o de lejos."
-ranura = "pesado"
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("gemelos")])
+ranura = "ligero"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("gemelos")])
 
 [sub_resource type="Resource" id="mj5"]
 script = ExtResource("6_mejora")
@@ -343,17 +322,17 @@ ataque = SubResource("respuesta")
 script = ExtResource("6_mejora")
 nivel = 50
 nombre = "Escudos giratorios"
-descripcion = "Tres escudos giran a tu alrededor durante 8 s. Dañan poco, pero sin parar. Espera: 14 s; mientras, lanzamientos simples."
-ranura = "ligero"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("orbita")])
+descripcion = "Tres escudos giran a tu alrededor durante 8 s. Dañan poco, pero sin parar. El escudo de la mano se puede seguir lanzando. Espera: 14 s."
+ranura = "pesado"
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("orbita")])
 
 [sub_resource type="Resource" id="mj8"]
 script = ExtResource("6_mejora")
 nivel = 50
 nombre = "Cuerpo a cuerpo"
 descripcion = "Tres golpes sin soltar el escudo. Mientras pegas paras la mitad del daño de frente, y el tercero desequilibra."
-ranura = "pesado"
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("melee1"), SubResource("melee2"), SubResource("melee3")])
+ranura = "ligero"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("melee1"), SubResource("melee2"), SubResource("melee3")])
 
 [sub_resource type="Resource" id="maestria"]
 script = ExtResource("5_maestria")

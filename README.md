@@ -264,17 +264,17 @@ Se empieza con él y con el hacha. Lleva sus mismos colores; más adelante los d
 |---|---|---|
 | A la carrera + clic | 10 | **Embestida:** unos 6 m detrás del escudo; aparta a todos y para el 80 % del daño de frente |
 | Doble salto + clic | 20 | **Meteoro:** permite saltar otra vez en el aire; con clic flotas y el escudo estalla donde apuntas (4,2 m). Espera 7 s |
-| Clic izquierdo | 25 | **Onda de choque:** estalla donde choca (3,2 m), no se cae y vuelve enseguida. Espera 4 s |
-| Clic derecho | 25 | **Escudos gemelos:** dos a la vez, con daño fijo y sin espera; busca a un segundo enemigo cerca de la mira |
+| Clic derecho | 25 | **Onda de choque:** estalla donde choca (3,2 m), no se cae y vuelve enseguida. Espera 4 s |
+| Clic izquierdo | 25 | **Escudos gemelos:** dos a la vez, con daño fijo y sin espera; busca a un segundo enemigo cerca de la mira |
 | Bloqueo + clic derecho | 30 | **Represalia:** guarda hasta 3 golpes bloqueados (una parada los llena) y los devuelve en una onda |
 | Tras esquivar + clic | 40 | **Respuesta:** lanzamiento con el daño de lejos aunque el enemigo esté al lado |
-| Clic izquierdo | 50 | **Escudos giratorios:** tres giran a tu alrededor 8 s con daño bajo y continuo. Espera 14 s |
-| Clic derecho | 50 | **Cuerpo a cuerpo:** tres golpes sin soltarlo; paran la mitad del daño de frente y el tercero desequilibra |
+| Clic derecho | 50 | **Escudos giratorios:** tres giran a tu alrededor 8 s con daño bajo y continuo. Espera 14 s |
+| Clic izquierdo | 50 | **Cuerpo a cuerpo:** tres golpes sin soltarlo; paran la mitad del daño de frente y el tercero desequilibra |
 
-Mientras la onda o los giratorios se recargan, el clic izquierdo hace un lanzamiento simple: nunca se queda sin golpe.
+El clic izquierdo nunca tiene espera. Un clic derecho mientras se recarga no hace nada ni corta el combo.
 
 El daño, la espera y el alcance de cada habilidad están en su `DatosAtaque`, dentro de `armas/escudo_retorno.tres`
-(`tiro` dice qué hace el escudo, `espera` cada cuánto se repite y `mientras` qué sale entre tanto). En el apartado
+(`tiro` dice qué hace el escudo y `espera`, cada cuánto se repite). En el apartado
 `escudo` (`DatosEscudo`) están las distancias, los rebotes, los giratorios y las cargas de la Represalia. El vuelo está
 en `armas/escudo_volador.gd`, los estallidos en `armas/estallido.gd`, los giratorios en `armas/orbita_escudos.gd` y el
 cambio de mano en `jugador/lanza_escudo.gd`, que avisa con señales (`acierto`, `fallado`, `atrapado`, `suena`...) para cuando haya sonido.

@@ -6,7 +6,6 @@ extends Node
 ##
 ##   normal   -> más daño cuanto más lejos. Si acierta, vuelve a la otra mano; si falla, cae al suelo.
 ##   rebotes  -> va saltando entre enemigos.
-##   simple   -> daño fijo y vuelve enseguida: lo que sale mientras otra habilidad se recarga.
 ##   maximo   -> como el normal, pero siempre con el daño de lejos.
 ##   gemelos  -> uno con cada mano, con daño fijo.
 ##   onda     -> estalla donde choca y vuelve enseguida.

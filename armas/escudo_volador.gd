@@ -212,7 +212,7 @@ func _golpear(e: Node3D) -> void:
 			_t = 0.0
 			_ritmo = 1.4
 			return
-	_empezar_vuelta(minf(datos.vuelta(t), {"rebotes": 0.45, "simple": 0.35, "maximo": 0.35}.get(atk.tiro, INF)), Fase.VOLVIENDO)
+	_empezar_vuelta(minf(datos.vuelta(t), {"rebotes": 0.45, "maximo": 0.35}.get(atk.tiro, INF)), Fase.VOLVIENDO)
 
 
 # =========================================================
@@ -269,9 +269,9 @@ func _rebotar(paso: float) -> void:
 
 func _fallar(normal: Vector3) -> void:
 	ha_fallado.emit()
-	# Solo el lanzamiento de siempre y el de los rebotes se caen: los demás ya pegan menos.
-	if atk.tiro == "simple" or atk.tiro == "gemelos":
-		_empezar_vuelta(0.45 if atk.tiro == "simple" else datos.vuelta(1.0), Fase.VOLVIENDO)
+	# Los gemelos no se caen: ya pegan menos.
+	if atk.tiro == "gemelos":
+		_empezar_vuelta(datos.vuelta(1.0), Fase.VOLVIENDO)
 		return
 	fase = Fase.EN_SUELO
 	_t = 0.0

@@ -854,6 +854,9 @@ func _solicitar_ataque(tipo: String) -> void:
 			tipo = "bloqueo" if tipo == "ligero" else "bloqueo pesado"
 		elif bloqueando:
 			return
+	# Un clic en algo que se está recargando no corta el combo ni pisa al otro clic.
+	if tipo == "pesado" and not arma.combo_pesado.is_empty() and _listo(arma.combo_pesado[0]) == null:
+		return
 
 	# Arpón: si está fuera vuelve a la mano en el acto; si lo estás lanzando, termina antes.
 	if lanzador.fase == Lanzador.Fase.LANZANDO:
@@ -878,7 +881,7 @@ func _solicitar_ataque(tipo: String) -> void:
 		if not is_on_floor():
 			atk = arma.ataque_aereo if arma.ataque_aereo or arma.combo_ligero.is_empty() else arma.combo_ligero[0]
 			nuevo_tipo = "aereo"
-			if _doble_salto and arma.ataque_doble_salto:
+			if _doble_salto and arma.ataque_doble_salto and not _esperas.has(arma.ataque_doble_salto):
 				atk = arma.ataque_doble_salto
 
 		elif _t_tras_esquiva > 0.0 and arma.ataque_esquiva:
@@ -912,13 +915,13 @@ func _solicitar_ataque(tipo: String) -> void:
 		_iniciar_ataque(atk, nuevo_tipo, 0)
 
 
-## Si el golpe todavía se está recargando, lo que sale en su lugar (o null, y avisa).
+## El golpe, o null (y avisa) si todavía se está recargando.
 func _listo(atk: DatosAtaque) -> DatosAtaque:
 	if atk == null or not _esperas.has(atk):
 		return atk
-	if atk.mientras == null and hud:
+	if hud:
 		hud.mostrar_golpe("%s en %d s" % [atk.nombre, ceili(_esperas[atk])])
-	return atk.mientras
+	return null
 
 
 ## Segundos que le faltan a un golpe para poder repetirse.

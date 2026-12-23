@@ -39,8 +39,6 @@ extends Resource
 @export_group("Espera")
 ## Segundos hasta poder repetirlo (0 = sin espera). Se ve abajo a la derecha.
 @export var espera: float = 0.0
-## Lo que sale si lo pides antes de tiempo. Vacío = nada.
-@export var mientras: DatosAtaque
 
 @export_group("Alcance (hitbox)")
 ## Distancia al frente del personaje donde se centra el golpe.
@@ -86,7 +84,7 @@ extends Resource
 
 @export_group("Escudo arrojadizo")
 ## Qué hace el escudo en frame_golpe (ver LanzaEscudo). "ninguno" = golpe cuerpo a cuerpo.
-@export_enum("ninguno", "normal", "rebotes", "simple", "maximo", "gemelos", "onda", "orbita", "meteoro") var tiro: String = "ninguno"
+@export_enum("ninguno", "normal", "rebotes", "maximo", "gemelos", "onda", "orbita", "meteoro") var tiro: String = "ninguno"
 ## Onda y meteoro: el estallido. `dano` es el del golpe directo.
 @export var dano_estallido: float = 0.0
 @export var radio_estallido: float = 0.0
