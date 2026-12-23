@@ -48,6 +48,8 @@ var _postura := ""
 var _t_postura := 0.0
 var _peso_postura := 0.0
 var _postura_activa := false
+## Giro que CapaCuerpo le da al cuerpo entero (inclinarse, andar de lado).
+var extra := Quaternion.IDENTITY
 
 
 ## Copia las animaciones de la escena dada (un .glb importado) para usarlas en esta capa.
@@ -175,7 +177,7 @@ func _aplicar(nombre: String, tiempo: float, peso: float) -> void:
 		var q := anim.rotation_track_interpolate(par[0], tiempo)
 		if hueso == _idx_base and not base.is_empty():
 			# El torso apunta como en la animación aunque las piernas muevan la cadera.
-			var quiero := Quaternion.IDENTITY
+			var quiero := extra
 			var tengo := Quaternion.IDENTITY
 			for i in base.size():
 				quiero *= anim.rotation_track_interpolate(base[i], tiempo)

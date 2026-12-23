@@ -85,6 +85,14 @@ extends Resource
 ## Si se pone, los ataques lanzan el escudo en vez de golpear (ver LanzaEscudo).
 @export var escudo: DatosEscudo
 
+@export_group("Estela")
+## Rastro al cortar rápido.
+@export var estela: bool = false
+## Los dos bordes del filo, en el espacio del modelo.
+@export var estela_dentro: Vector3 = Vector3(0.0, 0.5, 0.0)
+@export var estela_fuera: Vector3 = Vector3(0.0, 1.5, 0.0)
+@export var estela_color: Color = Color(0.92, 1.0, 0.9, 0.42)
+
 @export_group("Estadísticas")
 ## Multiplica la velocidad de movimiento mientras tienes el arma equipada.
 @export_range(0.3, 1.5, 0.05) var multiplicador_velocidad: float = 1.0

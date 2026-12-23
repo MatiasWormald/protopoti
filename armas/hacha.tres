@@ -10,9 +10,10 @@
 script = ExtResource("2_ataque")
 nombre = "Tajo"
 animacion = &"Hacha_Golpe1"
-frame_golpe = 23.0
+frame_cancelar = 20.0
+frame_golpe = 10.0
 frames_activos = 3.0
-frame_fin = 35.0
+frame_fin = 32.0
 dano = 14.0
 empuje = 4.0
 alcance = 1.4
@@ -20,14 +21,17 @@ radio = 1.0
 angulo_arco = 120.0
 avance = 2.0
 estamina = 10.0
+frame_avance = 6.0
+
 
 [sub_resource type="Resource" id="h_l2"]
 script = ExtResource("2_ataque")
 nombre = "Revés"
 animacion = &"Hacha_Golpe2"
-frame_golpe = 12.0
+frame_cancelar = 20.0
+frame_golpe = 11.0
 frames_activos = 3.0
-frame_fin = 30.0
+frame_fin = 32.0
 dano = 16.0
 empuje = 5.0
 alcance = 1.4
@@ -35,14 +39,17 @@ radio = 1.0
 angulo_arco = 140.0
 avance = 2.5
 estamina = 12.0
+frame_avance = 7.0
+
 
 [sub_resource type="Resource" id="h_l3"]
 script = ExtResource("2_ataque")
 nombre = "Hachazo"
 animacion = &"Hacha_Golpe3"
-frame_golpe = 18.0
+frame_cancelar = 21.0
+frame_golpe = 14.0
 frames_activos = 3.0
-frame_fin = 30.0
+frame_fin = 31.0
 dano = 24.0
 empuje = 8.0
 hitstop = 0.09
@@ -51,15 +58,17 @@ radio = 1.1
 angulo_arco = 100.0
 avance = 3.0
 estamina = 15.0
+frame_avance = 10.0
+
 
 [sub_resource type="Resource" id="h_p1"]
 script = ExtResource("2_ataque")
 nombre = "Hachazo cargado"
 animacion = &"Hacha_Pesado1"
-velocidad = 0.7
-frame_golpe = 18.0
+frame_cancelar = 30.0
+frame_golpe = 24.0
 frames_activos = 3.0
-frame_fin = 30.0
+frame_fin = 43.0
 dano = 35.0
 empuje = 10.0
 hitstop = 0.12
@@ -68,15 +77,17 @@ radio = 1.2
 angulo_arco = 90.0
 avance = 4.0
 estamina = 25.0
+frame_avance = 20.0
+
 
 [sub_resource type="Resource" id="h_p2"]
 script = ExtResource("2_ataque")
 nombre = "Torbellino"
 animacion = &"Hacha_Pesado2"
-velocidad = 0.8
-frame_golpe = 23.0
+frame_cancelar = 31.0
+frame_golpe = 27.0
 frames_activos = 4.0
-frame_fin = 35.0
+frame_fin = 44.0
 dano = 28.0
 empuje = 9.0
 hitstop = 0.1
@@ -84,15 +95,17 @@ alcance = 0.0
 radio = 2.2
 angulo_arco = 360.0
 estamina = 30.0
+cuerpo_entero = true
+
 
 [sub_resource type="Resource" id="h_run"]
 script = ExtResource("2_ataque")
 nombre = "Embestida"
 animacion = &"Hacha_Carrera"
-velocidad = 1.1
-frame_golpe = 12.0
+frame_cancelar = 15.0
+frame_golpe = 11.0
 frames_activos = 4.0
-frame_fin = 30.0
+frame_fin = 27.0
 dano = 20.0
 empuje = 9.0
 hitstop = 0.08
@@ -106,9 +119,10 @@ estamina = 18.0
 script = ExtResource("2_ataque")
 nombre = "Caída de hacha"
 animacion = &"Hacha_Aire"
-frame_golpe = 18.0
+frame_cancelar = 14.0
+frame_golpe = 10.0
 frames_activos = 5.0
-frame_fin = 30.0
+frame_fin = 26.0
 dano = 28.0
 empuje = 6.0
 empuje_vertical = -2.0
@@ -117,15 +131,17 @@ alcance = 0.6
 radio = 1.8
 angulo_arco = 360.0
 estamina = 20.0
+cuerpo_entero = true
+
 
 [sub_resource type="Resource" id="h_rem"]
 script = ExtResource("2_ataque")
 nombre = "Lanzador"
 animacion = &"Hacha_Remate"
-velocidad = 0.85
-frame_golpe = 23.0
+frame_cancelar = 26.0
+frame_golpe = 22.0
 frames_activos = 3.0
-frame_fin = 35.0
+frame_fin = 38.0
 dano = 22.0
 empuje = 3.0
 empuje_vertical = 7.0
@@ -135,12 +151,15 @@ radio = 1.1
 angulo_arco = 120.0
 avance = 1.5
 estamina = 20.0
+frame_avance = 18.0
+
 
 [sub_resource type="Resource" id="m_aire"]
 script = ExtResource("2_ataque")
 nombre = "Rompesuelos"
 animacion = &"Hacha_Rompesuelos"
-frame_golpe = 18.0
+frame_cancelar = 18.0
+frame_golpe = 13.0
 frame_fin = 30.0
 frames_activos = 4.0
 dano = 22.0
@@ -149,19 +168,22 @@ hitstop = 0.14
 alcance = 0.0
 radio = 3.1
 angulo_arco = 360.0
-impulso_vertical = -10.0
+impulso_vertical = -14.0
 onda = 3.1
 onda_por_el_suelo = true
 color_onda = Color(1, 0.75, 0.4, 0.7)
 estamina = 24.0
+frame_avance = 9.0
+cuerpo_entero = true
+
 
 [sub_resource type="Resource" id="m_carrera"]
 script = ExtResource("2_ataque")
 nombre = "Salto partidor"
 animacion = &"Hacha_SaltoPartidor"
-frame_golpe = 18.0
-frame_fin = 30.0
-velocidad = 1.1
+frame_cancelar = 19.0
+frame_golpe = 15.0
+frame_fin = 27.0
 frames_activos = 5.0
 dano = 27.0
 empuje = 5.0
@@ -170,18 +192,21 @@ alcance = 1.5
 radio = 1.2
 angulo_arco = 90.0
 avance = 7.0
-impulso_vertical = 5.0
+impulso_vertical = 3.0
 estamina = 24.0
+frame_avance = 3.0
+cuerpo_entero = true
+
 
 [sub_resource type="Resource" id="m_remate"]
 script = ExtResource("2_ataque")
 nombre = "Doble giro"
 animacion = &"Hacha_DobleGiro"
-frame_golpe = 23.0
-frame_fin = 35.0
-velocidad = 1.15
+frame_cancelar = 27.0
+frame_golpe = 18.0
+frame_fin = 31.0
 frames_activos = 2.0
-frame_segundo_golpe = 29.0
+frame_segundo_golpe = 24.0
 dano = 14.0
 empuje = 5.0
 hitstop = 0.07
@@ -189,14 +214,16 @@ alcance = 0.0
 radio = 2.1
 angulo_arco = 360.0
 estamina = 22.0
+cuerpo_entero = true
+
 
 [sub_resource type="Resource" id="m_pesado"]
 script = ExtResource("2_ataque")
 nombre = "Tajo largo"
 animacion = &"Hacha_TajoLargo"
-frame_golpe = 12.0
-frame_fin = 30.0
-velocidad = 0.65
+frame_cancelar = 23.0
+frame_golpe = 18.0
+frame_fin = 45.0
 frames_activos = 4.0
 dano = 30.0
 empuje = 7.0
@@ -208,14 +235,16 @@ onda = 1.3
 color_onda = Color(1, 0.85, 0.6, 0.6)
 avance = 2.0
 estamina = 25.0
+frame_avance = 14.0
+
 
 [sub_resource type="Resource" id="v_1"]
 script = ExtResource("2_ataque")
 nombre = "Primer giro"
 animacion = &"Hacha_Vendaval1"
-frame_golpe = 23.0
-frame_fin = 35.0
-velocidad = 1.2
+frame_cancelar = 19.0
+frame_golpe = 15.0
+frame_fin = 28.0
 frames_activos = 4.0
 dano = 11.0
 empuje = 3.0
@@ -225,14 +254,16 @@ alcance = 0.0
 radio = 2.0
 angulo_arco = 360.0
 permite_moverse = true
+cuerpo_entero = true
+
 
 [sub_resource type="Resource" id="v_2"]
 script = ExtResource("2_ataque")
 nombre = "Segundo giro"
 animacion = &"Hacha_Vendaval2"
+frame_cancelar = 17.0
 frame_golpe = 12.0
-frame_fin = 30.0
-velocidad = 0.9
+frame_fin = 32.0
 frames_activos = 4.0
 dano = 12.0
 empuje = 3.0
@@ -242,16 +273,18 @@ alcance = 0.0
 radio = 2.0
 angulo_arco = 360.0
 permite_moverse = true
+cuerpo_entero = true
+
 
 [sub_resource type="Resource" id="v_3"]
 script = ExtResource("2_ataque")
 nombre = "Vendaval"
 animacion = &"Hacha_Vendaval3"
-frame_golpe = 23.0
-frame_fin = 35.0
-velocidad = 1.1
+frame_cancelar = 24.0
+frame_golpe = 16.0
+frame_fin = 31.0
 frames_activos = 3.0
-frame_segundo_golpe = 29.0
+frame_segundo_golpe = 22.0
 dano = 11.0
 empuje = 7.0
 hitstop = 0.07
@@ -260,16 +293,18 @@ alcance = 0.0
 radio = 2.0
 angulo_arco = 360.0
 permite_moverse = true
+cuerpo_entero = true
+
 
 [sub_resource type="Resource" id="v_p"]
 script = ExtResource("2_ataque")
 nombre = "Gran remolino"
 animacion = &"Hacha_VendavalPesado"
-frame_golpe = 23.0
-frame_fin = 35.0
-velocidad = 0.8
+frame_cancelar = 35.0
+frame_golpe = 24.0
+frame_fin = 43.0
 frames_activos = 3.0
-frame_segundo_golpe = 30.0
+frame_segundo_golpe = 31.0
 dano = 18.0
 empuje = 10.0
 hitstop = 0.1
@@ -280,14 +315,16 @@ onda = 2.7
 onda_por_el_suelo = true
 color_onda = Color(0.8, 0.9, 1, 0.6)
 estamina = 32.0
+cuerpo_entero = true
+
 
 [sub_resource type="Resource" id="d_1"]
 script = ExtResource("2_ataque")
 nombre = "Golpe de verdugo"
 animacion = &"Hacha_Verdugo1"
-frame_golpe = 12.0
-frame_fin = 30.0
-velocidad = 0.7
+frame_cancelar = 22.0
+frame_golpe = 17.0
+frame_fin = 42.0
 frames_activos = 3.0
 dano = 27.0
 empuje = 6.0
@@ -297,14 +334,16 @@ radio = 1.1
 angulo_arco = 110.0
 avance = 2.5
 estamina = 17.0
+frame_avance = 14.0
+
 
 [sub_resource type="Resource" id="d_2"]
 script = ExtResource("2_ataque")
 nombre = "Sentencia"
 animacion = &"Hacha_Verdugo2"
-frame_golpe = 18.0
-frame_fin = 30.0
-velocidad = 0.7
+frame_cancelar = 30.0
+frame_golpe = 24.0
+frame_fin = 43.0
 frames_activos = 3.0
 dano = 40.0
 empuje = 11.0
@@ -314,14 +353,16 @@ radio = 1.2
 angulo_arco = 90.0
 avance = 3.5
 estamina = 23.0
+frame_avance = 20.0
+
 
 [sub_resource type="Resource" id="d_p"]
 script = ExtResource("2_ataque")
 nombre = "Ejecución"
 animacion = &"Hacha_VerdugoPesado"
-frame_golpe = 18.0
-frame_fin = 30.0
-velocidad = 0.5
+frame_cancelar = 42.0
+frame_golpe = 36.0
+frame_fin = 60.0
 frames_activos = 4.0
 dano = 58.0
 empuje = 14.0
@@ -331,6 +372,8 @@ radio = 1.3
 angulo_arco = 80.0
 avance = 4.0
 estamina = 38.0
+frame_avance = 32.0
+
 
 [sub_resource type="Resource" id="mj1"]
 script = ExtResource("5_mejora")
@@ -389,6 +432,11 @@ desbloqueos = Array[ExtResource("5_mejora")]([SubResource("mj1"), SubResource("m
 [resource]
 script = ExtResource("1_arma")
 nombre = "Hacha"
+anim_bloqueo = &"Hacha_Bloqueo"
+anim_parada = &"Hacha_Parada"
+estela = true
+estela_dentro = Vector3(0.62, 0.15, 0)
+estela_fuera = Vector3(0.6, 1.4, 0)
 tipo_herramienta = "hacha"
 modelo = ExtResource("3_modelo")
 agarre_en_puno = true

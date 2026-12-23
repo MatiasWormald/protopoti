@@ -8,7 +8,7 @@ este repositorio), en un `.blend` por arma con el personaje vinculado.
 |---|---|
 | Hacha, espada, lanza de sílex, pico, escudo | `BLENDER/Armas basicas/` |
 | Lanza polar, cuchillo, arpón, arco, tambor | `BLENDER/Thule-Yupik/` |
-| Caminar, correr, salto, reposo general | `BLENDER/General/Personajes/PersonajeT002.blend` |
+| Reposo, caminar, trotar, correr, saltar, rodar, golpeado, morir | `BLENDER/General/Personajes/PersonajeT002.blend` |
 
 ## Cada vez que trabajes
 
@@ -42,6 +42,7 @@ El hueso `Arma.R` inclina el arma dentro del puño.
 Las armas básicas llevan marcas en cada golpe:
 
 - **GOLPE**: el fotograma en que hace daño. **GOLPE 2**: el segundo impacto, si lo hay.
+- **ENCADENA**: desde aquí ya puede salir el siguiente golpe (solo el hacha la lleva).
 - **FIN**: cuándo termina el ataque. Lo que haya después no se ve.
 
 Si cambias el momento del impacto, mueve la marca: al exportar se corrige sola en el
@@ -61,13 +62,38 @@ a otro ritmo que en Blender.
 En `Armas basicas` el modelo del arma es solo una referencia: cambiarlo ahí no cambia
 el del juego.
 
+## Cómo están hechas las del personaje y el hacha
+
+Son el modelo a seguir para las demás armas. Se crearon por poses con tres scripts de
+`modelos_fuente/personaje/` (fuera del repositorio):
+
+- `animar_personaje.py`: los movimientos. `animar_hacha.py`: los 19 golpes, la guardia y la parada.
+- `animador.py`: la herramienta. Reparte el movimiento (cadera, pecho, brazo, arma), clava los pies,
+  dobla codos y rodillas y pone el filo por delante al cortar.
+
+Cada golpe es una lista de poses con su fotograma: carga, latigazo, seguimiento que se pasa un poco y
+vuelta lenta. **Para ajustar un golpe, dime qué cambiar** o edítalo en Blender como siempre.
+Si lo editas a mano, no vuelvas a pasar el script: lo perderías. Llevan bastantes claves, porque
+el movimiento es rico; para rehacer uno, borra las intermedias y quédate con las poses principales.
+
+Lo que las hace cómodas de ver, y conviene copiar en otras armas:
+
+- El impacto llega pronto (0,4 s en el primer golpe) y casi todo el tiempo va en el seguimiento.
+- La cadera se mueve antes que el brazo, y la cabeza sigue mirando al frente.
+- El final de un golpe es el principio del siguiente.
+- Los pasos avanzan justo lo que avanza el personaje. Si cambias la zancada de `Caminar`, `Trotar` o
+  `Correr`, cambia también `PASOS` en `jugador/capa_cuerpo.gd`, o los pies patinarán.
+
+En el `.tres`, `frame_avance` dice cuándo empieza el empujón del golpe (que coincida con el paso) y
+`cuerpo_entero` deja las piernas de la animación aunque te muevas (giros y saltos).
+
 ## Lista de animaciones
 
-Las de las armas básicas empiezan siendo copias de las tres antiguas.
+Espada, lanza de sílex y pico siguen siendo copias de las tres antiguas.
 
 - **Hacha:** `Golpe1-3`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`. Maestría:
   `Rompesuelos`, `SaltoPartidor`, `DobleGiro`, `TajoLargo`, `Vendaval1-3`,
-  `VendavalPesado`, `Verdugo1-2`, `VerdugoPesado`.
+  `VendavalPesado`, `Verdugo1-2`, `VerdugoPesado`. Defensa: `Bloqueo`, `Parada`.
 - **Espada:** `Golpe1-4`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`.
 - **LanzaSilex:** `Golpe1-3`, `Pesado`, `Carrera`, `Aire`, `Remate`.
 - **Pico:** `Golpe1-2`, `Pesado`, `Carrera`, `Aire`, `Remate`.

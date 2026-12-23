@@ -19,6 +19,9 @@ extends CharacterBody3D
 @export var sensibilidad_mouse: float = 0.003
 @export var intervalo_afk: float = 30.0
 @export var velocidad_giro: float = 10.0
+## m/s que se ganan y se pierden por segundo al moverse por el suelo. Más bajo = arranques y frenadas más suaves.
+@export var aceleracion: float = 60.0
+@export var frenada: float = 45.0
 
 # Cámara (como la de Valheim: mira por encima de la cabeza, un poco al lado, con campo de visión de 65)
 ## Altura del punto alrededor del que gira, desde el centro del cuerpo. La cabeza acaba en 1,35.
@@ -39,9 +42,9 @@ extends CharacterBody3D
 ## Armas disponibles. Si se deja vacío se cargan las de Armas/Datos.
 @export var armas: Array[DatosArma] = []
 ## Cuánto tiempo se recuerda un click para encadenar el siguiente golpe.
-@export var ventana_buffer_combo: float = 0.30
+@export var ventana_buffer_combo: float = 0.45
 ## Mezcla entre animaciones de ataque.
-@export var mezcla_ataques: float = 0.06
+@export var mezcla_ataques: float = 0.1
 ## Qué tan rápido se frena el avance de una estocada.
 @export var friccion_avance: float = 8.0
 ## Dibuja una esfera roja donde golpea cada ataque (para ajustar alcances).
@@ -130,8 +133,13 @@ const TIEMPO_BUFFER := 0.1
 const ANIM_IDLE := "AFK"
 const ANIM_CAMINAR := "Caminar"
 const ANIM_CORRER := "Correr"
-## La carrera dura 1 s en Blender; a este ritmo, la zancada equivale a 9 m/s.
-const RITMO_CORRER := 2.0
+const ANIM_TROTAR := "Trotar"
+const ANIM_CAER := "Caer"
+const ANIM_ATERRIZAR := "Aterrizar"
+const ANIM_RODAR := "Rodar"
+const ANIM_ATRAS := "Esquiva_Atras"
+const ANIM_GOLPEADO := "Golpeado"
+const ANIM_MORIR := "Morir"
 const ANIM_SALTO := "Salto"
 const ANIM_AFK := "Idle"
 
@@ -150,6 +158,8 @@ const ANIM_AFK := "Idle"
 @onready var puno_izquierdo: Node3D = get_node_or_null("Modelo/Esqueleto/Skeleton3D/ManoIzquierda/Puno")
 @onready var cintura: Node3D = get_node_or_null("Modelo/Esqueleto/Skeleton3D/Cintura")
 @onready var esqueleto: Skeleton3D = get_node_or_null("Modelo/Esqueleto/Skeleton3D")
+## Piernas, inclinación y giro de cadera según cómo te mueves.
+var capa_cuerpo: CapaCuerpo
 var capa_defensa: CapaDefensa
 ## Arpón: lanzar, cuerda y tirón (clic derecho con un arma `lanzable`).
 var lanzador: Lanzador
@@ -200,6 +210,13 @@ var buffer_salto := 0.0
 var animacion_actual := ""
 
 var en_aire := false
+## Segundos que quedan del gesto de caer al suelo.
+var _aterrizando := 0.0
+## Lo rápido que bajabas justo antes de tocar el suelo.
+var _caida := 0.0
+## Lo que tarda en entrar la próxima animación normal (más tras un golpe: la vuelta es suave).
+var _mezcla_normal := 0.2
+var _avance_dado := true
 var afk_reproduciendo := false
 var corriendo_ahora := false
 var direccion_input := Vector3.ZERO
@@ -302,7 +319,7 @@ func _ready() -> void:
 	# ANIMACIONES EN BUCLE / DE UNA SOLA EJECUCIÓN
 	# -----------------------------------------------------
 
-	var en_bucle: Array = [ANIM_IDLE, ANIM_CAMINAR, ANIM_CORRER]
+	var en_bucle: Array = [ANIM_IDLE, ANIM_CAMINAR, ANIM_TROTAR, ANIM_CORRER, ANIM_CAER]
 	# Posturas de las armas: se reconocen por el nombre.
 	for nombre in animation_player.get_animation_list():
 		for final in ["_Reposo", "_Bloqueo", "_Espera", "_Apuntar"]:
@@ -312,7 +329,7 @@ func _ready() -> void:
 		if animation_player.has_animation(nombre):
 			animation_player.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
 
-	var sin_bucle: Array = [ANIM_SALTO, ANIM_AFK]
+	var sin_bucle: Array = [ANIM_SALTO, ANIM_AFK, ANIM_ATERRIZAR, ANIM_RODAR, ANIM_ATRAS, ANIM_GOLPEADO, ANIM_MORIR]
 	for arma in armas:
 		for atk in _todos_los_ataques(arma):
 			sin_bucle.append(atk.animacion)
@@ -379,11 +396,16 @@ func _ready() -> void:
 
 	# Capa de animación de brazos para bloquear / parar.
 	if esqueleto and animaciones_defensa:
+		capa_cuerpo = CapaCuerpo.new()
+		capa_cuerpo.name = "CapaCuerpo"
+		esqueleto.add_child(capa_cuerpo)
+		capa_cuerpo.preparar(animation_player)
 		capa_defensa = CapaDefensa.new()
 		capa_defensa.name = "CapaDefensa"
 		capa_defensa.cargar(animaciones_defensa)
 		esqueleto.add_child(capa_defensa)
 		capa_defensa.agregar_de(animation_player)
+		capa_cuerpo.defensa = capa_defensa
 
 	lanzador = Lanzador.new()
 	lanzador.name = "Lanzador"
@@ -560,6 +582,7 @@ func _physics_process(delta: float) -> void:
 
 	if not is_on_floor():
 		velocity.y -= gravedad * _freno_de_caida() * delta
+		_caida = -velocity.y
 		tiempo_coyote -= delta
 	else:
 		if velocity.y < 0.0:
@@ -661,8 +684,12 @@ func _physics_process(delta: float) -> void:
 
 	else:
 
-		velocity.x = direccion_input.x * vel_actual
-		velocity.z = direccion_input.z * vel_actual
+		# Arranca y frena en unas décimas, no de golpe. En el aire se maneja como siempre.
+		var plana := Vector2(velocity.x, velocity.z)
+		var meta := Vector2(direccion_input.x, direccion_input.z) * vel_actual
+		plana = plana.move_toward(meta, (aceleracion if moviendo else frenada) * delta) if is_on_floor() else meta
+		velocity.x = plana.x
+		velocity.z = plana.y
 
 	# -----------------------------------------------------
 	# GIRAR PERSONAJE
@@ -673,8 +700,11 @@ func _physics_process(delta: float) -> void:
 	# Atacando se puede girar, pero lento: corrige la dirección sin girar en seco.
 	# Hasta dar el golpe sigue a la cámara sin retraso; después, despacio.
 	var giro := velocidad_giro
-	if atacando and ataque_actual and not ataque_actual.permite_moverse and ventana_cerrada:
-		giro = velocidad_giro * giro_al_atacar
+	if atacando and ataque_actual:
+		if not ventana_cerrada:
+			giro = velocidad_giro * 2.2
+		elif not ataque_actual.permite_moverse:
+			giro = velocidad_giro * giro_al_atacar
 
 	if atacando:
 		_sigue_camara = SEGUIR_CAMARA
@@ -735,6 +765,7 @@ func _physics_process(delta: float) -> void:
 	# -----------------------------------------------------
 
 	_actualizar_animacion(moviendo, corriendo_ahora, delta)
+	_actualizar_cuerpo()
 
 	move_and_slide()
 
@@ -751,6 +782,9 @@ func _arma_actual() -> DatosArma:
 
 ## Golpeando en el aire se cae algo más despacio, para que dé tiempo a acertar.
 func _freno_de_caida() -> float:
+	# Un golpe que lanza al suelo se queda colgado arriba mientras carga.
+	if atacando and ataque_actual and ataque_actual.impulso_vertical < 0.0 and not _avance_dado:
+		return 0.3
 	if atacando and ataque_actual and velocity.y < 0.0 and ataque_actual.impulso_vertical >= 0.0 \
 	and _golpes_aire > 0 and _golpes_aire <= GOLPES_QUE_SOSTIENEN:
 		return 0.5
@@ -907,16 +941,14 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 	if _es_tiro(atk):
 		adelante = _hacia_la_mira(atk)
 
-	if adelante != Vector3.ZERO:
+	# Se gira durante la carga, sin saltos (ver GIRAR PERSONAJE). Si el golpe sale ya, no da tiempo.
+	if adelante != Vector3.ZERO and atk.segundos(atk.frame_golpe, 24.0) / atk.velocidad < 0.2:
 		modelo.rotation.y = atan2(adelante.x, adelante.z)
 
-	velocidad_avance = _adelante_modelo() * atk.avance
-	# Retrocediendo no hay estocada: te devolvería hacia el enemigo.
-	if atk.avance > 0.0 and direccion_input.dot(_adelante_modelo()) < -0.3:
-		velocidad_avance = Vector3.ZERO
-
-	if atk.impulso_vertical != 0.0:
-		velocity.y = atk.impulso_vertical
+	velocidad_avance = Vector3.ZERO
+	_avance_dado = false
+	if atk.frame_avance <= 1.0:
+		_avanzar(atk, adelante)
 
 	# Reproducir (si es la misma animación, reiniciarla).
 	var misma := animation_player.current_animation == clip
@@ -935,11 +967,26 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 	return true
 
 
+## El empujón del golpe: hacia delante, hacia arriba o hacia el suelo.
+func _avanzar(atk: DatosAtaque, hacia: Vector3) -> void:
+	_avance_dado = true
+	if hacia == Vector3.ZERO:
+		hacia = _adelante_modelo()
+	# Retrocediendo no hay estocada: te devolvería hacia el enemigo.
+	if atk.avance > 0.0 and direccion_input.dot(hacia) >= -0.3:
+		velocidad_avance = hacia * atk.avance
+	if atk.impulso_vertical != 0.0:
+		velocity.y = atk.impulso_vertical
+
+
 func _procesar_ataque() -> void:
 
 	var atk := ataque_actual
 	var fps := _arma_actual().fps_animacion
 	var pos := animation_player.current_animation_position
+
+	if not _avance_dado and pos >= atk.segundos(atk.frame_avance, fps):
+		_avanzar(atk, Vector3.ZERO)
 
 	var t_golpe := atk.segundos(atk.frame_golpe, fps)
 	var t_activo_fin := atk.segundos(atk.frame_golpe + atk.frames_activos, fps)
@@ -1067,6 +1114,8 @@ func _terminar_ataque() -> void:
 	buffer_tipo = ""
 	velocidad_avance = Vector3.ZERO
 	animacion_actual = ""
+	_avance_dado = true
+	_mezcla_normal = 0.3
 
 
 func _adelante_modelo() -> Vector3:
@@ -1260,6 +1309,8 @@ func _equipar(indice: int) -> void:
 		modelo_arma.transform = lanza_escudo.sitio_en_mano() if arma.escudo and lanza_escudo else arma.transform_en_mano
 		if modelo_arma.has_method("preparar"):
 			modelo_arma.call("preparar", self)
+		if arma.estela:
+			EstelaArma.crear(arma, modelo_arma, self)
 
 	var otro := puno_derecho if arma.en_mano_izquierda else puno_izquierdo
 	if otro and arma.modelo_secundario:
@@ -1334,11 +1385,16 @@ func _solicitar_esquiva() -> void:
 	esquivando = true
 	tiempo_esquiva = 0.0
 
-	if anim_esquiva != &"" and animation_player.has_animation(anim_esquiva):
-		animacion_actual = anim_esquiva
-		animation_player.play(anim_esquiva, 0.05)
+	var clip := String(anim_esquiva) if anim_esquiva != &"" else (ANIM_RODAR if con_direccion else ANIM_ATRAS)
+	var con_clip := animation_player.has_animation(clip)
+	if con_clip:
+		animacion_actual = clip
+		animation_player.speed_scale = 1.0
+		animation_player.play(clip, 0.06)
+		if animation_player.current_animation_position > 0.0:
+			animation_player.seek(0.0)
 
-	if voltereta_visual and con_direccion:
+	if voltereta_visual and con_direccion and not con_clip:
 		if _tween_voltereta:
 			_tween_voltereta.kill()
 		modelo.rotation.x = 0.0
@@ -1366,6 +1422,7 @@ func _terminar_esquiva() -> void:
 	esquivando = false
 	enfriamiento = enfriamiento_esquiva
 	animacion_actual = ""
+	_mezcla_normal = 0.22
 
 	if _tween_voltereta:
 		_tween_voltereta.kill()
@@ -1445,6 +1502,11 @@ func recibir_dano(dano: float, fuerza: Vector3, _atacante: Node = null) -> bool:
 	vida -= dano
 	_tiempo_sin_dano = 0.0
 	aturdido = tiempo_aturdido_golpe
+	if animation_player.has_animation(ANIM_GOLPEADO):
+		animacion_actual = ANIM_GOLPEADO
+		animation_player.speed_scale = 1.0
+		animation_player.play(ANIM_GOLPEADO, 0.05)
+		animation_player.seek(0.0)
 	velocidad_avance = Vector3(fuerza.x, 0.0, fuerza.z)
 	velocity.y = maxf(velocity.y, fuerza.y)
 
@@ -1478,8 +1540,13 @@ func _morir() -> void:
 	if hud:
 		hud.mostrar_golpe("Has caído...")
 
-	var tween := create_tween()
-	tween.tween_property(modelo, "rotation:x", -PI / 2.0, 0.5)
+	if animation_player.has_animation(ANIM_MORIR):
+		animacion_actual = ANIM_MORIR
+		animation_player.speed_scale = 1.0
+		animation_player.play(ANIM_MORIR, 0.1)
+	else:
+		var tween := create_tween()
+		tween.tween_property(modelo, "rotation:x", -PI / 2.0, 0.5)
 
 	await get_tree().create_timer(tiempo_reaparecer).timeout
 
@@ -1493,6 +1560,7 @@ func _morir() -> void:
 	estamina = estamina_max
 	aturdido = 0.0
 	muerto = false
+	animacion_actual = ""
 
 	if hud:
 		hud.set_vida(vida, vida_max)
@@ -1649,7 +1717,7 @@ func _postura() -> String:
 
 func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> void:
 
-	animation_player.speed_scale = 1.0  # solo la carrera lo cambia, más abajo
+	animation_player.speed_scale = 1.0  # solo los pasos lo cambian, más abajo
 
 	var postura := _postura()
 	if capa_defensa:
@@ -1674,11 +1742,34 @@ func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> voi
 
 		if not en_aire:
 			en_aire = true
-			_reproducir(ANIM_SALTO)
+			_aterrizando = 0.0
+			# Al caer de un borde no hay impulso de salto.
+			if velocity.y > 0.5:
+				_mezcla_normal = 0.08
+				_reproducir(ANIM_SALTO)
+			else:
+				_mezcla_normal = 0.3
+				_reproducir(ANIM_CAER)
+		elif animacion_actual == "" or (animacion_actual == ANIM_SALTO and not animation_player.is_playing()):
+			_reproducir(ANIM_CAER)
 
 		return
 
-	en_aire = false
+	if en_aire:
+		en_aire = false
+		if _caida > 2.5:
+			# En marcha solo se nota un tirón; parado, se agacha para amortiguar.
+			if moviendo:
+				capa_cuerpo.sacudir(Vector2(minf(_caida * 0.022, 0.2), 0.0))
+			elif animation_player.has_animation(ANIM_ATERRIZAR):
+				_mezcla_normal = 0.06
+				_reproducir(ANIM_ATERRIZAR)
+				_aterrizando = 0.5
+	_aterrizando = maxf(_aterrizando - delta, 0.0)
+
+	# El gesto de recibir un golpe dura lo que el aturdimiento.
+	if aturdido > 0.0 and animacion_actual == ANIM_GOLPEADO:
+		return
 
 	# -----------------------------------------------------
 	# MOVIMIENTO
@@ -1689,15 +1780,7 @@ func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> voi
 		tiempo_quieto = 0.0
 		afk_reproduciendo = false
 
-		_reproducir(ANIM_CORRER if corriendo else ANIM_CAMINAR)
-		# De espaldas a la marcha (tras atacar, bloqueando o fijando) los pasos van hacia atrás.
-		if not corriendo and (bloqueando or objetivo_fijado or _sigue_camara > 0.0) \
-		and direccion_input.dot(_adelante_modelo()) < -0.3:
-			animation_player.speed_scale = -1.0
-		if corriendo and animacion_actual == ANIM_CORRER:
-			# El ritmo sigue a la velocidad real para que los pies no patinen.
-			var rapidez := Vector2(velocity.x, velocity.z).length() / velocidad_correr
-			animation_player.speed_scale = RITMO_CORRER * clampf(rapidez, 0.55, 1.4)
+		_marchar(corriendo)
 		return
 
 	# -----------------------------------------------------
@@ -1714,7 +1797,7 @@ func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> voi
 	# QUIETO / AFK
 	# -----------------------------------------------------
 
-	if afk_reproduciendo:
+	if afk_reproduciendo or _aterrizando > 0.0:
 		return
 
 	# Con postura propia las piernas también la siguen (y no hay gesto de aburrimiento).
@@ -1756,7 +1839,41 @@ func _reproducir(nombre: String) -> void:
 
 	if animacion_actual != nombre and animation_player.has_animation(nombre):
 		animacion_actual = nombre
-		animation_player.play(nombre, 0.2)
+		animation_player.play(nombre, _mezcla_normal)
+	_mezcla_normal = 0.2
+
+
+## Andar, trotar o correr, al ritmo de la velocidad real: así los pies no patinan.
+func _marchar(corriendo: bool) -> void:
+
+	var rapidez := Vector2(velocity.x, velocity.z).length()
+	var clip := CapaCuerpo.clip_para(rapidez if animacion_actual in CapaCuerpo.PASOS else velocidad, corriendo)
+	if bloqueando:
+		clip = ANIM_CAMINAR
+	if not animation_player.has_animation(clip):
+		clip = ANIM_CAMINAR
+	if animacion_actual != clip:
+		# Los tres ciclos pisan a la vez: se pasa de uno a otro sin cruzar los pies.
+		if animacion_actual in CapaCuerpo.PASOS and animation_player.is_playing():
+			capa_cuerpo.fase = animation_player.current_animation_position / animation_player.current_animation_length
+		_reproducir(clip)
+		animation_player.seek(capa_cuerpo.fase * animation_player.current_animation_length)
+	else:
+		capa_cuerpo.fase = animation_player.current_animation_position / animation_player.current_animation_length
+	animation_player.speed_scale = clampf(rapidez / CapaCuerpo.PASOS[clip], 0.45, 2.2) * (-1.0 if capa_cuerpo.atras else 1.0)
+
+
+## Le cuenta a CapaCuerpo cómo te mueves, para las piernas y las inclinaciones.
+func _actualizar_cuerpo() -> void:
+
+	if capa_cuerpo == null:
+		return
+	var andando := animacion_actual in CapaCuerpo.PASOS
+	var golpeando := atacando and ataque_actual and not ataque_actual.cuerpo_entero and is_on_floor()
+	var vel := velocity - velocidad_avance if golpeando else velocity
+	# Un golpe corto con los pies quietos queda mejor que dar medio paso.
+	capa_cuerpo.actualizar(vel, modelo.rotation.y, andando, golpeando and direccion_input != Vector3.ZERO,
+		is_on_floor() and not esquivando and not muerto and aturdido <= 0.0)
 
 
 # =========================================================

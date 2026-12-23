@@ -263,6 +263,10 @@ Se fabrican en el banco. En la arena `mundo/mundo.tscn` (F6) ya las tienes todas
 | **Tambor de marco** | Dos pulsos y doble redoble | Retumbo del viento: onda de 360° | Derecho a mitad del combo: Cadencia del espíritu, suelta un espíritu que atraviesa |
 
 - Para mejorar las animaciones a mano: [GUIA_ANIMACIONES.md](GUIA_ANIMACIONES.md).
+- `jugador/capa_cuerpo.gd`: las piernas van hacia donde te mueves aunque mires a otro lado, andan por debajo de los
+  golpes, y el cuerpo se inclina al arrancar, frenar y girar. También la usan los demás jugadores.
+- `armas/estela_arma.gd`: rastro del filo al cortar (`estela` en el `.tres`; de momento solo el hacha).
+- Las animaciones se hacen a 24 fotogramas en Blender y llegan al juego a 60. El fotograma 1 es el instante 0.
 - Cada arma tiene su postura, bloqueo y parada propios (`anim_reposo`, `anim_bloqueo`, `anim_parada` en su `.tres`).
   La postura se mezcla por encima de caminar y correr (`jugador/capa_defensa.gd`).
 - Las animaciones están en `PersonajeT002` (`Lanza_*`, `Cuchillo_*`, `Arpon_*`, `Arco_*`, `Tambor_*`, `Lanzar`, `Tirar`).

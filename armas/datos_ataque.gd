@@ -59,6 +59,10 @@ extends Resource
 @export var avance: float = 0.0
 ## Impulso vertical al empezar el golpe (golpe ascendente, salto-ataque).
 @export var impulso_vertical: float = 0.0
+## Fotograma en que empiezan el avance y el impulso (1 = desde el principio). Que coincida con el paso.
+@export var frame_avance: float = 1.0
+## Las piernas son siempre las de la animación (giros y saltos). Si no, al moverte andan solas.
+@export var cuerpo_entero: bool = false
 ## Si es true, el jugador puede moverse libremente durante el ataque.
 @export var permite_moverse: bool = false
 ## Si es true, el personaje gira hacia la cámara al iniciar el golpe.
@@ -69,7 +73,8 @@ extends Resource
 
 
 func segundos(frame: float, fps: float) -> float:
-	return frame / fps
+	# El primer fotograma de Blender es el 1: ahí empieza la animación.
+	return (frame - 1.0) / fps
 
 
 func get_frame_cancelar() -> float:

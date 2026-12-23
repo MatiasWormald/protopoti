@@ -16,13 +16,13 @@ const ANIM_APUNTAR := "Arpon_Apuntar"
 ## Con el arpón fuera: la cuerda en la izquierda y el propulsor en la derecha.
 const ANIM_ESPERA := "Arpon_Espera"
 ## Segundos de la animación en los que el arpón sale de la mano / se da el tirón.
-const T_SOLTAR := 0.17
+const T_SOLTAR := 0.13
 ## Pose de apuntado: si sigues con el botón pulsado, el gesto se detiene aquí.
-const T_APUNTAR := 0.12
-const T_TIRON := 0.16
+const T_APUNTAR := 0.08
+const T_TIRON := 0.12
 ## Cuánto dura cada gesto (después se recupera el control normal).
-const T_FIN_LANZAR := 0.52
-const T_FIN_TIRAR := 0.52
+const T_FIN_LANZAR := 0.48
+const T_FIN_TIRAR := 0.48
 ## Un clic adelantado se recuerda este tiempo.
 const T_RECORDAR := 0.35
 ## Altura del centro del jugador sobre el suelo (su origen está en el pecho).
