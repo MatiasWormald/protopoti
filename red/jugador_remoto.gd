@@ -37,6 +37,11 @@ var _escudo_donde := -1
 var _gemelo: EscudoVolador
 var _gemelo_a := Vector3.ZERO
 var _orbita: OrbitaEscudos
+## Por donde le dan mis armas con el PvP activado.
+var blanco: BlancoJugador
+var _brillo: StandardMaterial3D
+const COLOR_AMIGO := Color(0.65, 0.9, 1.0)
+const COLOR_RIVAL := Color(1.0, 0.45, 0.35)
 
 
 ## Lo que se manda de uno mismo: posición, giro, animación, arma, postura y vida.
@@ -94,9 +99,52 @@ func _ready() -> void:
 	_etiqueta.position.y = 1.75
 	_etiqueta.font_size = 54
 	_etiqueta.outline_size = 14
-	_etiqueta.modulate = Color(0.65, 0.9, 1.0)
 	_etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	add_child(_etiqueta)
+	blanco = BlancoJugador.new()
+	blanco.remoto = self
+	add_child(blanco)
+	# Destello al recibir mis golpes.
+	_brillo = StandardMaterial3D.new()
+	_brillo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_brillo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_brillo.albedo_color = Color(1, 1, 1, 0)
+	for m in modelo.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_overlay = _brillo
+	cambiar_pvp()
+
+
+## Su nombre sale en rojo con el PvP activado.
+func cambiar_pvp() -> void:
+	blanco.activar(Red.pvp())
+	_etiqueta.modulate = COLOR_RIVAL if Red.pvp() else COLOR_AMIGO
+
+
+## Lo que le ha hecho mi golpe (lo dice él).
+func contar_golpe(dano: float, que: String) -> void:
+	if dano > 0.0:
+		_brillo.albedo_color.a = 0.6
+		create_tween().tween_property(_brillo, "albedo_color:a", 0.0, 0.15)
+	var n := Label3D.new()
+	n.text = que if que != "" else str(roundi(maxf(dano, 1.0)))
+	n.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	n.font_size = 64
+	n.outline_size = 12
+	n.modulate = Color(0.75, 0.9, 1.0) if que != "" else Color(1, 0.3, 0.2)
+	get_parent().add_child(n)
+	n.global_position = global_position + Vector3(randf_range(-0.4, 0.4), 1.0, 0)
+	var t := n.create_tween().set_parallel()
+	t.tween_property(n, "global_position:y", n.global_position.y + 1.2, 0.8)
+	t.tween_property(n, "modulate:a", 0.0, 0.8)
+	t.chain().tween_callback(n.queue_free)
+
+
+## Le he parado un golpe. De lejos (un escudo lanzado) no se queda aturdido.
+func recibir_parada(segundos: float) -> void:
+	var local := get_tree().get_first_node_in_group("jugador") as Node3D
+	if local and local.global_position.distance_to(global_position) < 4.5:
+		blanco.exponer(minf(segundos, 1.2))
+		Red.parar_rival(peer, minf(segundos, 1.2))
 
 
 func recibir_estado(d: Array) -> void:

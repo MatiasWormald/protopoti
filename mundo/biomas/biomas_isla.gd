@@ -4,15 +4,17 @@ extends RefCounted
 ## Colores y relieve salen del JSON. Plantas, hierba y enemigos salen de VIDA: es provisional,
 ## con las mallas que ya hay, hasta tener los modelos de cada bioma (Fase 3).
 
-const BANDIDO := preload("res://enemigos/enemigo_bandido.tscn")
-const ACECHADOR := preload("res://enemigos/enemigo_acechador.tscn")
-const BRUTO := preload("res://enemigos/enemigo_bruto.tscn")
-const ACORAZADO := preload("res://enemigos/enemigo_acorazado.tscn")
+# Son rutas y no `preload`: los enemigos y animales acaban dependiendo de este archivo, y con el bucle
+# el juego exportado no podría abrir sus escenas. Se cargan al hacer las fichas.
+const BANDIDO := "res://enemigos/enemigo_bandido.tscn"
+const ACECHADOR := "res://enemigos/enemigo_acechador.tscn"
+const BRUTO := "res://enemigos/enemigo_bruto.tscn"
+const ACORAZADO := "res://enemigos/enemigo_acorazado.tscn"
 
-const CIERVO := preload("res://animales/ciervo.tscn")
-const AVE := preload("res://animales/ave.tscn")
-const FOCA := preload("res://animales/foca.tscn")
-const GUANACO := preload("res://animales/camelido.tscn")
+const CIERVO := "res://animales/ciervo.tscn"
+const AVE := "res://animales/ave.tscn"
+const FOCA := "res://animales/foca.tscn"
+const GUANACO := "res://animales/camelido.tscn"
 
 ## id -> [animales, cuántos de media por trozo]. Las focas solo salen junto a la orilla.
 const FAUNA := {
@@ -157,10 +159,10 @@ static func _ficha(b: BiomeData) -> DatosBioma:
 	f.hierba = vida.get("hierba", 0.0)
 	f.color_hierba = vida.get("color_hierba", b.ground_color)
 	f.flores = vida.get("flores", 0.0)
-	f.enemigos.assign(vida.get("enemigos", []))
+	f.enemigos.assign((vida.get("enemigos", []) as Array).map(func(ruta: String) -> Resource: return load(ruta)))
 	f.enemigos_por_trozo = vida.get("cuantos", 0.0)
 	var fauna: Array = FAUNA.get(String(b.id), [[], 0.0])
-	f.animales.assign(fauna[0])
+	f.animales.assign((fauna[0] as Array).map(func(ruta: String) -> Resource: return load(ruta)))
 	f.animales_por_trozo = fauna[1]
 	for planta: Array in vida.get("plantas", []):
 		var p := DatosPoblacion.new()

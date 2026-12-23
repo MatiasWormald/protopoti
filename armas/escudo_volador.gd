@@ -226,7 +226,7 @@ func _siguiente() -> Node3D:
 		_tocados = [ultimo]
 	var mejor: Node3D = null
 	var mejor_d := datos.radio_rebote
-	for nodo in get_tree().get_nodes_in_group("enemigos"):
+	for nodo in Punteria.blancos(get_tree()):
 		if nodo in _tocados or not jugador._objetivo_valido(nodo):
 			continue
 		var e := nodo as Node3D

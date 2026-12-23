@@ -1,6 +1,6 @@
 # Jugar a distancia con un amigo
 
-La isla se puede jugar en cooperativo con hasta 4 jugadores. Para jugar por
+La isla se puede jugar en compañía con hasta 4 jugadores, en cooperativo o con PvP. Para jugar por
 internet, lo más fácil es **Radmin VPN** (gratis): hace que los PC se comporten
 como si estuvieran en la misma wifi, sin tocar el router.
 
@@ -14,8 +14,9 @@ actualizar en todos los PC.
 - **Con Godot:** descargar la rama `V1` de GitHub y abrirla con Godot 4.8. Si el
   repositorio es privado, hay que invitar a cada amigo. Los cambios tienen que
   estar subidos a GitHub para que les lleguen.
-- **Con un `.exe`:** es lo más cómodo para los amigos, porque no instalan Godot.
-  Aún no está preparado: faltan las plantillas de exportación de Godot 4.8.
+- **Con el `.exe`:** es lo más cómodo para los amigos, porque no instalan nada.
+  Está en la carpeta `Hollow Impact para jugar`, con sus instrucciones. Se puede
+  jugar entre alguien con el `.exe` y alguien con Godot si la versión es la misma.
 
 ## 2. Conectar los PC
 
@@ -37,6 +38,9 @@ Si todos están en la misma wifi, este paso no hace falta.
 
 Conviene que abra la partida quien tenga mejor PC e internet. El mundo se guarda
 en su ordenador, así que solo se puede jugar en él cuando esa persona lo abre.
+
+**PvP:** quien abrió la partida puede activarlo y desactivarlo cuando quiera en
+**Esc → PvP**. Empieza desactivado. Los nombres salen en rojo cuando está activado.
 
 ## Si no conecta
 

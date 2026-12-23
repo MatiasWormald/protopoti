@@ -8,6 +8,14 @@ extends RefCounted
 const AYUDA := 7.0
 
 
+## A quién se puede golpear: los enemigos y, con el PvP activado, los demás jugadores.
+static func blancos(arbol: SceneTree) -> Array[Node]:
+	var lista := arbol.get_nodes_in_group("enemigos")
+	if Red.pvp():
+		lista.append_array(arbol.get_nodes_in_group("rivales"))
+	return lista
+
+
 static func rayo(jugador, desde: Vector3, hasta: Vector3) -> Dictionary:
 	var consulta := PhysicsRayQueryParameters3D.create(desde, hasta)
 	consulta.exclude = [jugador.get_rid()]
@@ -40,7 +48,7 @@ static func punto_de_mira(jugador, alcance: float) -> Vector3:
 
 	var mejor: Node3D = null
 	var mejor_puntaje := INF
-	for nodo in jugador.get_tree().get_nodes_in_group("enemigos"):
+	for nodo in blancos(jugador.get_tree()):
 		if not jugador._objetivo_valido(nodo):
 			continue
 		var e := nodo as Node3D
@@ -74,7 +82,7 @@ static func _a_la_vista(jugador, origen: Vector3, e: Node3D) -> bool:
 static func enemigo_en(jugador, desde: Vector3, hasta: Vector3, margen: float = 0.3, ignorar: Array = []) -> Node3D:
 	var mejor: Node3D = null
 	var mejor_d := INF
-	for nodo in jugador.get_tree().get_nodes_in_group("enemigos"):
+	for nodo in blancos(jugador.get_tree()):
 		if nodo in ignorar or not jugador._objetivo_valido(nodo):
 			continue
 		var e := nodo as Node3D

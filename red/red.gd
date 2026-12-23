@@ -15,7 +15,7 @@ extends Node
 signal estado_cambiado
 
 ## Súbela al cambiar los mensajes: dos versiones distintas no se pueden mezclar.
-const VERSION := 4
+const VERSION := 5
 const PUERTO := 24545
 const MAX_JUGADORES := 4
 const CADA_JUGADOR := 1.0 / 15.0
@@ -30,6 +30,10 @@ const VIDA_JEFE := 0.6
 const CERCA := 45.0
 ## Milisegundos callado para dar a alguien por perdido.
 const SILENCIO := 2500
+## Entre jugadores los golpes hacen esta parte del daño: tenemos mucha menos vida que un enemigo.
+const DANO_PVP := 0.5
+## Por debajo de esto un golpe de otro jugador duele, pero no te corta lo que haces (los escudos giratorios).
+const PVP_SIN_ATURDIR := 4.0
 
 static var _nodo: Red
 ## Direcciones que escucha el anfitrión ("*" = todas). Las pruebas usan solo la propia.
@@ -60,6 +64,8 @@ var _t_hora := 0.0
 var _ficha := ""
 var _cuenta := 0
 var _mi_nombre := ""
+## Los jugadores se pueden hacer daño. Lo decide quien abre la partida; empieza desactivado.
+var _pvp := false
 
 
 # =========================================================
@@ -84,6 +90,10 @@ static func invitado() -> bool:
 
 static func cuantos() -> int:
 	return _nodo.nombres.size() if en_linea() else 1
+
+
+static func pvp() -> bool:
+	return en_linea() and _nodo._pvp
 
 
 ## En compañía el mundo no se puede parar.
@@ -190,6 +200,7 @@ func cerrar() -> void:
 	_cola.clear()
 	bienvenida_datos = {}
 	isla = null
+	_pvp = false
 	estado_cambiado.emit()
 
 
@@ -269,7 +280,7 @@ func saludo(huella: String, nombre: String, id: String) -> void:
 	for e: Vector3i in duenos:
 		lista.append([e, duenos[e]])
 	var ficha: Dictionary = invitados.get(id, {})
-	bienvenida.rpc_id(peer, {"partida": datos, "personaje": ficha.get("datos", {}), "nombres": nombres, "duenos": lista})
+	bienvenida.rpc_id(peer, {"partida": datos, "personaje": ficha.get("datos", {}), "nombres": nombres, "duenos": lista, "pvp": _pvp})
 	entra.rpc(peer, nombres[peer])
 	_avisar("%s se une a la partida" % nombres[peer])
 	_recontar()
@@ -284,6 +295,7 @@ func rechazo(texto: String) -> void:
 func bienvenida(datos: Dictionary) -> void:
 	bienvenida_datos = datos
 	nombres = datos["nombres"]
+	_pvp = bool(datos.get("pvp", false))
 	for par: Array in datos["duenos"]:
 		duenos[par[0]] = par[1]
 	var partida: Dictionary = datos["partida"]
@@ -389,6 +401,96 @@ func estado(datos: Array) -> void:
 		isla.add_child(r)
 		remotos[peer] = r
 	(remotos[peer] as JugadorRemoto).recibir_estado(datos)
+
+
+## Activa o desactiva el PvP para todos (solo quien abre la partida).
+func poner_pvp(si: bool) -> void:
+	if en_linea() and multiplayer.is_server() and si != _pvp:
+		cambia_pvp.rpc(si)
+
+
+@rpc("authority", "call_local", "reliable")
+func cambia_pvp(si: bool) -> void:
+	_pvp = si
+	for r: Node in remotos.values():
+		(r as JugadorRemoto).cambiar_pvp()
+	_avisar("PvP activado\nLos golpes entre jugadores hacen daño" if si else "PvP desactivado")
+	estado_cambiado.emit()
+
+
+## Le he dado a otro jugador: se lo digo, y él decide si lo esquiva o lo para.
+static func golpear_rival(peer: int, dano: float, fuerza: Vector3) -> void:
+	if pvp() and _nodo.isla:
+		_nodo.isla.jugador.perder_proteccion()
+		_nodo.golpe_rival.rpc_id(peer, dano, fuerza)
+
+
+@rpc("any_peer", "reliable")
+func golpe_rival(dano: float, fuerza: Vector3) -> void:
+	var peer := _de()
+	var quien: JugadorRemoto = remotos.get(peer)
+	if quien == null or isla == null or not _pvp or not is_finite(dano) or not fuerza.is_finite():
+		return
+	var j := isla.jugador
+	if j.muerto:
+		return
+	dano = clampf(dano, 0.0, 300.0) * DANO_PVP
+	var antes: float = j.vida
+	var que := ""
+	if j.protegido():
+		que = "Protegido"
+	elif j.es_invulnerable():
+		que = "Esquivado"
+		j.recibir_dano(dano, fuerza, quien)
+	elif dano < PVP_SIN_ATURDIR and not j.bloqueando:
+		j.rasguno(dano)
+	else:
+		var bloqueaba: bool = j.bloqueando
+		if not j.recibir_dano(dano, fuerza.limit_length(20.0), quien):
+			que = "¡Parada!"
+		elif bloqueaba and j.vida > antes - dano * 0.9:
+			que = "Bloqueado"
+	golpe_contado.rpc_id(peer, antes - maxf(j.vida, 0.0), que)
+	if j.muerto:
+		cae_jugador.rpc(peer)
+
+
+## Lo que le hizo mi golpe al otro, para enseñarlo encima de su cabeza.
+@rpc("any_peer", "reliable")
+func golpe_contado(dano: float, que: String) -> void:
+	var quien: JugadorRemoto = remotos.get(_de())
+	if quien:
+		quien.contar_golpe(dano, que.left(20))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func cae_jugador(por: int) -> void:
+	var peer := multiplayer.get_remote_sender_id()
+	if nombres.has(peer) and nombres.has(por):
+		_avisar("%s ha derrotado a %s" % [nombres[por], nombres[peer]])
+
+
+static func atraer_rival(peer: int, impulso: Vector3, duracion: float, aturdido: float) -> void:
+	if pvp():
+		_nodo.tiron_rival.rpc_id(peer, impulso, duracion, aturdido)
+
+
+@rpc("any_peer", "reliable")
+func tiron_rival(impulso: Vector3, duracion: float, aturdido: float) -> void:
+	if _de() and isla and _pvp and impulso.is_finite():
+		isla.jugador.recibir_tiron(impulso.limit_length(40.0), clampf(duracion, 0.0, 2.0), clampf(aturdido, 0.0, 1.5))
+
+
+## He parado un golpe suyo.
+static func parar_rival(peer: int, segundos: float) -> void:
+	if pvp():
+		_nodo.parada_rival.rpc_id(peer, segundos)
+
+
+@rpc("any_peer", "reliable")
+func parada_rival(segundos: float) -> void:
+	if _de() and isla and _pvp:
+		isla.jugador.quedar_expuesto(clampf(segundos, 0.0, 1.5))
 
 
 ## Un enemigo mío ha golpeado al personaje de otro: se lo digo, y él decide si lo esquiva o lo para.

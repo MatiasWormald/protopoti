@@ -8,7 +8,7 @@ extends RefCounted
 static func soltar(jugador, arma: DatosArma, centro: Vector3, radio: float, dano: float, empuje: float, alza: float, color: Color) -> int:
 	var cuantos := 0
 	var critico := false
-	for nodo in jugador.get_tree().get_nodes_in_group("enemigos"):
+	for nodo in Punteria.blancos(jugador.get_tree()):
 		if not jugador._objetivo_valido(nodo):
 			continue
 		var e := nodo as Node3D

@@ -7,6 +7,7 @@ var _info: Label
 var _caja: Control
 var _boton_red: Button
 var _texto_red: Label
+var _boton_pvp: Button
 
 
 func _ready() -> void:
@@ -47,6 +48,8 @@ func _ready() -> void:
 	_texto_red.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_texto_red.custom_minimum_size = Vector2(280, 0)
 	col.add_child(_texto_red)
+	_boton_pvp = EstiloMenu.boton("", func() -> void: Red.nodo().poner_pvp(not Red.pvp()))
+	col.add_child(_boton_pvp)
 
 	var der := VBoxContainer.new()
 	der.add_theme_constant_override("separation", 8)
@@ -79,6 +82,10 @@ func _abrir_a_otros() -> void:
 
 func _actualizar_red() -> void:
 	_boton_red.visible = not Red.en_linea()
+	_boton_pvp.visible = Red.en_linea()
+	_boton_pvp.disabled = Red.invitado()
+	_boton_pvp.text = "PvP: %s" % ("activado" if Red.pvp() else "desactivado")
+	_boton_pvp.tooltip_text = "Lo decide quien abrió la partida" if Red.invitado() else "Que los jugadores se puedan hacer daño"
 	if not Red.en_linea():
 		_texto_red.text = ""
 		return

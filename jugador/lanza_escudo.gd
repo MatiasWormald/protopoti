@@ -190,7 +190,7 @@ func _nuevo(atk: DatosAtaque, izq: bool, mira: Vector3) -> EscudoVolador:
 func _segundo_objetivo(mira: Vector3) -> Vector3:
 	var mejor := mira
 	var mejor_d := 5.0
-	for nodo in get_tree().get_nodes_in_group("enemigos"):
+	for nodo in Punteria.blancos(get_tree()):
 		if not jugador._objetivo_valido(nodo):
 			continue
 		var c := Punteria.centro(nodo)

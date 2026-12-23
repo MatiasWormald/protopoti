@@ -79,7 +79,7 @@ func _golpear(delta: float) -> void:
 		_espera[e] -= delta
 		if _espera[e] <= 0.0 or not is_instance_valid(e):
 			_espera.erase(e)
-	for nodo in get_tree().get_nodes_in_group("enemigos"):
+	for nodo in Punteria.blancos(get_tree()):
 		# A los aturdidos por una parada no los toca: ese crítico es para un golpe de verdad.
 		if _espera.has(nodo) or not jugador._objetivo_valido(nodo) or nodo.get("expuesto") == true:
 			continue

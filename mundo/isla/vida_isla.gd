@@ -16,7 +16,7 @@ const MAX_ENEMIGOS := 10
 const MAX_ANIMALES := 7
 ## Junto al inicio tampoco hay animales, para que no estorben a la primera base.
 const PAZ_ANIMALES := 24.0
-const FOCA := preload("res://animales/foca.tscn")
+const FOCA := BiomasIsla.FOCA
 const CREAR_POR_PASO := 5
 const CADA := 0.1
 const VARIANTES := 3
@@ -154,7 +154,7 @@ func calcular(c: Vector2i, detalle: int) -> Dictionary:
 				continue
 			var escena := bioma.animales[cual % bioma.animales.size()]
 			var h := _sitio(p, "enemigo")
-			if h <= 0.0 or (escena == FOCA and not _orilla(p, h)) or not _cabe(p, "roca", elementos):
+			if h <= 0.0 or (escena.resource_path == FOCA and not _orilla(p, h)) or not _cabe(p, "roca", elementos):
 				continue
 			enemigos.append({"bioma": -1, "escena": escena, "pos": Vector3(p.x, h + 0.05, p.y)})
 	return {"elementos": elementos, "enemigos": enemigos, "lotes": _preparar_lotes(elementos, origen, detalle)}

@@ -265,6 +265,12 @@ var _clic_esquiva := ""
 var _guardia_seguida := false
 ## Daño que añaden a este golpe las cargas de la Represalia.
 var _extra_golpe := 0.0
+## Hasta cuándo no te pueden dañar otros jugadores, tras reaparecer.
+var _protegido_hasta := 0
+const PROTECCION_PVP := 4000
+## Tirón del arpón de otro jugador.
+var _tiron := Vector3.ZERO
+var _t_tiron := 0.0
 ## Enemigos que atraviesa la embestida.
 var _atravesados: Array[Node] = []
 ## El ataque actual ya soltó su proyectil o su onda.
@@ -688,7 +694,12 @@ func _physics_process(delta: float) -> void:
 	# VELOCIDAD HORIZONTAL
 	# -----------------------------------------------------
 
-	if esquivando:
+	if _t_tiron > 0.0:
+		_t_tiron -= delta
+		velocity.x = _tiron.x
+		velocity.z = _tiron.z
+
+	elif esquivando:
 
 		velocity.x = direccion_esquiva.x * velocidad_esquiva
 		velocity.z = direccion_esquiva.z * velocidad_esquiva
@@ -1726,9 +1737,66 @@ func _morir() -> void:
 	aturdido = 0.0
 	muerto = false
 	animacion_actual = ""
+	_protegido_hasta = Time.get_ticks_msec() + PROTECCION_PVP
 
 	if hud:
 		hud.set_vida(vida, vida_max)
+
+
+# =========================================================
+# PVP (ver red/red.gd)
+# =========================================================
+
+## Recién reaparecido: los demás jugadores aún no te pueden dañar.
+func protegido() -> bool:
+	return Time.get_ticks_msec() < _protegido_hasta
+
+
+## Si atacas tú, se acaba la protección.
+func perder_proteccion() -> void:
+	_protegido_hasta = 0
+
+
+## Un golpe pequeño: duele, pero no corta lo que estés haciendo.
+func rasguno(dano: float) -> void:
+	_aplicar_dano(dano)
+	if hud:
+		hud.mostrar_dano()
+
+
+## Otro jugador te ha parado el golpe.
+func quedar_expuesto(segundos: float) -> void:
+	if muerto:
+		return
+	_soltar_todo()
+	aturdido = segundos
+	if hud:
+		hud.mostrar_golpe("¡Te han parado!")
+
+
+func recibir_tiron(impulso: Vector3, duracion: float, despues: float) -> void:
+	if muerto or protegido() or es_invulnerable() or bloqueando:
+		return
+	_soltar_todo()
+	_tiron = Vector3(impulso.x, 0.0, impulso.z)
+	_t_tiron = duracion
+	velocity.y = impulso.y
+	aturdido = duracion + despues
+
+
+## Corta lo que estés haciendo, con el gesto de recibir un golpe.
+func _soltar_todo() -> void:
+	if esquivando:
+		_clic_esquiva = ""
+		_terminar_esquiva()
+	if atacando:
+		_terminar_ataque()
+	lanzador.interrumpir()
+	if animation_player.has_animation(ANIM_GOLPEADO):
+		animacion_actual = ANIM_GOLPEADO
+		animation_player.speed_scale = 1.0
+		animation_player.play(ANIM_GOLPEADO, 0.05)
+		animation_player.seek(0.0)
 
 
 
@@ -1750,7 +1818,7 @@ func _alternar_fijar_objetivo() -> void:
 	var mejor: Node3D = null
 	var mejor_puntaje := INF
 
-	for candidato in get_tree().get_nodes_in_group("enemigos"):
+	for candidato in Punteria.blancos(get_tree()):
 
 		if not _objetivo_valido(candidato):
 			continue

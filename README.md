@@ -187,6 +187,12 @@ eventos del clima. **Qué es de cada uno:** inventario, armas, niveles, comida, 
 de gas o rayos. Al cazar, cada jugador cercano recoge su propio botín; al talar, solo quien tala. La fuerza de
 los jefes les llega a todos. Con más gente los enemigos tienen más vida (+30 % por jugador; jefes, +60 %).
 
+**PvP:** Esc → **PvP: desactivado / activado**. Lo cambia quien abrió la partida, en cualquier momento, y empieza
+desactivado. Con él activado los nombres salen en rojo y todas las armas y habilidades hacen daño a los demás,
+a la mitad (`DANO_PVP` en `red/red.gd`). Se puede esquivar, bloquear y parar como con un enemigo. Los golpes muy
+pequeños (escudos giratorios, gemelos) no aturden, y tras reaparecer hay 4 s de protección, que se pierde si atacas.
+Las armas buscan a quién golpear en `Punteria.blancos`; cada rival tiene un `red/blanco_jugador.gd`.
+
 El mundo y los personajes de los invitados se guardan en la partida de quien abre (`invitados`). En compañía no
 se puede parar el tiempo ni usar F9.
 
@@ -194,6 +200,15 @@ se puede parar el tiempo ni usar F9.
 personaje de otro. Cada enemigo lo mueve un solo jugador y los demás ven una marioneta. Al añadir algo que
 cambie el mundo hay que avisar por `Red`, o solo lo verá quien lo hizo. Si cambias los mensajes, sube
 `Red.VERSION`. No hay protección contra trampas: está pensado para jugar entre amigos.
+
+## Hacer el .exe
+
+En Godot: **Proyecto → Exportar → Windows → Exportar proyecto**, con «Exportar con depuración» desmarcado. El ajuste
+ya está en `export_presets.cfg` y lo deja en `../Hollow Impact para jugar/`, en un solo archivo. Necesita las plantillas
+de exportación de la misma versión de Godot. Cada vez que cambie el juego hay que volver a exportarlo y pasarlo.
+
+Si un script usa `preload` de una escena que acaba dependiendo de él, en el editor funciona pero al exportar sale
+«Parse Error: Busy» y esa escena puede faltar: guarda la ruta y usa `load` (como en `biomas_isla.gd`).
 
 ## Calidad gráfica (F3)
 
