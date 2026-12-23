@@ -226,10 +226,22 @@ func _crear(b: int, sitio: Vector3, marioneta := false) -> void:
 	if ficha.enemigos.is_empty():
 		return
 	var e := ficha.enemigos[0].instantiate() as Enemigo
-	e.nombre_enemigo = "JEFE · %s" % BiomasIsla.datos()[b].short_name
-	e.es_jefe = true
+	hacer_jefe(e, BiomasIsla.datos()[b].short_name)
 	e.id_red = id_de(b)
 	e.marioneta = marioneta
+	e.position = sitio
+	e.bioma = BiomasIsla.datos()[b]
+	e.derrotado.connect(func() -> void:
+		ultimo = e
+		dificultad.derrotar(e.bioma))
+	add_child(e)
+	_vivos[b] = e
+
+
+## Convierte a un enemigo normal en jefe. Antes de añadirlo a la escena.
+static func hacer_jefe(e: Enemigo, nombre: String) -> void:
+	e.nombre_enemigo = "JEFE · %s" % nombre
+	e.es_jefe = true
 	e.escala *= TAMANO
 	e.escala_modelo *= TAMANO
 	e.vida_max = VIDA
@@ -243,13 +255,6 @@ func _crear(b: int, sitio: Vector3, marioneta := false) -> void:
 	e.color_ojos = Color(1.0, 0.75, 0.1)
 	e.color = e.color.lerp(Color(0.45, 0.08, 0.08), 0.6)
 	e.tiempo_reaparecer = 1.0e6
-	e.position = sitio
-	e.bioma = BiomasIsla.datos()[b]
-	e.derrotado.connect(func() -> void:
-		ultimo = e
-		dificultad.derrotar(e.bioma))
-	add_child(e)
-	_vivos[b] = e
 
 
 ## Tras cargar una partida: los jefes se vuelven a crear según lo guardado.

@@ -201,6 +201,7 @@ func _aplicar(datos: Dictionary, de_respaldo: bool) -> void:
 	var j := get_tree().get_first_node_in_group("jugador")
 	if j and j.get("constructor"):
 		j.get("constructor").call("salir")
+	get_tree().call_group("oleadas", "parar")
 	Guardado.aplicar(get_parent(), datos)
 	Red.invitados = datos.get("invitados", {}) if datos.get("invitados") is Dictionary else {}
 	Guardado.nombre_partida = String(datos.get("nombre", Guardado.nombre_partida))

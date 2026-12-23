@@ -25,7 +25,7 @@ res://
 │                          hud_combate.gd, menu_supervivencia.gd (mochila, tecla I), iconos.gd
 ├── ajustes/               calidad.gd (calidad gráfica, F3)
 └── mundo/                 mundo.tscn (arena de combate)
-	└── prueba/            mundo_prueba.tscn (escena principal), generador_mundo.gd, ciclo_dia.gd
+	└── prueba/            mundo_prueba.tscn (escena principal), generador_mundo.gd, ciclo_dia.gd, oleadas.gd
 ```
 
 ## Mundo de prueba (supervivencia)
@@ -44,6 +44,11 @@ res://
 - Junto a la fogata hay un **banco de trabajo**. Las dos son estaciones de fabricación.
 - **Ciclo de día y noche** de 20 minutos (`CicloDia.duracion_dia_minutos`).
 - Dos muñecos junto a la base para probar herramientas; bandidos y un acechador lejos.
+
+**Oleadas de enemigos (tecla O**, o el botón del menú de pausa): eliges qué enemigos vienen, cuántos,
+con qué dificultad (las mismas de la isla) y si traen jefe. Pueden venir una tras otra, cada vez más
+difíciles, hasta que las pares o caigas. Los enemigos nuevos se añaden con una línea en `TIPOS`, en
+`mundo/prueba/oleadas.gd`; el panel es `ui/menu_oleadas.gd`.
 
 La arena de combate sigue en `mundo/mundo.tscn` (ábrela y pulsa F6).
 

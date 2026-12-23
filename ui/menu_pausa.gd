@@ -58,6 +58,11 @@ func _ready() -> void:
 	der.add_child(EstiloMenu.boton("Armas al máximo", func() -> void:
 		cerrar()
 		gestor.desbloquear_armas()))
+	var oleadas := get_tree().get_first_node_in_group("oleadas")
+	if oleadas:
+		der.add_child(EstiloMenu.boton("Oleadas de enemigos", func() -> void:
+			cerrar()
+			oleadas.get("menu").call("abrir")))
 	Red.nodo().estado_cambiado.connect(_actualizar_red)
 
 

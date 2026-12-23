@@ -114,6 +114,8 @@ var marioneta := false
 var sin_noticias := 0.0
 var _pos_red := Vector3.ZERO
 var _giro_red := 0.0
+## Siempre sabe dónde está el jugador (oleadas del mundo de prueba).
+var acosador := false
 ## De qué bioma es. Decide cuánto lo multiplica la dificultad; null = no se multiplica.
 var bioma: BiomeData
 var _vida_base := 0.0
@@ -526,6 +528,11 @@ func _percibir() -> void:
 		return
 
 	var hacia := jugador.global_position - global_position
+	if acosador:
+		# Viene desde cualquier sitio, pero para golpear sí tiene que verte.
+		ultima_pos_conocida = jugador.global_position
+		puede_ver = hacia.length() > rango_ataque or _linea_de_vision()
+		return
 	var rango := rango_olvidar if _en_combate() else rango_vision
 	var clima := BiomeHazardController.active
 	if clima:
@@ -713,12 +720,15 @@ func _morir() -> void:
 		_tween_inclinar.kill()
 	_mover_brazo(0.0, 0.3)
 	etiqueta.text = "%s derrotado" % nombre_enemigo
-	etiqueta.visible = true
+	etiqueta.visible = not _tapa_la_vista()
 	collision_layer = 0
 
 	if raiz_visual:
 		_caer()
 
+	# Infinito: no reaparece; lo quita quien lo creó.
+	if is_inf(tiempo_reaparecer):
+		return
 	await get_tree().create_timer(tiempo_reaparecer).timeout
 
 	# Reaparecer en su punto inicial.
@@ -759,8 +769,38 @@ func _girar_hacia(direccion: Vector3, delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(direccion.x, direccion.z), velocidad_giro * delta)
 
 
+## Está entre la cámara y el jugador: ahí su etiqueta saldría enorme, tapando la pelea.
+func _tapa_la_vista() -> bool:
+	var camara := get_viewport().get_camera_3d()
+	if camara == null or jugador == null:
+		return false
+	var ojo := camara.global_position
+	return ojo.distance_to(global_position) < ojo.distance_to(jugador.global_position) + 0.5
+
+
+var _transparente := false
+
+
+## Que no moleste a la cámara: la etiqueta no pasa de cierto tamaño por cerca que esté, y si la
+## cámara se le mete dentro (un jefe a tu espalda) el cuerpo se vuelve casi transparente.
+func _apartar_de_la_camara() -> void:
+	var camara := get_viewport().get_camera_3d()
+	if camara == null or raiz_visual == null:
+		return
+	var hacia := camara.global_position - global_position
+	etiqueta.pixel_size = 0.005 * clampf(hacia.length() / 9.0, 0.3, 1.0)
+	var dentro := _tapa_la_vista() and hacia.y < altura_marcador + 0.3 \
+		and Vector2(hacia.x, hacia.z).length() < escala + 0.4
+	if dentro == _transparente:
+		return
+	_transparente = dentro
+	var tween := create_tween().set_parallel()
+	for m in raiz_visual.find_children("*", "GeometryInstance3D", true, false):
+		tween.tween_property(m, "transparency", 0.85 if dentro else 0.0, 0.12)
+
+
 func _actualizar_etiqueta() -> void:
-	etiqueta.visible = true
+	etiqueta.visible = not _tapa_la_vista()
 	_golpeado = true
 	_escribir_etiqueta()
 
@@ -775,9 +815,10 @@ func _escribir_etiqueta() -> void:
 ## Con la opción puesta se ve siempre de cerca; si no, solo después de golpearlo.
 func _refrescar_etiqueta() -> void:
 	var cerca := _distancia_jugador() < (60.0 if es_jefe else VER_ETIQUETA)
-	etiqueta.visible = cerca and (_golpeado or es_jefe or Opciones.ver("ver_enemigos"))
+	etiqueta.visible = cerca and (_golpeado or es_jefe or Opciones.ver("ver_enemigos")) and not _tapa_la_vista()
 	if etiqueta.visible:
 		_escribir_etiqueta()
+	_apartar_de_la_camara()
 
 
 func _numero_flotante(cantidad: float) -> void:

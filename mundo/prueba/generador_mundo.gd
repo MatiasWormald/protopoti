@@ -85,6 +85,12 @@ func _ready() -> void:
 
 	Calidad.aplicar(get_tree())
 
+	var oleadas := Oleadas.new()
+	oleadas.name = "Oleadas"
+	oleadas.mundo = self
+	oleadas.jugador = get_node("Jugador")
+	add_child(oleadas)
+
 	# Guardado: carga la partida al empezar, autoguarda y responde a F5 / F9.
 	var gestor := GestorPartida.new()
 	gestor.name = "GestorPartida"
