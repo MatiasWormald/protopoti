@@ -26,6 +26,7 @@ var estomago: Estomago
 var caja_comidas: HBoxContainer
 var _ranuras_ui: Array[Dictionary] = []
 var _t := 0.0
+var _ayuda: Label
 var etiqueta_interaccion: Label
 
 @export_group("Barras de vida y estamina")
@@ -107,11 +108,26 @@ func _ready() -> void:
 	etiqueta_interaccion.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(etiqueta_interaccion)
 
-	var ayuda := Label.new()
-	ayuda.text = "Clic izq: ligero · Clic der: pesado/remate (arpón: lanzar/tirón) · Ctrl: esquivar · F: bloquear/parar (con clic, golpe) · Tab: fijar · 1-9: cinturón · Q: arma · I: inventario · M: mapa · B: construir · E: usar · F5/F9: guardar/cargar · F3: calidad"
-	ayuda.add_theme_font_size_override("font_size", 13)
-	ayuda.modulate = Color(1, 1, 1, 0.6)
-	caja.add_child(ayuda)
+	_ayuda = Label.new()
+	_ayuda.add_theme_font_size_override("font_size", 13)
+	_ayuda.modulate = Color(1, 1, 1, 0.6)
+	caja.add_child(_ayuda)
+	escribir_ayuda()
+
+	var ojo := IndicadorSigilo.new()
+	ojo.jugador = jugador
+	add_child(ojo)
+
+
+## La línea de abajo, con las teclas que tenga puestas cada uno.
+func escribir_ayuda() -> void:
+	_ayuda.visible = Opciones.ver("ver_ayuda")
+	var partes: Array[String] = []
+	for p: Array in [["attack", "ligero"], ["heavy_attack", "pesado"], ["dodge", "dash"], ["block", "bloquear"], ["crouch", "agacharse"],
+	["lock_on", "fijar"], ["arma_siguiente", "arma"], ["inventario", "mochila"], ["mapa", "mapa"], ["construir", "construir"], ["interactuar", "usar"]]:
+		partes.append("%s: %s" % [Controles.tecla(p[0], true), p[1]])
+	partes.insert(4, "%s+%s: rodar" % [Controles.tecla("block", true), Controles.tecla("jump", true)])
+	_ayuda.text = " · ".join(partes)
 
 
 func _process(delta: float) -> void:

@@ -159,6 +159,27 @@ cuerpo_entero = true
 
 [sub_resource type="Resource" id="a8"]
 script = ExtResource("2_ataque")
+nombre = "Toque sordo"
+animacion = &"Tambor_Sigilo"
+frame_golpe = 8.0
+frame_cancelar = 16.0
+frame_fin = 26.0
+frames_activos = 3.0
+dano = 6.0
+empuje = 1.0
+estamina = 9.0
+alcance = 0.0
+radio = 3.0
+angulo_arco = 360.0
+onda = 1.2
+color_onda = Color(0.45, 0.8, 1, 0.7)
+onda_por_el_suelo = true
+rompe = 40.0
+hitstop = 0.04
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a9"]
+script = ExtResource("2_ataque")
 nombre = "Marcha"
 animacion = &"Tambor_Marcha"
 frame_golpe = 7.0
@@ -181,7 +202,7 @@ onda_por_el_suelo = true
 hitstop = 0.03
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a9"]
+[sub_resource type="Resource" id="a10"]
 script = ExtResource("2_ataque")
 nombre = "Trueno"
 animacion = &"Tambor_Trueno"
@@ -202,7 +223,7 @@ levita = true
 hitstop = 0.09
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a10"]
+[sub_resource type="Resource" id="a11"]
 script = ExtResource("2_ataque")
 nombre = "Uno"
 animacion = &"Tambor_Ritmo1"
@@ -221,7 +242,7 @@ color_onda = Color(0.45, 0.8, 1, 0.7)
 hitstop = 0.02
 permite_moverse = true
 
-[sub_resource type="Resource" id="a11"]
+[sub_resource type="Resource" id="a12"]
 script = ExtResource("2_ataque")
 nombre = "Dos"
 animacion = &"Tambor_Ritmo2"
@@ -242,7 +263,7 @@ color_onda = Color(0.45, 0.8, 1, 0.7)
 hitstop = 0.02
 permite_moverse = true
 
-[sub_resource type="Resource" id="a12"]
+[sub_resource type="Resource" id="a13"]
 script = ExtResource("2_ataque")
 nombre = "Tres"
 animacion = &"Tambor_Ritmo3"
@@ -262,7 +283,7 @@ onda_por_el_suelo = true
 hitstop = 0.03
 permite_moverse = true
 
-[sub_resource type="Resource" id="a13"]
+[sub_resource type="Resource" id="a14"]
 script = ExtResource("2_ataque")
 nombre = "¡Cuatro!"
 animacion = &"Tambor_Ritmo4"
@@ -283,7 +304,7 @@ color_onda = Color(0.45, 0.8, 1, 0.7)
 onda_por_el_suelo = true
 hitstop = 0.08
 
-[sub_resource type="Resource" id="a14"]
+[sub_resource type="Resource" id="a15"]
 script = ExtResource("2_ataque")
 nombre = "Vuelta al fuego"
 animacion = &"Tambor_RitmoPesado"
@@ -305,7 +326,7 @@ onda_por_el_suelo = true
 hitstop = 0.06
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a15"]
+[sub_resource type="Resource" id="a16"]
 script = ExtResource("2_ataque")
 nombre = "Eco"
 animacion = &"Tambor_Eco"
@@ -326,7 +347,7 @@ onda_por_el_suelo = true
 hitstop = 0.04
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a16"]
+[sub_resource type="Resource" id="a17"]
 script = ExtResource("2_ataque")
 nombre = "Latido"
 animacion = &"Tambor_Latido"
@@ -349,7 +370,7 @@ recupera = 30.0
 espera = 14.0
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a17"]
+[sub_resource type="Resource" id="a18"]
 script = ExtResource("2_ataque")
 nombre = "Llamada"
 animacion = &"Tambor_Llamada1"
@@ -372,7 +393,7 @@ onda = 1.4
 color_onda = Color(0.45, 0.8, 1, 0.7)
 hitstop = 0.03
 
-[sub_resource type="Resource" id="a18"]
+[sub_resource type="Resource" id="a19"]
 script = ExtResource("2_ataque")
 nombre = "Respuesta"
 animacion = &"Tambor_Llamada2"
@@ -395,7 +416,7 @@ onda = 1.4
 color_onda = Color(0.45, 0.8, 1, 0.7)
 hitstop = 0.03
 
-[sub_resource type="Resource" id="a19"]
+[sub_resource type="Resource" id="a20"]
 script = ExtResource("2_ataque")
 nombre = "Todos a la vez"
 animacion = &"Tambor_LlamadaPesado"
@@ -424,7 +445,7 @@ nivel = 10
 nombre = "Marcha"
 descripcion = "Tres pasos y tres toques sin dejar de avanzar: aparta a los que tengas alrededor."
 ranura = "corriendo"
-ataque = SubResource("a8")
+ataque = SubResource("a9")
 
 [sub_resource type="Resource" id="mj2"]
 script = ExtResource("5_mejora")
@@ -432,7 +453,7 @@ nivel = 20
 nombre = "Trueno"
 descripcion = "Un toque desde el aire que cae sobre todos los que estén debajo."
 ranura = "aereo"
-ataque = SubResource("a9")
+ataque = SubResource("a10")
 
 [sub_resource type="Resource" id="mj3"]
 script = ExtResource("5_mejora")
@@ -440,8 +461,8 @@ nivel = 25
 nombre = "Ritmo"
 descripcion = "Cuatro toques que van creciendo: el primero es un susurro y el último lo aparta todo."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a10"), SubResource("a11"), SubResource("a12"), SubResource("a13")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a14")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a11"), SubResource("a12"), SubResource("a13"), SubResource("a14")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a15")])
 
 [sub_resource type="Resource" id="mj4"]
 script = ExtResource("5_mejora")
@@ -449,7 +470,7 @@ nivel = 30
 nombre = "Eco"
 descripcion = "Tras esquivar, clic: dos ondas seguidas a tu alrededor."
 ranura = "esquiva"
-ataque = SubResource("a15")
+ataque = SubResource("a16")
 
 [sub_resource type="Resource" id="mj5"]
 script = ExtResource("5_mejora")
@@ -457,7 +478,7 @@ nivel = 40
 nombre = "Latido"
 descripcion = "Rodilla en tierra, dos toques como un corazón: recuperas vida y energía. Tarda en volver a estar listo."
 ranura = "pesado"
-ataque = SubResource("a16")
+ataque = SubResource("a17")
 
 [sub_resource type="Resource" id="mj6"]
 script = ExtResource("5_mejora")
@@ -465,8 +486,8 @@ nivel = 50
 nombre = "Espíritus"
 descripcion = "Cada toque suelta un espíritu hacia donde miras; el pesado, tres."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a17"), SubResource("a18")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a19")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a18"), SubResource("a19")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a20")])
 
 [sub_resource type="Resource" id="maestria"]
 script = ExtResource("4_maestria")
@@ -495,4 +516,5 @@ combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a4")])
 remate = SubResource("a5")
 ataque_bloqueo = SubResource("a6")
 ataque_bloqueo_pesado = SubResource("a7")
+ataque_sigilo = SubResource("a8")
 maestria = SubResource("maestria")

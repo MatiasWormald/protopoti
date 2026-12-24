@@ -102,7 +102,7 @@ static func armar_banco(cuerpo: StaticBody3D) -> void:
 	cuerpo.add_child(col)
 
 	var cartel := Label3D.new()
-	cartel.text = "Banco de trabajo\n[E] fabricar"
+	cartel.text = "Banco de trabajo\n[%s] fabricar" % Controles.tecla("interactuar")
 	cartel.font_size = 40
 	cartel.outline_size = 8
 	cartel.billboard = BaseMaterial3D.BILLBOARD_ENABLED

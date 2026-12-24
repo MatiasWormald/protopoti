@@ -42,7 +42,8 @@ static func _con_espera(arma: DatosArma) -> Array[Array]:
 	var lista: Array[Array] = []
 	if arma == null:
 		return lista
-	var golpes := [["F + der.", arma.ataque_bloqueo_pesado], ["2.º salto", arma.ataque_doble_salto],
+	var golpes := [["%s + der." % Controles.tecla("block", true), arma.ataque_bloqueo_pesado], ["2.º salto", arma.ataque_doble_salto],
+		["Corriendo", arma.ataque_corriendo], ["En el aire", arma.ataque_aereo], ["Esquiva", arma.ataque_esquiva],
 		["Clic izq.", arma.combo_ligero[0] if not arma.combo_ligero.is_empty() else null],
 		["Clic der.", arma.combo_pesado[0] if not arma.combo_pesado.is_empty() else null]]
 	for g in golpes:

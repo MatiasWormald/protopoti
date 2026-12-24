@@ -158,6 +158,24 @@ cuerpo_entero = true
 
 [sub_resource type="Resource" id="a9"]
 script = ExtResource("2_ataque")
+nombre = "Tajo silencioso"
+animacion = &"Cuchillo_Sigilo"
+frame_golpe = 7.0
+frame_cancelar = 15.0
+frame_fin = 25.0
+avance = 6.0
+frame_avance = 4.0
+frames_activos = 3.0
+dano = 13.0
+empuje = 1.0
+estamina = 7.0
+alcance = 1.4
+radio = 0.9
+angulo_arco = 90.0
+hitstop = 0.09
+
+[sub_resource type="Resource" id="a10"]
+script = ExtResource("2_ataque")
 nombre = "Sombra"
 animacion = &"Cuchillo_Sombra"
 frame_golpe = 3.0
@@ -176,7 +194,7 @@ espera = 2.0
 hitstop = 0.05
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a10"]
+[sub_resource type="Resource" id="a11"]
 script = ExtResource("2_ataque")
 nombre = "Torbellino"
 animacion = &"Cuchillo_Torbellino"
@@ -196,7 +214,7 @@ hitstop = 0.03
 impulso_vertical = 2.5
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a11"]
+[sub_resource type="Resource" id="a12"]
 script = ExtResource("2_ataque")
 nombre = "Dos cortes"
 animacion = &"Cuchillo_Rafaga1"
@@ -216,7 +234,7 @@ angulo_arco = 130.0
 hitstop = 0.02
 permite_moverse = true
 
-[sub_resource type="Resource" id="a12"]
+[sub_resource type="Resource" id="a13"]
 script = ExtResource("2_ataque")
 nombre = "Dos cortes bajos"
 animacion = &"Cuchillo_Rafaga2"
@@ -236,7 +254,7 @@ angulo_arco = 130.0
 hitstop = 0.02
 permite_moverse = true
 
-[sub_resource type="Resource" id="a13"]
+[sub_resource type="Resource" id="a14"]
 script = ExtResource("2_ataque")
 nombre = "Cuatro cortes"
 animacion = &"Cuchillo_Rafaga3"
@@ -257,7 +275,7 @@ angulo_arco = 120.0
 hitstop = 0.03
 permite_moverse = true
 
-[sub_resource type="Resource" id="a14"]
+[sub_resource type="Resource" id="a15"]
 script = ExtResource("2_ataque")
 nombre = "Remolino de cortes"
 animacion = &"Cuchillo_RafagaPesado"
@@ -277,7 +295,7 @@ hitstop = 0.04
 permite_moverse = true
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a15"]
+[sub_resource type="Resource" id="a16"]
 script = ExtResource("2_ataque")
 nombre = "Contraataque"
 animacion = &"Cuchillo_Contra"
@@ -297,7 +315,7 @@ hitstop = 0.15
 onda = 0.5
 color_onda = Color(0.92, 0.97, 1, 0.6)
 
-[sub_resource type="Resource" id="a16"]
+[sub_resource type="Resource" id="a17"]
 script = ExtResource("2_ataque")
 nombre = "Sangría"
 animacion = &"Cuchillo_Sangrar"
@@ -320,7 +338,7 @@ sangra = 4.0
 segundos_sangra = 5.0
 espera = 6.0
 
-[sub_resource type="Resource" id="a17"]
+[sub_resource type="Resource" id="a18"]
 script = ExtResource("2_ataque")
 nombre = "Punta honda"
 animacion = &"Cuchillo_Acecho1"
@@ -340,7 +358,7 @@ hitstop = 0.07
 sangra = 2.5
 segundos_sangra = 4.0
 
-[sub_resource type="Resource" id="a18"]
+[sub_resource type="Resource" id="a19"]
 script = ExtResource("2_ataque")
 nombre = "Clavar"
 animacion = &"Cuchillo_Acecho2"
@@ -361,7 +379,7 @@ sangra = 2.5
 segundos_sangra = 4.0
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a19"]
+[sub_resource type="Resource" id="a20"]
 script = ExtResource("2_ataque")
 nombre = "Salto del acecho"
 animacion = &"Cuchillo_AcechoPesado"
@@ -388,7 +406,7 @@ nivel = 10
 nombre = "Sombra"
 descripcion = "Tras esquivar, clic: sales como un resorte y cortas al cruzar."
 ranura = "esquiva"
-ataque = SubResource("a9")
+ataque = SubResource("a10")
 
 [sub_resource type="Resource" id="mj2"]
 script = ExtResource("5_mejora")
@@ -396,7 +414,7 @@ nivel = 20
 nombre = "Torbellino"
 descripcion = "Dos vueltas en el aire con el cuchillo fuera: tres cortes a todo lo que haya alrededor."
 ranura = "aereo"
-ataque = SubResource("a10")
+ataque = SubResource("a11")
 
 [sub_resource type="Resource" id="mj3"]
 script = ExtResource("5_mejora")
@@ -404,8 +422,8 @@ nivel = 25
 nombre = "Ráfaga"
 descripcion = "Varios cortes por clic sin dejar de andar."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a11"), SubResource("a12"), SubResource("a13")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a14")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a12"), SubResource("a13"), SubResource("a14")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a15")])
 
 [sub_resource type="Resource" id="mj4"]
 script = ExtResource("5_mejora")
@@ -413,7 +431,7 @@ nivel = 30
 nombre = "Contraataque"
 descripcion = "Justo después de una parada, clic. Con este cuchillo es donde más daño haces."
 ranura = "contra"
-ataque = SubResource("a15")
+ataque = SubResource("a16")
 
 [sub_resource type="Resource" id="mj5"]
 script = ExtResource("5_mejora")
@@ -421,7 +439,7 @@ nivel = 40
 nombre = "Sangría"
 descripcion = "Cuatro cortes que dejan sangrando cinco segundos."
 ranura = "pesado"
-ataque = SubResource("a16")
+ataque = SubResource("a17")
 
 [sub_resource type="Resource" id="mj6"]
 script = ExtResource("5_mejora")
@@ -429,8 +447,8 @@ nivel = 50
 nombre = "Acecho"
 descripcion = "Agachado, pocos golpes y muy hondos, que siguen sangrando."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a17"), SubResource("a18")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a19")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a18"), SubResource("a19")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a20")])
 
 [sub_resource type="Resource" id="maestria"]
 script = ExtResource("4_maestria")
@@ -461,4 +479,5 @@ ataque_corriendo = SubResource("a5")
 ataque_aereo = SubResource("a6")
 ataque_bloqueo = SubResource("a7")
 ataque_bloqueo_pesado = SubResource("a8")
+ataque_sigilo = SubResource("a9")
 maestria = SubResource("maestria")

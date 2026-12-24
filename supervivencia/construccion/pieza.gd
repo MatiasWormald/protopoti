@@ -96,7 +96,7 @@ func _crear_hoja() -> void:
 # =========================================================
 
 func texto_interaccion() -> String:
-	return "E: cerrar puerta" if abierta else "E: abrir puerta"
+	return "%s: %s puerta" % [Controles.tecla("interactuar"), "cerrar" if abierta else "abrir"]
 
 
 ## Abre la puerta hacia el lado contrario a quien la empuja.

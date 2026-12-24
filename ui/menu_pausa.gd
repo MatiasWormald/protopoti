@@ -8,6 +8,7 @@ var _caja: Control
 var _boton_red: Button
 var _texto_red: Label
 var _boton_pvp: Button
+var _ajustes: PanelAjustes
 
 
 func _ready() -> void:
@@ -38,6 +39,7 @@ func _ready() -> void:
 	col.add_child(_info)
 	col.add_child(HSeparator.new())
 	col.add_child(EstiloMenu.boton("Continuar", cerrar))
+	col.add_child(EstiloMenu.boton("Ajustes", func() -> void: _ajustes.visible = not _ajustes.visible))
 	col.add_child(EstiloMenu.boton("Guardar partida", _guardar))
 	col.add_child(EstiloMenu.boton("Guardar y salir al menú", func() -> void: gestor.salir_al_menu()))
 	col.add_child(EstiloMenu.boton("Guardar y salir del juego", func() -> void: gestor.salir_del_juego()))
@@ -51,22 +53,23 @@ func _ready() -> void:
 	_boton_pvp = EstiloMenu.boton("", func() -> void: Red.nodo().poner_pvp(not Red.pvp()))
 	col.add_child(_boton_pvp)
 
-	var der := VBoxContainer.new()
-	der.add_theme_constant_override("separation", 8)
-	filas.add_child(der)
-	der.add_child(EstiloMenu.etiqueta("Calidad gráfica", 16))
-	der.add_child(EstiloMenu.selector_calidad(get_tree()))
-	der.add_child(EstiloMenu.etiqueta("Mostrar en pantalla", 16))
-	der.add_child(EstiloMenu.casillas_interfaz())
-	der.add_child(EstiloMenu.boton("Armas al máximo", func() -> void:
-		cerrar()
-		gestor.desbloquear_armas()))
 	var oleadas := get_tree().get_first_node_in_group("oleadas")
 	if oleadas:
-		der.add_child(EstiloMenu.boton("Oleadas de enemigos", func() -> void:
+		col.add_child(EstiloMenu.boton("Oleadas de enemigos", func() -> void:
 			cerrar()
 			oleadas.get("menu").call("abrir")))
+
+	_ajustes = PanelAjustes.crear(_ajustes_partida, 480.0)
+	_ajustes.visible = false
+	filas.add_child(_ajustes)
 	Red.nodo().estado_cambiado.connect(_actualizar_red)
+
+
+## Lo que la pestaña Partida tiene de más durante el juego.
+func _ajustes_partida(col: VBoxContainer) -> void:
+	col.add_child(EstiloMenu.boton("Armas al máximo", func() -> void:
+		cerrar()
+		gestor.desbloquear_armas(), 0))
 
 
 func _abrir_a_otros() -> void:

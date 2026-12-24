@@ -53,17 +53,28 @@ static func etiqueta(texto: String, tam: int = 18, color: Color = Color.WHITE) -
 	return l
 
 
-## Casillas para poner y quitar cosas de la interfaz (ver Opciones).
-static func casillas_interfaz() -> VBoxContainer:
-	var col := VBoxContainer.new()
-	for clave: String in Opciones.LISTA:
-		var c := CheckBox.new()
-		c.text = Opciones.LISTA[clave][0]
-		c.button_pressed = Opciones.ver(clave)
-		c.add_theme_font_size_override("font_size", 17)
-		c.toggled.connect(func(puesto: bool) -> void: Opciones.poner(clave, puesto))
-		col.add_child(c)
-	return col
+static var _iconos_casilla: Array[Texture2D] = []
+
+
+## Casilla que se ve también cuando está quitada (la de Godot casi no se distingue sobre fondo oscuro).
+static func casilla(texto: String, puesta: bool, accion: Callable) -> CheckBox:
+	if _iconos_casilla.is_empty():
+		for marcada in [false, true]:
+			var im := Image.create_empty(20, 20, false, Image.FORMAT_RGBA8)
+			im.fill_rect(Rect2i(1, 1, 18, 18), Color(0.75, 0.65, 0.5))
+			im.fill_rect(Rect2i(3, 3, 14, 14), Color(0.1, 0.08, 0.06))
+			if marcada:
+				im.fill_rect(Rect2i(5, 5, 10, 10), ORO)
+			_iconos_casilla.append(ImageTexture.create_from_image(im))
+	var c := CheckBox.new()
+	c.text = texto
+	c.button_pressed = puesta
+	c.add_theme_font_size_override("font_size", 17)
+	c.add_theme_constant_override("h_separation", 10)
+	c.add_theme_icon_override("unchecked", _iconos_casilla[0])
+	c.add_theme_icon_override("checked", _iconos_casilla[1])
+	c.toggled.connect(accion)
+	return c
 
 
 ## Fila de tres botones Baja / Media / Alta para la calidad gráfica.

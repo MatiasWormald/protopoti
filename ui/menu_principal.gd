@@ -25,6 +25,9 @@ var _ruta_a_eliminar := ""
 func _ready() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Controles.preparar()
+	Sonido.vigilar(get_tree())
+	Opciones.aplicar_todo()
 	Partidas.importar_antigua()
 	_construir()
 	_actualizar_continuar()
@@ -383,15 +386,12 @@ func _ir_al_mundo(tipo: String) -> void:
 # =========================================================
 
 func _mostrar_ajustes() -> void:
-	var col := _limpiar_contenido("Ajustes")
-	col.add_child(EstiloMenu.etiqueta("Calidad gráfica (también con F3 durante el juego)", 17))
-	col.add_child(EstiloMenu.selector_calidad(get_tree()))
-	var explica := EstiloMenu.etiqueta("Baja: menos hierba, sin efectos caros y resolución 3D al 77 %.\nMedia: equilibrada (recomendada).\nAlta: toda la hierba, SSAO, niebla volumétrica y sombras de la fogata.", 15, Color(1, 1, 1, 0.7))
-	explica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(explica)
-	col.add_child(EstiloMenu.etiqueta("Mostrar en pantalla (también en el menú de pausa)", 17))
-	col.add_child(EstiloMenu.casillas_interfaz())
-	var armas := EstiloMenu.boton("Todas las armas al nivel máximo", func() -> void: pass, 320)
+	_limpiar_contenido("Ajustes").add_child(PanelAjustes.crear(_ajustes_partida))
+
+
+## Lo que la pestaña Partida tiene de más en el menú principal.
+func _ajustes_partida(col: VBoxContainer) -> void:
+	var armas := EstiloMenu.boton("Todas las armas al nivel máximo", func() -> void: pass, 0)
 	var al_pulsar := func() -> void:
 		GestorPartida.armas_pendientes = true
 		armas.text = "Las tendrás al entrar en la partida"
@@ -400,13 +400,3 @@ func _mostrar_ajustes() -> void:
 	if GestorPartida.armas_pendientes:
 		al_pulsar.call()
 	col.add_child(armas)
-	col.add_child(HSeparator.new())
-	var carpeta := ProjectSettings.globalize_path(Partidas.carpeta)
-	col.add_child(EstiloMenu.etiqueta("Las partidas se guardan en:", 15))
-	var ruta := LineEdit.new()
-	ruta.text = carpeta
-	ruta.editable = false
-	col.add_child(ruta)
-	col.add_child(EstiloMenu.boton("Abrir la carpeta de partidas", func() -> void:
-		Partidas.asegurar_carpeta()
-		OS.shell_open(carpeta), 320))

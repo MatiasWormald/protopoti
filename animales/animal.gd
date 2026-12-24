@@ -37,6 +37,11 @@ func _ready() -> void:
 # HUIR (sustituye a perseguir y buscar)
 # =========================================================
 
+## Levanta la cabeza y se queda mirando, pero no se acerca.
+func _va_a_mirar() -> bool:
+	return false
+
+
 func _perseguir(delta: float) -> Vector3:
 	if not _jugador_disponible():
 		_calmarse()

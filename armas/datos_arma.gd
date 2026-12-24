@@ -51,6 +51,8 @@ extends Resource
 @export var ataque_esquiva: DatosAtaque
 ## Clic izquierdo justo después de una parada.
 @export var ataque_contra: DatosAtaque
+## Clic izquierdo agachado.
+@export var ataque_sigilo: DatosAtaque
 
 @export_group("Defensa")
 ## Parte del daño que se bloquea (0.6 = recibes solo el 40%).

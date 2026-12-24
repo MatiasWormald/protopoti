@@ -342,6 +342,24 @@ desbloqueos = Array[ExtResource("6_mejora")]([SubResource("mj1"), SubResource("m
 script = ExtResource("3_escudo")
 transform_izquierda = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0.06)
 
+[sub_resource type="Resource" id="sigilo"]
+script = ExtResource("2_ataque")
+nombre = "Canto silencioso"
+animacion = &"Escudo_Sigilo"
+frame_golpe = 7.0
+frames_activos = 3.0
+frame_cancelar = 15.0
+frame_fin = 25.0
+avance = 6.0
+frame_avance = 4.0
+dano = 14.0
+empuje = 3.0
+hitstop = 0.08
+alcance = 1.4
+radio = 1.0
+angulo_arco = 100.0
+estamina = 10.0
+
 [resource]
 script = ExtResource("1_arma")
 nombre = "Chimalli de Retorno"
@@ -362,3 +380,4 @@ combo_pesado = Array[ExtResource("2_ataque")]([SubResource("rebotes")])
 escudo = SubResource("escudo")
 ataque_bloqueo = SubResource("empujon")
 maestria = SubResource("maestria")
+ataque_sigilo = SubResource("sigilo")

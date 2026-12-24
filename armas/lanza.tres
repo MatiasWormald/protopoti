@@ -174,6 +174,24 @@ hitstop = 0.05
 
 [sub_resource type="Resource" id="a10"]
 script = ExtResource("2_ataque")
+nombre = "Punta silenciosa"
+animacion = &"LanzaSilex_Sigilo"
+frame_golpe = 8.0
+frame_cancelar = 17.0
+frame_fin = 27.0
+avance = 7.0
+frame_avance = 5.0
+frames_activos = 3.0
+dano = 14.0
+empuje = 3.0
+estamina = 10.0
+alcance = 2.4
+radio = 0.9
+angulo_arco = 50.0
+hitstop = 0.08
+
+[sub_resource type="Resource" id="a11"]
+script = ExtResource("2_ataque")
 nombre = "Retirada"
 animacion = &"LanzaSilex_Retirada"
 frame_golpe = 6.0
@@ -190,7 +208,7 @@ radio = 0.8
 angulo_arco = 45.0
 hitstop = 0.06
 
-[sub_resource type="Resource" id="a11"]
+[sub_resource type="Resource" id="a12"]
 script = ExtResource("2_ataque")
 nombre = "Salto con pértiga"
 animacion = &"LanzaSilex_Pertiga"
@@ -210,7 +228,7 @@ frame_avance = 4.0
 impulso_vertical = 5.0
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a12"]
+[sub_resource type="Resource" id="a13"]
 script = ExtResource("2_ataque")
 nombre = "Rueda"
 animacion = &"LanzaSilex_Molinete1"
@@ -229,7 +247,7 @@ hitstop = 0.02
 permite_moverse = true
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a13"]
+[sub_resource type="Resource" id="a14"]
 script = ExtResource("2_ataque")
 nombre = "Rueda al revés"
 animacion = &"LanzaSilex_Molinete2"
@@ -248,7 +266,7 @@ hitstop = 0.02
 permite_moverse = true
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a14"]
+[sub_resource type="Resource" id="a15"]
 script = ExtResource("2_ataque")
 nombre = "Gran rueda"
 animacion = &"LanzaSilex_Molinete3"
@@ -268,7 +286,7 @@ hitstop = 0.04
 permite_moverse = true
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a15"]
+[sub_resource type="Resource" id="a16"]
 script = ExtResource("2_ataque")
 nombre = "Molino"
 animacion = &"LanzaSilex_Remate"
@@ -286,7 +304,7 @@ angulo_arco = 360.0
 hitstop = 0.07
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a16"]
+[sub_resource type="Resource" id="a17"]
 script = ExtResource("2_ataque")
 nombre = "Lluvia de puntas"
 animacion = &"LanzaSilex_Lluvia"
@@ -306,7 +324,7 @@ hitstop = 0.03
 levita = true
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a17"]
+[sub_resource type="Resource" id="a18"]
 script = ExtResource("2_ataque")
 nombre = "Ráfaga de puntas"
 animacion = &"LanzaSilex_Rafaga"
@@ -326,7 +344,7 @@ radio = 0.8
 angulo_arco = 45.0
 hitstop = 0.03
 
-[sub_resource type="Resource" id="a18"]
+[sub_resource type="Resource" id="a19"]
 script = ExtResource("2_ataque")
 nombre = "Punta firme"
 animacion = &"LanzaSilex_Falange1"
@@ -345,7 +363,7 @@ angulo_arco = 40.0
 protege = 0.5
 hitstop = 0.06
 
-[sub_resource type="Resource" id="a19"]
+[sub_resource type="Resource" id="a20"]
 script = ExtResource("2_ataque")
 nombre = "Punta de hombro"
 animacion = &"LanzaSilex_Falange2"
@@ -364,7 +382,7 @@ angulo_arco = 40.0
 protege = 0.5
 hitstop = 0.08
 
-[sub_resource type="Resource" id="a20"]
+[sub_resource type="Resource" id="a21"]
 script = ExtResource("2_ataque")
 nombre = "Romper filas"
 animacion = &"LanzaSilex_FalangePesado"
@@ -391,7 +409,7 @@ nivel = 10
 nombre = "Retirada"
 descripcion = "Tras esquivar, clic: saltas hacia atrás y dejas la punta puesta."
 ranura = "esquiva"
-ataque = SubResource("a10")
+ataque = SubResource("a11")
 
 [sub_resource type="Resource" id="mj2"]
 script = ExtResource("5_mejora")
@@ -399,7 +417,7 @@ nivel = 20
 nombre = "Pértiga"
 descripcion = "Clavas la lanza, saltas por encima y caes con la punta por delante."
 ranura = "corriendo"
-ataque = SubResource("a11")
+ataque = SubResource("a12")
 
 [sub_resource type="Resource" id="mj3"]
 script = ExtResource("5_mejora")
@@ -407,8 +425,8 @@ nivel = 25
 nombre = "Molinete"
 descripcion = "La lanza no para de girar a tu alrededor y puedes andar mientras tanto. Mantiene lejos a los grupos."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a12"), SubResource("a13"), SubResource("a14")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a15")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a13"), SubResource("a14"), SubResource("a15")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a16")])
 
 [sub_resource type="Resource" id="mj4"]
 script = ExtResource("5_mejora")
@@ -416,7 +434,7 @@ nivel = 30
 nombre = "Lluvia de puntas"
 descripcion = "Te quedas un instante en el aire y das tres lanzazos hacia abajo."
 ranura = "aereo"
-ataque = SubResource("a16")
+ataque = SubResource("a17")
 
 [sub_resource type="Resource" id="mj5"]
 script = ExtResource("5_mejora")
@@ -424,7 +442,7 @@ nivel = 40
 nombre = "Ráfaga"
 descripcion = "Cuatro puntas rápidas y una a fondo."
 ranura = "pesado"
-ataque = SubResource("a17")
+ataque = SubResource("a18")
 
 [sub_resource type="Resource" id="mj6"]
 script = ExtResource("5_mejora")
@@ -432,8 +450,8 @@ nivel = 50
 nombre = "Falange"
 descripcion = "Plantado en el suelo: golpes lentos y fuertes que paran la mitad del daño de frente mientras los das."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a18"), SubResource("a19")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a20")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a19"), SubResource("a20")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a21")])
 
 [sub_resource type="Resource" id="maestria"]
 script = ExtResource("4_maestria")
@@ -466,4 +484,5 @@ ataque_aereo = SubResource("a6")
 remate = SubResource("a7")
 ataque_bloqueo = SubResource("a8")
 ataque_bloqueo_pesado = SubResource("a9")
+ataque_sigilo = SubResource("a10")
 maestria = SubResource("maestria")

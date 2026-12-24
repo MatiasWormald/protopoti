@@ -16,6 +16,7 @@ const RANURAS := {
 	"bloqueo_pesado": "Bloqueo + clic derecho",
 	"esquiva": "Tras esquivar + clic",
 	"contra": "Tras una parada + clic",
+	"sigilo": "Agachado + clic",
 }
 ## Ranuras de un solo golpe -> dónde va en el DatosArma.
 const CAMPOS := {
@@ -27,12 +28,13 @@ const CAMPOS := {
 	"bloqueo_pesado": "ataque_bloqueo_pesado",
 	"esquiva": "ataque_esquiva",
 	"contra": "ataque_contra",
+	"sigilo": "ataque_sigilo",
 }
 
 @export var nivel: int = 10
 @export var nombre: String = ""
 @export_multiline var descripcion: String = ""
-@export_enum("estilo", "ligero", "pesado", "remate", "corriendo", "aereo", "doble_salto", "bloqueo", "bloqueo_pesado", "esquiva", "contra") var ranura: String = "aereo"
+@export_enum("estilo", "ligero", "pesado", "remate", "corriendo", "aereo", "doble_salto", "bloqueo", "bloqueo_pesado", "esquiva", "contra", "sigilo") var ranura: String = "aereo"
 ## Para los movimientos.
 @export var ataque: DatosAtaque
 ## Para los estilos. En las ranuras "ligero" y "pesado" se usa solo el suyo.

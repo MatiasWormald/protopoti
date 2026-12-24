@@ -116,19 +116,16 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed and not event.echo):
-		return
-	match (event as InputEventKey).physical_keycode:
-		KEY_F5:
-			if es_seguro_guardar(true):
-				guardar(false)
-			get_viewport().set_input_as_handled()
-		KEY_F9:
-			cargar()
-			get_viewport().set_input_as_handled()
-		KEY_F3:
-			_aviso("Calidad gráfica: %s" % Calidad.siguiente(get_tree()))
-			get_viewport().set_input_as_handled()
+	if event.is_action_pressed("guardar_partida"):
+		if es_seguro_guardar(true):
+			guardar(false)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("cargar_partida"):
+		cargar()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("calidad"):
+		_aviso("Calidad gráfica: %s" % Calidad.siguiente(get_tree()))
+		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:

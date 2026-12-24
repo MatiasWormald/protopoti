@@ -20,6 +20,10 @@ var _cuerpo: CapaCuerpo
 var _vel := Vector3.ZERO
 var _t_estado := 0.0
 ## Golpes en los que las piernas no andan solas (giros y saltos).
+## Lo que los enemigos miran para descubrirlo (ver Sigilo).
+var agachado := false
+var ruido := 0.0
+var visibilidad := 1.0
 var _golpes := {}
 var atacando: bool:
 	get:
@@ -54,7 +58,7 @@ static func describir(j: Node) -> Array:
 		capa._actual if capa and capa._peso_objetivo > 0.0 else "", j.muerto, j.vida, j.vida_max,
 		_escudo_de(j), j.lanza_escudo.volando.global_position if is_instance_valid(j.lanza_escudo.volando) else Vector3.ZERO,
 		j.lanza_escudo.gemelo.global_position if is_instance_valid(j.lanza_escudo.gemelo) else Vector3.ZERO,
-		is_instance_valid(j.lanza_escudo.orbita)]
+		is_instance_valid(j.lanza_escudo.orbita), j.agachado, j.ruido, j.visibilidad]
 
 
 ## 0 = en la derecha, 1 = en la izquierda, 2 = volando, 3 = aún no ha vuelto.
@@ -148,7 +152,7 @@ func recibir_parada(segundos: float) -> void:
 
 
 func recibir_estado(d: Array) -> void:
-	if d.size() != 15 or not d[0] is Vector3 or not (d[0] as Vector3).is_finite():
+	if d.size() != 18 or not d[0] is Vector3 or not (d[0] as Vector3).is_finite():
 		return
 	var ahora := Time.get_ticks_msec() / 1000.0
 	if not _nuevo and ahora - _t_estado < 0.5:
@@ -192,6 +196,11 @@ func recibir_estado(d: Array) -> void:
 		if not _anim.has_animation("Morir"):
 			create_tween().tween_property(modelo, "rotation:x", -PI / 2.0 if muerto else 0.0, 0.5 if muerto else 0.01)
 	vida = float(d[9])
+	agachado = bool(d[15])
+	ruido = clampf(float(d[16]), 0.0, 30.0)
+	visibilidad = clampf(float(d[17]), 0.05, 1.0)
+	if _capa:
+		_capa.agachado = agachado
 	vida_max = maxf(float(d[10]), 1.0)
 	_etiqueta.text = "%s\n%s" % [nombre, "Ha caído" if muerto else "■".repeat(clampi(ceili(vida / vida_max * 8.0), 0, 8)) + "□".repeat(8 - clampi(ceili(vida / vida_max * 8.0), 0, 8))]
 

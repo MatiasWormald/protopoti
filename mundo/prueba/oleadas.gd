@@ -73,8 +73,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var tecla := event as InputEventKey
-	if tecla and tecla.pressed and not tecla.echo and tecla.physical_keycode == KEY_O \
+	if event.is_action_pressed("oleadas") \
 	and not jugador.get("muerto") and not jugador.menu.visible:
 		menu.abrir()
 		get_viewport().set_input_as_handled()
@@ -208,7 +207,7 @@ func _process(delta: float) -> void:
 
 func _escribir() -> void:
 	_panel.visible = not jugador.menu.visible
-	var t := "O: invocar oleadas"
+	var t := "%s: invocar oleadas" % Controles.tecla("oleadas")
 	if activa:
 		t = "Oleada %d\n" % numero
 		t += "Siguiente en %d" % ceili(_descanso) if _descanso > 0.0 else "Quedan %d" % quedan()

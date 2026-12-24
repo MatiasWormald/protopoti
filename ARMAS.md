@@ -6,6 +6,21 @@ se eligen en la mochila (I), pestaña **Maestría**. Para probarlo todo ya: Ajus
 Estas habilidades son **de prueba**: nombres, niveles y números se cambian en el `.tres` de cada arma (`armas/`).
 Las del hacha y el escudo están en el [README](README.md#combate).
 
+## Golpe silencioso
+
+Agachado (**C**), el clic izquierdo es un golpe propio de cada arma, desde el nivel 1. Casi no hace ruido y te deja agachado. Si el
+enemigo no sabe que estás, hace mucho más daño: el crítico del arma x1,25.
+
+| Arma | Golpe | Por sorpresa |
+|---|---|---|
+| Cuchillo Pana | Tajo silencioso | x4,4 |
+| Lanza de sílex | Punta silenciosa | x3,8 |
+| Espada, arpón, lanza polar | Tajo o punta silenciosa | x3,1 |
+| Pico | Picotazo silencioso | x2,8 |
+| Hacha, escudo | Tajo o canto silencioso | x2,5 |
+| Arco | Flecha silenciosa, rodilla en tierra | x2,5 |
+| Tambor | Toque sordo: aturde a los de alrededor | x2,5 |
+
 ## Espada
 
 Rápida y elegante. La mejor para parar y contraatacar.

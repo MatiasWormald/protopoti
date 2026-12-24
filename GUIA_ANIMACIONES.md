@@ -89,6 +89,11 @@ En el `.tres`, `frame_avance` dice cuándo empieza el empujón del golpe (que co
 
 ## Lista de animaciones
 
+- **Personaje:** `AFK`, `Idle`, `Caminar`, `Trotar`, `Correr`, `Salto`, `Caer`, `Aterrizar`, `Rodar`, `Dash_Adelante`, `Dash_Atras`,
+  `Dash_Izquierda`, `Dash_Derecha`, `Agachado`, `Agachado_Andar`, `Agacharse`, `Levantarse`, `Golpeado`, `Morir`, `Despertar`.
+  Agachado, las piernas son estas y los brazos, los de la postura de cada arma.
+- Todas las armas tienen además `Sigilo`: el golpe silencioso.
+
 Todas tienen `Reposo`, `Caminar`, `Trotar`, `Correr`, `Bloqueo` y `Parada` (el hacha usa los pasos del personaje).
 
 - **Hacha:** `Golpe1-3`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`. Maestría:

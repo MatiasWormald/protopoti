@@ -8,12 +8,16 @@ extends CharacterBody3D
 ##   Click der.  -> combo pesado (a mitad del combo ligero = remate)
 ##                  con el arpón: lanzarlo, y otra vez = tirón que trae al enemigo
 ##   1 / 2 / 3   -> elegir arma        Q -> siguiente arma
-##   Ctrl izq.   -> esquivar (rodar, invulnerable un instante)
+##   Ctrl izq.   -> dash hacia donde te mueves      F + espacio -> rodar por el suelo
+##   C           -> agacharse (ver Sigilo). Agachado, el clic es un golpe sigiloso
+##   Las teclas se cambian en Ajustes (ajustes/controles.gd)
 ##   F (mantener)-> bloquear. Bloquear JUSTO antes del golpe = PARADA (aturde y expone al enemigo)
 ##   Tab / rueda -> fijar objetivo (lock-on)
 
 @export var velocidad: float = 5.0
 @export var velocidad_correr: float = 9.0
+## Parte de la velocidad normal cuando vas agachado.
+@export_range(0.2, 1.0, 0.05) var velocidad_agachado: float = 0.5
 @export var fuerza_salto: float = 5.0
 @export var gravedad: float = 9.8
 @export var sensibilidad_mouse: float = 0.003
@@ -58,14 +62,18 @@ extends CharacterBody3D
 @export var gasto_correr: float = 10.0
 
 @export_group("Esquiva")
-@export var velocidad_esquiva: float = 11.0
-@export var duracion_esquiva: float = 0.4
-## Parte de la esquiva en la que eres invulnerable (desde el inicio).
-@export var duracion_invulnerable: float = 0.3
-@export var estamina_esquiva: float = 20.0
+## Dash (Ctrl): metros por segundo al salir, lo que dura y el rato en que nada te toca.
+@export var velocidad_dash: float = 16.0
+@export var duracion_dash: float = 0.28
+@export var invulnerable_dash: float = 0.2
+@export var estamina_dash: float = 14.0
+## Giro por el suelo (bloqueo + saltar).
+@export var velocidad_esquiva: float = 10.5
+@export var duracion_esquiva: float = 0.52
+@export var duracion_invulnerable: float = 0.36
+@export var estamina_esquiva: float = 22.0
+## Segundos hasta poder repetir cualquiera de los dos.
 @export var enfriamiento_esquiva: float = 0.15
-## Gira el modelo en una voltereta. Desactívalo si tu personaje tiene animación de rodar.
-@export var voltereta_visual: bool = true
 ## Nombre de una animación de rodar (si la creas en Blender). Vacío = sin animación.
 @export var anim_esquiva: StringName = &""
 
@@ -140,7 +148,14 @@ const ANIM_TROTAR := "Trotar"
 const ANIM_CAER := "Caer"
 const ANIM_ATERRIZAR := "Aterrizar"
 const ANIM_RODAR := "Rodar"
-const ANIM_ATRAS := "Esquiva_Atras"
+const ANIM_DASH_ADELANTE := "Dash_Adelante"
+const ANIM_DASH_ATRAS := "Dash_Atras"
+const ANIM_DASH_IZQUIERDA := "Dash_Izquierda"
+const ANIM_DASH_DERECHA := "Dash_Derecha"
+const ANIM_AGACHADO := "Agachado"
+const ANIM_AGACHARSE := "Agacharse"
+const ANIM_LEVANTARSE := "Levantarse"
+const TIEMPO_BUFFER_ESQUIVA := 0.3
 const ANIM_GOLPEADO := "Golpeado"
 const ANIM_MORIR := "Morir"
 const ANIM_SALTO := "Salto"
@@ -318,6 +333,19 @@ var marcador_objetivo: Label3D
 
 var bloqueando := false
 var tiempo_bloqueo := 0.0
+var sigilo: Sigilo
+## Lo que los enemigos miran para descubrirte (ver Sigilo).
+var agachado: bool:
+	get: return sigilo != null and sigilo.agachado
+var ruido: float:
+	get: return sigilo.ruido if sigilo else 0.0
+var visibilidad: float:
+	get: return sigilo.visibilidad if sigilo else 1.0
+const BAJA_CAMARA := 0.6
+var _sensibilidad := 0.003
+var _sensibilidad_y := 0.003
+## Segundos que quedan del gesto de agacharse o levantarse.
+var _t_gesto := 0.0
 var escudo_visual: MeshInstance3D
 var material_escudo: StandardMaterial3D
 
@@ -353,7 +381,7 @@ func _ready() -> void:
 	# ANIMACIONES EN BUCLE / DE UNA SOLA EJECUCIÓN
 	# -----------------------------------------------------
 
-	var en_bucle: Array = [ANIM_IDLE, ANIM_CAMINAR, ANIM_TROTAR, ANIM_CORRER, ANIM_CAER]
+	var en_bucle: Array = [ANIM_IDLE, ANIM_CAMINAR, ANIM_TROTAR, ANIM_CORRER, ANIM_CAER, ANIM_AGACHADO, "Agachado_Andar"]
 	# Posturas de las armas: se reconocen por el nombre.
 	for nombre in animation_player.get_animation_list():
 		for final in ["_Reposo", "_Bloqueo", "_Espera", "_Apuntar"]:
@@ -363,7 +391,8 @@ func _ready() -> void:
 		if animation_player.has_animation(nombre):
 			animation_player.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
 
-	var sin_bucle: Array = [ANIM_SALTO, ANIM_AFK, ANIM_ATERRIZAR, ANIM_RODAR, ANIM_ATRAS, ANIM_GOLPEADO, ANIM_MORIR]
+	var sin_bucle: Array = [ANIM_SALTO, ANIM_AFK, ANIM_ATERRIZAR, ANIM_RODAR, ANIM_GOLPEADO, ANIM_MORIR,
+		ANIM_DASH_ADELANTE, ANIM_DASH_ATRAS, ANIM_DASH_IZQUIERDA, ANIM_DASH_DERECHA, ANIM_AGACHARSE, ANIM_LEVANTARSE]
 	for arma in armas:
 		for atk in _todos_los_ataques(arma):
 			sin_bucle.append(atk.animacion)
@@ -414,6 +443,12 @@ func _ready() -> void:
 	posicion_inicial = global_position
 	add_to_group("jugador")
 	add_to_group("jugadores")
+
+	sigilo = Sigilo.new()
+	sigilo.name = "Sigilo"
+	sigilo.jugador = self
+	sigilo.cambio.connect(_al_agacharse)
+	add_child(sigilo)
 
 	marcador_objetivo = Label3D.new()
 	marcador_objetivo.text = "▼"
@@ -512,6 +547,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	# ESQUIVA Y FIJAR OBJETIVO
 	# -----------------------------------------------------
 
+	if event.is_action_pressed("crouch") and not event.is_echo():
+		if Opciones.ver("agacharse_mantener"):
+			sigilo.agacharse()
+		else:
+			sigilo.alternar()
+		return
+
 	if event.is_action_pressed("dodge"):
 		_solicitar_esquiva()
 		return
@@ -556,10 +598,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		# Con objetivo fijado la cámara gira sola.
 		if objetivo_fijado == null:
-			pivote_camara.rotate_y(-event.relative.x * sensibilidad_mouse)
+			pivote_camara.rotate_y(-event.relative.x * _sensibilidad)
 
 		pivote_camara.rotation.x = clampf(
-			pivote_camara.rotation.x - event.relative.y * sensibilidad_mouse,
+			pivote_camara.rotation.x - event.relative.y * _sensibilidad_y,
 			deg_to_rad(-85),
 			deg_to_rad(75)
 		)
@@ -611,6 +653,12 @@ func _physics_process(delta: float) -> void:
 	)
 
 	# -----------------------------------------------------
+	# AGACHADO: LA CÁMARA BAJA CON LA CABEZA
+	# -----------------------------------------------------
+
+	pivote_camara.position.y = lerpf(pivote_camara.position.y, camara_altura - (BAJA_CAMARA if sigilo.agachado else 0.0), 1.0 - exp(-9.0 * delta))
+
+	# -----------------------------------------------------
 	# GRAVEDAD
 	# -----------------------------------------------------
 
@@ -634,14 +682,18 @@ func _physics_process(delta: float) -> void:
 	# SALTO
 	# -----------------------------------------------------
 
-	if Input.is_action_just_pressed("jump"):
+	if Input.is_action_just_pressed("jump") and Input.is_action_pressed("block") and is_on_floor():
+		# Con el bloqueo pulsado, saltar es rodar.
+		buffer_salto = 0.0
+		_solicitar_esquiva(true)
+	elif Input.is_action_just_pressed("jump"):
 		buffer_salto = TIEMPO_BUFFER
 	else:
 		buffer_salto -= delta
 
 	# No permitir salto durante el ataque, la esquiva o el aturdimiento
 	if not atacando and not esquivando and aturdido <= 0.0 and not muerto \
-	and buffer_salto > 0.0 and tiempo_coyote > 0.0:
+	and buffer_salto > 0.0 and tiempo_coyote > 0.0 and sigilo.levantarse():
 		velocity.y = fuerza_salto
 		buffer_salto = 0.0
 		tiempo_coyote = 0.0
@@ -673,8 +725,12 @@ func _physics_process(delta: float) -> void:
 	# CORRER (gasta estamina)
 	# -----------------------------------------------------
 
+	if sigilo.agachado:
+		_atender_agachado(moviendo)
+
 	corriendo_ahora = (
 		moviendo
+		and not sigilo.agachado
 		and Input.is_action_pressed("run")
 		and estamina > 0.0
 		and not atacando
@@ -693,6 +749,8 @@ func _physics_process(delta: float) -> void:
 	multiplicador *= exposicion.velocidad
 
 	var vel_actual := (velocidad_correr if corriendo_ahora else velocidad) * multiplicador
+	if sigilo.agachado:
+		vel_actual *= velocidad_agachado
 
 	_procesar_bloqueo(delta)
 	if bloqueando:
@@ -711,8 +769,9 @@ func _physics_process(delta: float) -> void:
 
 	elif esquivando:
 
-		velocity.x = direccion_esquiva.x * velocidad_esquiva
-		velocity.z = direccion_esquiva.z * velocidad_esquiva
+		var rapidez_esquiva := _velocidad_de_esquiva()
+		velocity.x = direccion_esquiva.x * rapidez_esquiva
+		velocity.z = direccion_esquiva.z * rapidez_esquiva
 
 	elif (atacando and ataque_actual) or aturdido > 0.0 or muerto:
 
@@ -874,6 +933,13 @@ func _solicitar_ataque(tipo: String) -> void:
 	if tipo == "ligero" and _t_tras_parada > 0.0 and arma.ataque_contra and is_on_floor() and not atacando:
 		tipo = "contra"
 
+	# Agachado, el clic izquierdo es el golpe sigiloso; lo demás te pone de pie.
+	if sigilo.agachado:
+		if tipo == "ligero" and arma.ataque_sigilo and is_on_floor() and not atacando and not Input.is_action_pressed("block"):
+			tipo = "sigilo"
+		elif not sigilo.levantarse():
+			return
+
 	# Con el bloqueo pulsado el clic es otro golpe, también a mitad de un combo.
 	if tipo in ["ligero", "pesado"] and (bloqueando or (Input.is_action_pressed("block") and is_on_floor())):
 		if arma.ataque_bloqueo if tipo == "ligero" else arma.ataque_bloqueo_pesado:
@@ -939,6 +1005,9 @@ func _solicitar_ataque(tipo: String) -> void:
 	elif tipo == "contra":
 		atk = arma.ataque_contra
 
+	elif tipo == "sigilo":
+		atk = arma.ataque_sigilo
+
 	atk = _listo(atk)
 	if atk:
 		_iniciar_ataque(atk, nuevo_tipo, 0)
@@ -991,7 +1060,7 @@ func _siguiente_ataque(tipo: String) -> Array:
 
 	match tipo_combo:
 
-		"bloqueo", "bloqueo pesado", "esquiva", "contra":
+		"bloqueo", "bloqueo pesado", "esquiva", "contra", "sigilo":
 			# Tras apartar al enemigo se entra en el combo por su segundo golpe.
 			if tipo == "ligero" and not arma.combo_ligero.is_empty():
 				var cual := mini(1, arma.combo_ligero.size() - 1)
@@ -1067,6 +1136,9 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 	_extra_golpe = 0.0
 	_t_tras_esquiva = 0.0
 	_t_tras_parada = 0.0
+	if tipo != "sigilo":
+		sigilo.levantarse(true)
+	sigilo.hacer_ruido(Sigilo.RUIDO_SIGILO if tipo == "sigilo" else (Sigilo.RUIDO_ONDA if atk.onda > 0.0 else Sigilo.RUIDO_GOLPE))
 	lanza_escudo.al_empezar(atk)
 
 	atacando = true
@@ -1623,56 +1695,81 @@ func _actualizar_estamina(delta: float) -> void:
 # ESQUIVA
 # =========================================================
 
-var _tween_voltereta: Tween
+## Dash: un tirón corto hacia donde te mueves, sin dejar de mirar al frente. Giro: con el bloqueo pulsado y
+## saltar, ruedas por el suelo; llega más lejos y te protege más rato, pero cansa más.
+var _giro := false
+## Si todavía no se puede (acabas de golpear), se recuerda un instante.
+var _buffer_esquiva := 0.0
+var _buffer_giro := false
+var _mira_dash := 0.0
 
 
-func _solicitar_esquiva() -> void:
+func _solicitar_esquiva(giro := false) -> void:
 
-	if esquivando or muerto or aturdido > 0.0 or enfriamiento > 0.0:
+	if muerto or aturdido > 0.0:
 		return
-
+	if esquivando or enfriamiento > 0.0 or (atacando and not ventana_cerrada):
+		_buffer_esquiva = TIEMPO_BUFFER_ESQUIVA
+		_buffer_giro = giro
+		return
 	if not is_on_floor() or estamina <= 0.0:
+		return
+	if giro and sigilo.agachado and not sigilo.levantarse():
 		return
 
 	# Se puede cancelar un ataque con la esquiva, pero solo después del corte.
 	if atacando:
-		if not ventana_cerrada:
-			return
 		_terminar_ataque()
 
+	_buffer_esquiva = 0.0
 	lanzador.interrumpir()
-	_gastar_estamina(estamina_esquiva)
-
-	var con_direccion := direccion_input != Vector3.ZERO
-
-	if con_direccion:
-		# Rodar hacia donde apunta el input.
-		direccion_esquiva = direccion_input
-		modelo.rotation.y = atan2(direccion_input.x, direccion_input.z)
-	else:
-		# Sin input: paso atrás.
-		direccion_esquiva = -_adelante_modelo()
-
+	_gastar_estamina(estamina_esquiva if giro else estamina_dash)
+	_giro = giro
 	esquivando = true
 	_clic_esquiva = ""
 	tiempo_esquiva = 0.0
+	# Al volver a la guardia no hay otra parada gratis.
+	if bloqueando or Input.is_action_pressed("block"):
+		_guardia_seguida = true
 
-	var clip := String(anim_esquiva) if anim_esquiva != &"" else (ANIM_RODAR if con_direccion else ANIM_ATRAS)
-	var con_clip := animation_player.has_animation(clip)
-	if con_clip:
+	var clip := ANIM_RODAR
+	if giro:
+		direccion_esquiva = direccion_input if direccion_input != Vector3.ZERO else _adelante_modelo()
+		_mira_dash = atan2(direccion_esquiva.x, direccion_esquiva.z)
+		if anim_esquiva != &"":
+			clip = String(anim_esquiva)
+	else:
+		# Sin moverte, el dash es hacia atrás.
+		direccion_esquiva = direccion_input if direccion_input != Vector3.ZERO else -_adelante_modelo()
+		var hacia := atan2(direccion_esquiva.x, direccion_esquiva.z)
+		var frente := _frente_camara()
+		var mira := atan2(frente.x, frente.z) if (bloqueando or objetivo_fijado or _sigue_camara > 0.0) else modelo.rotation.y
+		# La animación que más se parece, y el cuerpo gira solo lo que falta.
+		var cuarto := wrapi(roundi(angle_difference(mira, hacia) / (PI * 0.5)), 0, 4)
+		clip = [ANIM_DASH_ADELANTE, ANIM_DASH_IZQUIERDA, ANIM_DASH_ATRAS, ANIM_DASH_DERECHA][cuarto]
+		_mira_dash = hacia - cuarto * PI * 0.5
+		_patada_fov = maxf(_patada_fov, 2.2)
+		Polvo.crear(_escena_actual(), global_position + Vector3.DOWN * ALTURA_CENTRO, 0.5)
+
+	if animation_player.has_animation(clip):
 		animacion_actual = clip
 		animation_player.speed_scale = 1.0
-		animation_player.play(clip, 0.06)
+		animation_player.play(clip, 0.05 if giro else 0.035)
 		if animation_player.current_animation_position > 0.0:
 			animation_player.seek(0.0)
+	sigilo.hacer_ruido(Sigilo.RUIDO_ESQUIVA * (0.6 if sigilo.agachado else 1.0))
 
-	if voltereta_visual and con_direccion and not con_clip:
-		if _tween_voltereta:
-			_tween_voltereta.kill()
-		modelo.rotation.x = 0.0
-		_tween_voltereta = create_tween()
-		_tween_voltereta.tween_property(modelo, "rotation:x", TAU, duracion_esquiva * 0.9)
-		_tween_voltereta.tween_callback(func(): modelo.rotation.x = 0.0)
+
+## Sale con fuerza y se va frenando hasta la velocidad de andar, así empalma con el paso siguiente.
+func _velocidad_de_esquiva() -> float:
+	var x := clampf(tiempo_esquiva / _dura_esquiva(), 0.0, 1.0)
+	if _giro:
+		return lerpf(velocidad_esquiva, velocidad, smoothstep(0.55, 1.0, x))
+	return velocidad * 0.9 + (velocidad_dash - velocidad * 0.9) * pow(1.0 - x, 1.4)
+
+
+func _dura_esquiva() -> float:
+	return duracion_esquiva if _giro else duracion_dash
 
 
 func _procesar_esquiva(delta: float) -> void:
@@ -1681,11 +1778,16 @@ func _procesar_esquiva(delta: float) -> void:
 		enfriamiento -= delta
 
 	if not esquivando:
+		if _buffer_esquiva > 0.0:
+			_buffer_esquiva -= delta
+			if enfriamiento <= 0.0 and not (atacando and not ventana_cerrada):
+				_solicitar_esquiva(_buffer_giro)
 		return
 
 	tiempo_esquiva += delta
+	modelo.rotation.y = lerp_angle(modelo.rotation.y, _mira_dash, 1.0 - exp(-26.0 * delta))
 
-	if tiempo_esquiva >= duracion_esquiva:
+	if tiempo_esquiva >= _dura_esquiva():
 		_terminar_esquiva()
 
 
@@ -1694,12 +1796,7 @@ func _terminar_esquiva() -> void:
 	esquivando = false
 	enfriamiento = enfriamiento_esquiva
 	animacion_actual = ""
-	_mezcla_normal = 0.22
-
-	if _tween_voltereta:
-		_tween_voltereta.kill()
-	if not muerto:
-		modelo.rotation.x = 0.0
+	_mezcla_normal = 0.24 if _giro else 0.2
 
 	_t_tras_esquiva = TRAS_ESQUIVA
 	if _clic_esquiva != "":
@@ -1709,7 +1806,7 @@ func _terminar_esquiva() -> void:
 
 
 func es_invulnerable() -> bool:
-	return esquivando and tiempo_esquiva < duracion_invulnerable
+	return esquivando and tiempo_esquiva < (duracion_invulnerable if _giro else invulnerable_dash)
 
 
 # =========================================================
@@ -2000,52 +2097,28 @@ func _actualizar_objetivo_fijado(delta: float) -> void:
 # ---------------------------------------------------------
 
 func _registrar_acciones() -> void:
-	_accion_mouse("heavy_attack", MOUSE_BUTTON_RIGHT)
-	_accion_tecla("arma_siguiente", KEY_Q)
-	_accion_tecla("arma_1", KEY_1)
-	_accion_tecla("arma_2", KEY_2)
-	_accion_tecla("arma_3", KEY_3)
-	_accion_tecla("arma_4", KEY_4)
-	_accion_tecla("arma_5", KEY_5)
-	_accion_tecla("arma_6", KEY_6)
-	_accion_tecla("arma_7", KEY_7)
-	_accion_tecla("arma_8", KEY_8)
-	_accion_tecla("arma_9", KEY_9)
-	_accion_tecla("inventario", KEY_I)
-	_accion_tecla("construir", KEY_B)
-	_accion_tecla("interactuar", KEY_E)
-	_accion_tecla("dodge", KEY_CTRL)
-	_accion_tecla("block", KEY_F)
-	_accion_tecla("lock_on", KEY_TAB)
-	_accion_mouse("lock_on", MOUSE_BUTTON_MIDDLE)
+	# Todas las teclas, y las que haya cambiado cada uno, están en ajustes/controles.gd.
+	Controles.preparar()
+	Sonido.vigilar(get_tree())
+	Opciones.aplicar_todo()
+	Opciones.al_cambiar(_opcion_cambiada)
+	for clave in ["sensibilidad", "campo_vision", "sacudida", "agacharse_mantener"]:
+		_opcion_cambiada(clave)
 
 
-## Solo añade el evento si la acción no existía o la creamos nosotros
-## (si la definiste en Proyecto > Configuración > Mapa de entrada, se respeta la tuya).
-var _acciones_creadas: Array[StringName] = []
-
-
-func _puede_anadir(nombre: StringName) -> bool:
-	if not InputMap.has_action(nombre):
-		InputMap.add_action(nombre)
-		_acciones_creadas.append(nombre)
-	return nombre in _acciones_creadas
-
-
-func _accion_tecla(nombre: StringName, tecla: Key) -> void:
-	if not _puede_anadir(nombre):
-		return
-	var ev := InputEventKey.new()
-	ev.physical_keycode = tecla
-	InputMap.action_add_event(nombre, ev)
-
-
-func _accion_mouse(nombre: StringName, boton: MouseButton) -> void:
-	if not _puede_anadir(nombre):
-		return
-	var ev := InputEventMouseButton.new()
-	ev.button_index = boton
-	InputMap.action_add_event(nombre, ev)
+func _opcion_cambiada(clave: String) -> void:
+	match clave:
+		"sensibilidad", "invertir_y":
+			_sensibilidad = sensibilidad_mouse * float(Opciones.valor("sensibilidad")) / 100.0
+			_sensibilidad_y = -_sensibilidad if Opciones.ver("invertir_y") else _sensibilidad
+		"campo_vision":
+			camara_fov = float(Opciones.valor("campo_vision"))
+			camara.fov = camara_fov
+		"sacudida":
+			intensidad_sacudida = float(Opciones.valor("sacudida")) / 100.0
+		"ver_ayuda", "teclas":
+			if hud:
+				hud.escribir_ayuda()
 
 
 # ---------------------------------------------------------
@@ -2105,8 +2178,18 @@ func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> voi
 
 		return
 
+	if _t_gesto > 0.0:
+		_t_gesto -= delta
+		if moviendo:
+			_t_gesto = 0.0
+			animacion_actual = ""
+			_mezcla_normal = 0.18
+		else:
+			return
+
 	if en_aire:
 		en_aire = false
+		sigilo.hacer_ruido(clampf(_caida * 1.1, 2.0, Sigilo.RUIDO_CAER))
 		if _caida > 2.5:
 			# En marcha solo se nota un tirón; parado, se agacha para amortiguar.
 			if moviendo:
@@ -2148,6 +2231,11 @@ func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> voi
 	# -----------------------------------------------------
 
 	if afk_reproduciendo or _aterrizando > 0.0:
+		return
+
+	if sigilo.agachado:
+		tiempo_quieto = 0.0
+		_reproducir(ANIM_AGACHADO)
 		return
 
 	# Con postura propia las piernas también la siguen (y no hay gesto de aburrimiento).
@@ -2193,11 +2281,37 @@ func _reproducir(nombre: String) -> void:
 	_mezcla_normal = 0.2
 
 
+## Agacharse y levantarse parado tienen su gesto; andando se mezcla con los pasos.
+func _al_agacharse(si: bool) -> void:
+	if capa_defensa:
+		capa_defensa.agachado = si
+	if muerto or atacando or esquivando or not is_on_floor():
+		return
+	animacion_actual = ""
+	afk_reproduciendo = false
+	if direccion_input == Vector3.ZERO and not bloqueando and buffer_salto <= 0.0:
+		_mezcla_normal = 0.06
+		_reproducir(ANIM_AGACHARSE if si else ANIM_LEVANTARSE)
+		_t_gesto = 0.32
+	else:
+		_mezcla_normal = 0.2
+
+
+## Agachado: hay cosas que te ponen de pie.
+func _atender_agachado(moviendo: bool) -> void:
+	if muerto or aturdido > 0.0 or not is_on_floor():
+		sigilo.levantarse(true)
+	elif moviendo and Input.is_action_pressed("run") and estamina > 0.0 and not esquivando and not atacando:
+		sigilo.levantarse()
+	elif Opciones.ver("agacharse_mantener") and not Input.is_action_pressed("crouch") and not atacando:
+		sigilo.levantarse()
+
+
 ## Andar, trotar o correr, al ritmo de la velocidad real: así los pies no patinan.
 func _marchar(corriendo: bool) -> void:
 
 	var rapidez := Vector2(velocity.x, velocity.z).length()
-	var clip := CapaCuerpo.clip_para(rapidez if animacion_actual in CapaCuerpo.PASOS else velocidad, corriendo)
+	var clip := CapaCuerpo.clip_para(rapidez if animacion_actual in CapaCuerpo.PASOS else velocidad, corriendo, sigilo.agachado)
 	if bloqueando:
 		clip = ANIM_CAMINAR
 	if not animation_player.has_animation(clip):
@@ -2247,7 +2361,7 @@ func _procesar_bloqueo(delta: float) -> void:
 		and estamina > 0.0
 	)
 
-	if quiere and not bloqueando:
+	if quiere and not bloqueando and sigilo.levantarse():
 		bloqueando = true
 		tiempo_bloqueo = 1.0 if _guardia_seguida else 0.0
 		lanzador.recuperar_ya()
@@ -2259,7 +2373,8 @@ func _procesar_bloqueo(delta: float) -> void:
 
 	elif not quiere and bloqueando:
 		bloqueando = false
-		animacion_actual = ""
+		if not esquivando:
+			animacion_actual = ""
 		if capa_defensa:
 			capa_defensa.detener()
 
@@ -2619,7 +2734,7 @@ func _buscar_interactuable() -> void:
 	if hud:
 		var texto := ""
 		if mejor and mejor.has_meta("estacion"):
-			texto = "E: cocinar" if mejor.get_meta("estacion") == "fogata" else "E: usar el banco de trabajo"
+			texto = "%s: %s" % [Controles.tecla("interactuar"), "cocinar" if mejor.get_meta("estacion") == "fogata" else "usar el banco de trabajo"]
 		elif mejor:
 			texto = String(mejor.call("texto_interaccion"))
 		hud.set_interaccion(texto)

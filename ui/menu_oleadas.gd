@@ -165,7 +165,7 @@ func _casilla(fila: Container, texto: String, puesta: bool) -> Button:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var tecla := event as InputEventKey
-	if visible and tecla and tecla.pressed and not tecla.echo \
-	and (tecla.keycode == KEY_ESCAPE or tecla.physical_keycode == KEY_O):
+	if visible and (event.is_action_pressed("oleadas") \
+	or (tecla and tecla.pressed and not tecla.echo and tecla.keycode == KEY_ESCAPE)):
 		cerrar()
 		get_viewport().set_input_as_handled()

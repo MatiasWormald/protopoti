@@ -101,7 +101,7 @@ func _crear_grande() -> void:
 	_leyenda.add_theme_font_size_override("normal_font_size", 14)
 	_leyenda.add_theme_font_size_override("bold_font_size", 14)
 	col.add_child(_leyenda)
-	col.add_child(EstiloMenu.etiqueta("M o Esc: cerrar  ·  Rueda: acercar\nArrastrar: mover", 14, Color(1, 1, 1, 0.6)))
+	col.add_child(EstiloMenu.etiqueta("%s o Esc: cerrar  ·  Rueda: acercar\nArrastrar: mover" % Controles.tecla("mapa"), 14, Color(1, 1, 1, 0.6)))
 
 
 # =========================================================
@@ -270,14 +270,16 @@ func cerrar() -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	var es_mapa := evento.is_action_pressed("mapa")
 	var tecla := evento as InputEventKey
-	if tecla == null or not tecla.pressed or tecla.echo:
+	var es_esc := tecla != null and tecla.pressed and not tecla.echo and tecla.keycode == KEY_ESCAPE
+	if not es_mapa and not es_esc:
 		return
 	if abierto():
-		if tecla.keycode in [KEY_M, KEY_ESCAPE]:
+		if es_mapa or es_esc:
 			cerrar()
 			get_viewport().set_input_as_handled()
-	elif tecla.keycode == KEY_M and not get_tree().paused and not isla.terreno.cargando_mundo:
+	elif es_mapa and not get_tree().paused and not isla.terreno.cargando_mundo:
 		# Con la mochila abierta no: compartirían el ratón.
 		var pausa := get_tree().get_first_node_in_group("menu_pausa") as CanvasLayer
 		if not isla.jugador.get("menu").visible and not (pausa and pausa.visible):

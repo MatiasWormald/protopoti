@@ -213,6 +213,24 @@ hitstop = 0.05
 
 [sub_resource type="Resource" id="a12"]
 script = ExtResource("2_ataque")
+nombre = "Tajo silencioso"
+animacion = &"Espada_Sigilo"
+frame_golpe = 7.0
+frame_cancelar = 15.0
+frame_fin = 25.0
+avance = 6.0
+frame_avance = 4.0
+frames_activos = 3.0
+dano = 14.0
+empuje = 2.0
+estamina = 10.0
+alcance = 1.6
+radio = 1.0
+angulo_arco = 100.0
+hitstop = 0.08
+
+[sub_resource type="Resource" id="a13"]
+script = ExtResource("2_ataque")
 nombre = "Paso fugaz"
 animacion = &"Espada_PasoFugaz"
 frame_golpe = 5.0
@@ -231,7 +249,7 @@ espera = 4.0
 hitstop = 0.06
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a13"]
+[sub_resource type="Resource" id="a14"]
 script = ExtResource("2_ataque")
 nombre = "Contraataque"
 animacion = &"Espada_Contra"
@@ -251,7 +269,7 @@ hitstop = 0.14
 onda = 0.7
 color_onda = Color(0.92, 0.97, 1, 0.6)
 
-[sub_resource type="Resource" id="a14"]
+[sub_resource type="Resource" id="a15"]
 script = ExtResource("2_ataque")
 nombre = "Primer paso"
 animacion = &"Espada_Danza1"
@@ -270,7 +288,7 @@ hitstop = 0.02
 permite_moverse = true
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a15"]
+[sub_resource type="Resource" id="a16"]
 script = ExtResource("2_ataque")
 nombre = "Segundo paso"
 animacion = &"Espada_Danza2"
@@ -289,7 +307,7 @@ hitstop = 0.02
 permite_moverse = true
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a16"]
+[sub_resource type="Resource" id="a17"]
 script = ExtResource("2_ataque")
 nombre = "Tercer paso"
 animacion = &"Espada_Danza3"
@@ -309,7 +327,7 @@ hitstop = 0.04
 permite_moverse = true
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a17"]
+[sub_resource type="Resource" id="a18"]
 script = ExtResource("2_ataque")
 nombre = "Gran danza"
 animacion = &"Espada_Remate"
@@ -327,7 +345,7 @@ angulo_arco = 360.0
 hitstop = 0.08
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a18"]
+[sub_resource type="Resource" id="a19"]
 script = ExtResource("2_ataque")
 nombre = "Media luna"
 animacion = &"Espada_MediaLuna"
@@ -346,7 +364,7 @@ onda = 1.6
 color_onda = Color(0.92, 0.97, 1, 0.6)
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a19"]
+[sub_resource type="Resource" id="a20"]
 script = ExtResource("2_ataque")
 nombre = "Tormenta de estocadas"
 animacion = &"Espada_Tormenta"
@@ -366,7 +384,7 @@ radio = 0.9
 angulo_arco = 50.0
 hitstop = 0.03
 
-[sub_resource type="Resource" id="a20"]
+[sub_resource type="Resource" id="a21"]
 script = ExtResource("2_ataque")
 nombre = "Finta y punta"
 animacion = &"Espada_Duelo1"
@@ -384,7 +402,7 @@ radio = 0.7
 angulo_arco = 40.0
 hitstop = 0.05
 
-[sub_resource type="Resource" id="a21"]
+[sub_resource type="Resource" id="a22"]
 script = ExtResource("2_ataque")
 nombre = "Arriba y abajo"
 animacion = &"Espada_Duelo2"
@@ -403,7 +421,7 @@ radio = 0.7
 angulo_arco = 40.0
 hitstop = 0.04
 
-[sub_resource type="Resource" id="a22"]
+[sub_resource type="Resource" id="a23"]
 script = ExtResource("2_ataque")
 nombre = "Estocada del duelista"
 animacion = &"Espada_DueloPesado"
@@ -429,7 +447,7 @@ nivel = 10
 nombre = "Paso fugaz"
 descripcion = "Cruzas de lado a lado con la hoja por delante y cortas a todos los que pilles."
 ranura = "corriendo"
-ataque = SubResource("a12")
+ataque = SubResource("a13")
 
 [sub_resource type="Resource" id="mj2"]
 script = ExtResource("5_mejora")
@@ -437,7 +455,7 @@ nivel = 20
 nombre = "Contraataque"
 descripcion = "Justo después de una parada, clic: una estocada a fondo cuando el enemigo está vendido."
 ranura = "contra"
-ataque = SubResource("a13")
+ataque = SubResource("a14")
 
 [sub_resource type="Resource" id="mj3"]
 script = ExtResource("5_mejora")
@@ -445,8 +463,8 @@ nivel = 25
 nombre = "Danza"
 descripcion = "Giras sin dejar de andar y cada clic corta varias veces. Menos daño a cada uno; mejor contra grupos."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a14"), SubResource("a15"), SubResource("a16")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a17")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a15"), SubResource("a16"), SubResource("a17")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a18")])
 
 [sub_resource type="Resource" id="mj4"]
 script = ExtResource("5_mejora")
@@ -454,7 +472,7 @@ nivel = 30
 nombre = "Media luna"
 descripcion = "Un tajo enorme de arriba abajo mientras caes. Más daño que el molinete, pero solo delante."
 ranura = "aereo"
-ataque = SubResource("a18")
+ataque = SubResource("a19")
 
 [sub_resource type="Resource" id="mj5"]
 script = ExtResource("5_mejora")
@@ -462,7 +480,7 @@ nivel = 40
 nombre = "Tormenta de estocadas"
 descripcion = "Cinco puntas seguidas; la última, a fondo."
 ranura = "pesado"
-ataque = SubResource("a19")
+ataque = SubResource("a20")
 
 [sub_resource type="Resource" id="mj6"]
 script = ExtResource("5_mejora")
@@ -470,8 +488,8 @@ nivel = 50
 nombre = "Duelista"
 descripcion = "De perfil y a distancia: todo puntas, largas y precisas. Para un enemigo cada vez."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a20"), SubResource("a21")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a22")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a21"), SubResource("a22")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a23")])
 
 [sub_resource type="Resource" id="maestria"]
 script = ExtResource("4_maestria")
@@ -504,4 +522,5 @@ ataque_aereo = SubResource("a8")
 remate = SubResource("a9")
 ataque_bloqueo = SubResource("a10")
 ataque_bloqueo_pesado = SubResource("a11")
+ataque_sigilo = SubResource("a12")
 maestria = SubResource("maestria")

@@ -15,7 +15,7 @@ extends Node
 signal estado_cambiado
 
 ## Súbela al cambiar los mensajes: dos versiones distintas no se pueden mezclar.
-const VERSION := 6
+const VERSION := 7
 const PUERTO := 24545
 const MAX_JUGADORES := 4
 const CADA_JUGADOR := 1.0 / 15.0
@@ -697,6 +697,11 @@ func rotura_enemigo(id: Vector3i, puntos: float) -> void:
 	var e := _mio(id)
 	if e and is_finite(puntos):
 		e.romper_guardia(clampf(puntos, 0.0, 100.0))
+
+
+## Número de este jugador en la partida (1 = quien la abrió, o jugando solo).
+static func mi_numero() -> int:
+	return _nodo.multiplayer.get_unique_id() if en_linea() else 1
 
 
 static func efectos_enemigo(id: Vector3i, sangra: float, seg_sangra: float, frena: float, seg_frena: float) -> void:

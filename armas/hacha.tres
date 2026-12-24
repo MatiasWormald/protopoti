@@ -467,6 +467,24 @@ combo_pesado = Array[ExtResource("2_ataque")]([SubResource("d_p")])
 script = ExtResource("4_maestria")
 desbloqueos = Array[ExtResource("5_mejora")]([SubResource("mj1"), SubResource("mj2"), SubResource("mj3"), SubResource("mj4"), SubResource("mj5"), SubResource("mj6")])
 
+[sub_resource type="Resource" id="sigilo"]
+script = ExtResource("2_ataque")
+nombre = "Tajo silencioso"
+animacion = &"Hacha_Sigilo"
+frame_golpe = 7.0
+frames_activos = 3.0
+frame_cancelar = 15.0
+frame_fin = 25.0
+avance = 6.0
+frame_avance = 4.0
+dano = 17.0
+empuje = 3.0
+hitstop = 0.09
+alcance = 1.5
+radio = 1.0
+angulo_arco = 100.0
+estamina = 11.0
+
 [resource]
 script = ExtResource("1_arma")
 nombre = "Hacha"
@@ -493,3 +511,4 @@ remate = SubResource("h_rem")
 ataque_bloqueo = SubResource("h_blo")
 ataque_bloqueo_pesado = SubResource("h_blop")
 maestria = SubResource("maestria")
+ataque_sigilo = SubResource("sigilo")

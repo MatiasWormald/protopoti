@@ -235,6 +235,8 @@ en el grupo *Comida* del objeto.
 
 ## Combate
 
+Todas las teclas se cambian en **Ajustes → Controles**.
+
 | Control | Acción |
 |---|---|
 | Clic izquierdo | Combo ligero, siempre hacia donde mira la cámara: puedes retroceder sin dejar de golpear al frente (te mueves muy despacio mientras atacas) (corriendo: ataque en carrera · en el aire: ataque aéreo) |
@@ -247,8 +249,10 @@ en el grupo *Comida* del objeto.
 | Esc | Menú de pausa |
 | F3 | Calidad gráfica (Baja / Media / Alta) |
 | Shift | Correr (gasta estamina) |
-| Ctrl izq. | Esquivar rodando (invulnerable al inicio). Sin dirección = paso atrás. Cancela el final de un ataque |
-| Rueda | Acercar o alejar la cámara. La altura, el hombro y el campo de visión se ajustan en el Jugador (`camara_altura`, `camara_hombro`, `camara_fov`) |
+| Ctrl izq. | **Dash:** un tirón corto (unos 3 m) hacia donde te mueves, sin dejar de mirar al frente. Sin dirección, hacia atrás. Invulnerable 0,2 s. Cancela el final de un ataque |
+| F + Espacio | **Rodar** por el suelo: llega más lejos (unos 4,5 m) y te protege más rato (0,36 s), pero cansa más |
+| C | **Agacharse** (ver «Sigilo») |
+| Rueda | Acercar o alejar la cámara. La altura y el hombro se ajustan en el Jugador (`camara_altura`, `camara_hombro`); el campo de visión, en Ajustes |
 | Tab / clic rueda | Fijar objetivo (lock-on) |
 | F (mantener) | Bloquear (los brazos suben a la guardia y puedes caminar despacio). Pulsarlo **justo antes** del golpe = **parada**: el enemigo queda aturdido y expuesto, y tu siguiente golpe es **crítico** |
 | F + clic | **Golpe desde la guardia**: cada arma tiene dos ([ARMAS.md](ARMAS.md)). Hacha: izquierdo empuja con el mango y desequilibra; derecho engancha al enemigo y lo acerca. Escudo: izquierdo aparta a todos los de delante; derecho, la Represalia (maestría). Encadena con los combos |
@@ -262,6 +266,35 @@ de su `.tres`. Sin ellos, el clic mientras bloqueas no hace nada. `rompe` es cu�
 **En el aire** se puede golpear con los dos clics y encadenar uno con otro. El salto sigue su curso y los dos
 primeros golpes frenan un poco la caída. Para que un ataque lance al suelo, dale `impulso_vertical` negativo
 (Rompesuelos, Rompehielos, Zambullida).
+
+### Sigilo
+
+Con **C** te agachas: vas a la mitad de velocidad, casi no haces ruido y te ven desde menos lejos. Correr, saltar, bloquear
+o el golpe pesado te ponen de pie; el dash, no.
+
+- **Te ven:** los enemigos tienen un cono delante. Verte no es inmediato: llenan su *sospecha*, más deprisa cuanto más cerca y
+  menos si vas agachado, si es de noche o si estás **junto a un arbusto**. Un muro bajo o una roca te tapan si te agachas.
+- **Te oyen:** correr a 10 m, andar a 4 m, agachado a 1 m. Pelear se oye a 7 m y las ondas, a 13.
+- **Qué hacen:** con un poco de sospecha sale **?**, se giran y van a mirar. Si se llena, **!**, avisan a los compañeros de cerca y
+  van a por ti. Si te pierden, buscan donde te vieron por última vez.
+- **Por sorpresa:** el primer golpe a quien no sabe que estás hace x1,5 de pie. Agachado, el crítico del arma x1,25 (el cuchillo,
+  más de x4); a los jefes, x1,5 como mucho. Agachado, el clic izquierdo es un **golpe silencioso** propio de cada arma.
+- **Los animales** levantan la cabeza y no huyen hasta descubrirte: así se cazan mejor.
+- **El indicador** (arriba, en el centro) es un ojo que se abre con la sospecha; las ondas a los lados son tu ruido y los arcos
+  alrededor de la mira apuntan a quien te nota. Se quita en Ajustes → Pantalla.
+
+Los números están en `jugador/sigilo.gd` (ruido, visibilidad, daño) y en `_percibir()` de `enemigos/enemigo.gd` (lo que tardan en verte).
+El indicador es `ui/indicador_sigilo.gd`. Para dar a un arma otro golpe silencioso, cambia `ataque_sigilo` en su `.tres`.
+
+### Ajustes
+
+Los mismos en el menú principal y en la pausa (`ui/panel_ajustes.gd`), por pestañas: **Sonido, Controles, Gráficos, Pantalla y Partida**.
+Todo se guarda en `user://ajustes.cfg`.
+
+- **Una opción nueva:** una línea en `LISTA` de `ajustes/opciones.gd`, otra en su pestaña y leerla con `Opciones.valor("clave")`.
+- **Una tecla nueva:** una línea en `LISTA` de `ajustes/controles.gd`. En los textos, `Controles.tecla("accion")` da la que tenga puesta cada uno.
+- **Un sonido nuevo:** pon en su `bus` `Musica`, `Efectos`, `Ambiente` o `Interfaz` (`default_bus_layout.tres`) y ya obedece al volumen.
+  El juego todavía no tiene ninguno.
 
 ### Chimalli de Retorno
 Se empieza con él y con el hacha. Lleva sus mismos colores; más adelante los dos serán de zonas especiales.

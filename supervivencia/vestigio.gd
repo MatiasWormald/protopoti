@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 
 
 func texto_interaccion() -> String:
-	return "E: recoger %s" % titulo(nombre)
+	return "%s: recoger %s" % [Controles.tecla("interactuar"), titulo(nombre)]
 
 
 func interactuar(_jugador: Node) -> void:

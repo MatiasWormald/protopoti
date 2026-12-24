@@ -119,7 +119,7 @@ func _construir() -> void:
 	var hueco := Control.new()
 	hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cabecera.add_child(hueco)
-	var ayuda := _etiqueta("Arrastra: mover · Clic der.: usar · Mayús+clic: cinturón ↔ mochila · I: cerrar", 14)
+	var ayuda := _etiqueta("Arrastra: mover · Clic der.: usar · Mayús+clic: cinturón ↔ mochila · %s: cerrar" % Controles.tecla("inventario"), 14)
 	ayuda.modulate = Color(1, 1, 1, 0.55)
 	cabecera.add_child(ayuda)
 

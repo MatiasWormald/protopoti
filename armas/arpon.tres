@@ -136,6 +136,24 @@ hitstop = 0.08
 
 [sub_resource type="Resource" id="a8"]
 script = ExtResource("2_ataque")
+nombre = "Punta silenciosa"
+animacion = &"Arpon_Sigilo"
+frame_golpe = 8.0
+frame_cancelar = 17.0
+frame_fin = 27.0
+avance = 7.0
+frame_avance = 5.0
+frames_activos = 3.0
+dano = 14.0
+empuje = 3.0
+estamina = 10.0
+alcance = 2.4
+radio = 0.9
+angulo_arco = 50.0
+hitstop = 0.08
+
+[sub_resource type="Resource" id="a9"]
+script = ExtResource("2_ataque")
 nombre = "Deslizarse"
 animacion = &"Arpon_Deslizar"
 frame_golpe = 5.0
@@ -154,7 +172,7 @@ espera = 3.0
 hitstop = 0.06
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a9"]
+[sub_resource type="Resource" id="a10"]
 script = ExtResource("2_ataque")
 nombre = "Retirada"
 animacion = &"Arpon_Retirada"
@@ -172,7 +190,7 @@ radio = 0.8
 angulo_arco = 45.0
 hitstop = 0.06
 
-[sub_resource type="Resource" id="a10"]
+[sub_resource type="Resource" id="a11"]
 script = ExtResource("2_ataque")
 nombre = "Dos puntas"
 animacion = &"Arpon_Caza1"
@@ -193,7 +211,7 @@ hitstop = 0.02
 sangra = 3.0
 segundos_sangra = 4.0
 
-[sub_resource type="Resource" id="a11"]
+[sub_resource type="Resource" id="a12"]
 script = ExtResource("2_ataque")
 nombre = "Tajo de vuelta"
 animacion = &"Arpon_Caza2"
@@ -213,7 +231,7 @@ hitstop = 0.03
 sangra = 3.0
 segundos_sangra = 4.0
 
-[sub_resource type="Resource" id="a12"]
+[sub_resource type="Resource" id="a13"]
 script = ExtResource("2_ataque")
 nombre = "Acoso"
 animacion = &"Arpon_Caza3"
@@ -235,7 +253,7 @@ hitstop = 0.03
 sangra = 3.0
 segundos_sangra = 5.0
 
-[sub_resource type="Resource" id="a13"]
+[sub_resource type="Resource" id="a14"]
 script = ExtResource("2_ataque")
 nombre = "Contraataque"
 animacion = &"Arpon_Contra"
@@ -255,7 +273,7 @@ hitstop = 0.14
 onda = 0.7
 color_onda = Color(0.7, 0.92, 1, 0.7)
 
-[sub_resource type="Resource" id="a14"]
+[sub_resource type="Resource" id="a15"]
 script = ExtResource("2_ataque")
 nombre = "Zambullida"
 animacion = &"Arpon_Picado"
@@ -278,7 +296,7 @@ onda_por_el_suelo = true
 color_onda = Color(0.7, 0.92, 1, 0.7)
 cuerpo_entero = true
 
-[sub_resource type="Resource" id="a15"]
+[sub_resource type="Resource" id="a16"]
 script = ExtResource("2_ataque")
 nombre = "Pleamar"
 animacion = &"Arpon_Marea1"
@@ -296,7 +314,7 @@ radio = 1.7
 angulo_arco = 210.0
 hitstop = 0.04
 
-[sub_resource type="Resource" id="a16"]
+[sub_resource type="Resource" id="a17"]
 script = ExtResource("2_ataque")
 nombre = "Bajamar"
 animacion = &"Arpon_Marea2"
@@ -314,7 +332,7 @@ radio = 1.7
 angulo_arco = 210.0
 hitstop = 0.04
 
-[sub_resource type="Resource" id="a17"]
+[sub_resource type="Resource" id="a18"]
 script = ExtResource("2_ataque")
 nombre = "Remolino"
 animacion = &"Arpon_Marea3"
@@ -339,7 +357,7 @@ nivel = 10
 nombre = "Deslizarse"
 descripcion = "Te tiras al suelo y pasas resbalando con la punta por delante."
 ranura = "corriendo"
-ataque = SubResource("a8")
+ataque = SubResource("a9")
 
 [sub_resource type="Resource" id="mj2"]
 script = ExtResource("5_mejora")
@@ -347,7 +365,7 @@ nivel = 20
 nombre = "Retirada"
 descripcion = "Tras esquivar, clic: saltas hacia atrás y dejas la punta puesta."
 ranura = "esquiva"
-ataque = SubResource("a9")
+ataque = SubResource("a10")
 
 [sub_resource type="Resource" id="mj3"]
 script = ExtResource("5_mejora")
@@ -355,7 +373,7 @@ nivel = 25
 nombre = "Caza"
 descripcion = "Puntas cortas y rápidas que dejan sangrando: la presa sigue perdiendo vida aunque te apartes."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a10"), SubResource("a11"), SubResource("a12")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a11"), SubResource("a12"), SubResource("a13")])
 
 [sub_resource type="Resource" id="mj4"]
 script = ExtResource("5_mejora")
@@ -363,7 +381,7 @@ nivel = 30
 nombre = "Contraataque"
 descripcion = "Justo después de una parada, clic: entras a fondo."
 ranura = "contra"
-ataque = SubResource("a13")
+ataque = SubResource("a14")
 
 [sub_resource type="Resource" id="mj5"]
 script = ExtResource("5_mejora")
@@ -371,7 +389,7 @@ nivel = 40
 nombre = "Zambullida"
 descripcion = "Permite saltar otra vez en el aire. Con clic caes estirado, con la punta por delante."
 ranura = "doble_salto"
-ataque = SubResource("a14")
+ataque = SubResource("a15")
 
 [sub_resource type="Resource" id="mj6"]
 script = ExtResource("5_mejora")
@@ -379,7 +397,7 @@ nivel = 50
 nombre = "Marea"
 descripcion = "Barridos que van y vienen. Menos daño a uno solo, pero alcanza a todo el grupo."
 ranura = "estilo"
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a15"), SubResource("a16"), SubResource("a17")])
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a16"), SubResource("a17"), SubResource("a18")])
 
 [sub_resource type="Resource" id="maestria"]
 script = ExtResource("4_maestria")
@@ -422,4 +440,5 @@ ataque_corriendo = SubResource("a4")
 ataque_aereo = SubResource("a5")
 ataque_bloqueo = SubResource("a6")
 ataque_bloqueo_pesado = SubResource("a7")
+ataque_sigilo = SubResource("a8")
 maestria = SubResource("maestria")

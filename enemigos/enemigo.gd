@@ -1,7 +1,7 @@
 class_name Enemigo
 extends CharacterBody3D
 ## Enemigo cuerpo a cuerpo con IA por estados:
-##   PATRULLA -> ALERTA (!) -> PERSEGUIR -> PREPARAR (aviso: brillan los ojos) -> ATACAR -> RECUPERAR
+##   PATRULLA -> SOSPECHA (?) -> ALERTA (!) -> PERSEGUIR -> PREPARAR (aviso: brillan los ojos) -> ATACAR -> RECUPERAR
 ##   Si te pierde de vista: BUSCAR (?) en tu última posición conocida y luego vuelve a patrullar.
 ## Percepción justa: ve en un cono delante suyo, no ve a través de paredes (raycast),
 ## tarda un instante en reaccionar y solo persigue lo que vio por última vez.
@@ -18,7 +18,7 @@ const DISTANCIA_DORMIR := 46.0
 ## Más lejos que esto, el modelo se anima a menos imágenes por segundo y no da sombra.
 const DISTANCIA_ANIM_COMPLETA := 22.0
 
-enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, ATURDIDO, MUERTO, ATRAIDO }
+enum Estado { PATRULLA, ALERTA, PERSEGUIR, BUSCAR, PREPARAR, ATACAR, RECUPERAR, ATURDIDO, MUERTO, ATRAIDO, SOSPECHA }
 
 @export var nombre_enemigo: String = "Bandido"
 
@@ -162,6 +162,18 @@ var etiqueta: Label3D
 const VER_ETIQUETA := 25.0
 var _golpeado := false
 
+## Cuánto cree que hay alguien (0-1): desde DUDA mira hacia allí, en 1 te descubre. Se llena al verte u oírte.
+var sospecha := 0.0
+const DUDA := 0.3
+## Metros a los que alcanza su aviso a los compañeros.
+const AVISAR := 9.0
+const COLOR_DUDA := Color(1.0, 0.85, 0.2)
+const COLOR_VISTO := Color(1.0, 0.35, 0.25)
+## En una marioneta: número del jugador que tiene en la cabeza.
+var mira_a := 0
+## Un golpe por sorpresa solo cuenta una vez.
+var _t_sorpresa := 0.0
+
 ## Cada cuánto se nota el sangrado.
 const PULSO_SANGRE := 0.5
 var _sangra := 0.0
@@ -213,7 +225,7 @@ func _ready() -> void:
 
 	aviso = Label3D.new()
 	aviso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	aviso.position.y = 2.9 * escala
+	aviso.position.y = 3.9 * escala
 	aviso.font_size = 96
 	aviso.outline_size = 14
 	aviso.modulate = Color(1, 0.85, 0.2)
@@ -249,6 +261,7 @@ func _physics_process(delta: float) -> void:
 	tiempo_estado += delta
 	empuje_actual = empuje_actual.lerp(Vector3.ZERO, friccion * delta)
 
+	_t_sorpresa -= delta
 	_t_percepcion -= delta
 	if _t_percepcion <= 0.0 and not muerto:
 		_t_percepcion = intervalo_percepcion
@@ -262,6 +275,8 @@ func _physics_process(delta: float) -> void:
 	match estado:
 		Estado.PATRULLA:
 			deseada = _patrullar()
+		Estado.SOSPECHA:
+			deseada = _sospechar(delta)
 		Estado.ALERTA:
 			_alerta(delta)
 		Estado.PERSEGUIR:
@@ -310,19 +325,22 @@ func _elegir_jugador() -> void:
 
 
 func describir() -> Array:
-	return [global_position, rotation.y, int(estado), vida, vida_max, expuesto, imparable, velocity]
+	return [global_position, rotation.y, int(estado), vida, vida_max, expuesto, imparable, velocity,
+		sospecha, int(jugador.get("peer")) if jugador is JugadorRemoto else Red.mi_numero()]
 
 
-## [id, posición, giro, estado, vida, vida máxima, expuesto, imparable, velocidad]
+## [id, posición, giro, estado, vida, vida máxima, expuesto, imparable, velocidad, sospecha, a quién mira]
 func recibir_estado(d: Array) -> void:
-	if d.size() != 9 or not (d[1] as Vector3).is_finite():
+	if d.size() != 11 or not (d[1] as Vector3).is_finite():
 		return
 	sin_noticias = 0.0
 	_pos_red = d[1]
 	_giro_red = float(d[2])
 	imparable = bool(d[7])
 	velocity = d[8]
-	var nuevo := clampi(int(d[3]), 0, Estado.ATRAIDO) as Estado
+	sospecha = clampf(float(d[9]), 0.0, 1.0)
+	mira_a = int(d[10])
+	var nuevo := clampi(int(d[3]), 0, Estado.SOSPECHA) as Estado
 	if nuevo != estado and nuevo != Estado.MUERTO:
 		_cambiar_estado(nuevo)
 	expuesto = bool(d[6])
@@ -333,6 +351,7 @@ func recibir_estado(d: Array) -> void:
 func _seguir_red(delta: float) -> void:
 	sin_noticias += delta
 	tiempo_estado += delta
+	_t_sorpresa -= delta
 	if muerto:
 		return
 	jugador = get_tree().get_first_node_in_group("jugador") as Node3D
@@ -370,7 +389,8 @@ func _cambiar_estado(nuevo: Estado) -> void:
 	tiempo_estado = 0.0
 
 	if aviso:
-		aviso.visible = nuevo == Estado.ALERTA or nuevo == Estado.BUSCAR
+		aviso.visible = nuevo in [Estado.ALERTA, Estado.BUSCAR, Estado.SOSPECHA]
+		aviso.modulate = COLOR_VISTO if nuevo == Estado.ALERTA else COLOR_DUDA
 		aviso.text = "!" if nuevo == Estado.ALERTA else "?"
 
 	match nuevo:
@@ -390,7 +410,7 @@ func _cambiar_estado(nuevo: Estado) -> void:
 			_mover_brazo(-70.0, duracion_ataque * 0.5)
 			_inclinar(15.0, duracion_ataque * 0.4)
 
-		Estado.RECUPERAR, Estado.PERSEGUIR, Estado.PATRULLA, Estado.ALERTA, Estado.BUSCAR:
+		Estado.RECUPERAR, Estado.PERSEGUIR, Estado.PATRULLA, Estado.ALERTA, Estado.BUSCAR, Estado.SOSPECHA:
 			_brillo_ojos(false)
 			_mover_brazo(0.0, 0.3)
 			_inclinar(0.0, 0.3)
@@ -434,7 +454,10 @@ func _distancia_jugador() -> float:
 func _patrullar() -> Vector3:
 
 	if puede_ver:
-		_cambiar_estado(Estado.ALERTA)
+		_descubrir()
+		return Vector3.ZERO
+	if sospecha >= DUDA:
+		_cambiar_estado(Estado.SOSPECHA)
 		return Vector3.ZERO
 
 	var hacia := destino_patrulla - global_position
@@ -450,6 +473,46 @@ func _patrullar() -> Vector3:
 
 	_girar_hacia(hacia, get_physics_process_delta_time())
 	return hacia.normalized() * velocidad_caminar
+
+
+## Algo ha visto u oído: se para, mira hacia allí y, si la cosa sigue, se acerca a comprobarlo.
+func _sospechar(delta: float) -> Vector3:
+
+	if puede_ver:
+		_descubrir()
+		return Vector3.ZERO
+	if sospecha <= 0.02 and tiempo_estado > 1.5:
+		destino_patrulla = posicion_inicial
+		_cambiar_estado(Estado.PATRULLA)
+		return Vector3.ZERO
+
+	var hacia := ultima_pos_conocida - global_position
+	hacia.y = 0.0
+	if hacia.length() < 1.6 or not _va_a_mirar():
+		# Ya está donde creía: mira a un lado y a otro.
+		if hacia.length() >= 1.6 and tiempo_estado < 2.0:
+			_girar_hacia(hacia, delta * 0.6)
+		else:
+			rotation.y += sin(tiempo_estado * 1.6) * 1.1 * delta
+		return Vector3.ZERO
+	_girar_hacia(hacia, delta * 0.6)
+	return hacia.normalized() * velocidad_caminar if tiempo_estado > 1.2 else Vector3.ZERO
+
+
+## Los animales no se acercan a mirar (ver Animal).
+func _va_a_mirar() -> bool:
+	return true
+
+
+## Te ha visto. Avisa a los compañeros que tenga cerca.
+func _descubrir() -> void:
+	_cambiar_estado(Estado.ALERTA)
+	for nodo in get_tree().get_nodes_in_group("enemigos"):
+		var otro := nodo as Enemigo
+		if otro and otro != self and not otro.marioneta and otro.estado in [Estado.PATRULLA, Estado.SOSPECHA] \
+		and not otro.is_in_group("animales") and otro.global_position.distance_to(global_position) < AVISAR:
+			otro.sospecha = maxf(otro.sospecha, 0.6)
+			otro.ultima_pos_conocida = ultima_pos_conocida
 
 
 func _alerta(delta: float) -> void:
@@ -472,6 +535,7 @@ func _perseguir(delta: float) -> Vector3:
 
 	# Te perdió de vista: ir a tu última posición conocida (no a la real).
 	if not puede_ver:
+		sospecha = 0.5
 		_cambiar_estado(Estado.BUSCAR)
 		return Vector3.ZERO
 
@@ -504,6 +568,7 @@ func _buscar(delta: float) -> Vector3:
 		return Vector3.ZERO
 
 	if tiempo_estado >= tiempo_busqueda:
+		sospecha = 0.0
 		destino_patrulla = posicion_inicial
 		_cambiar_estado(Estado.PATRULLA)
 		return Vector3.ZERO
@@ -529,11 +594,19 @@ func _en_combate() -> bool:
 		Estado.ATACAR, Estado.RECUPERAR, Estado.ATURDIDO, Estado.ATRAIDO]
 
 
+## Lo que se sabe del jugador que tiene cerca (también vale para los demás jugadores).
+func _del_jugador(que: StringName, si_no: Variant) -> Variant:
+	var v: Variant = jugador.get(que) if jugador else null
+	return si_no if v == null else v
+
+
 ## De lo barato a lo caro: distancia, cono de visión y por último un raycast.
+## En combate, verte es verte. Si aún no sabe que estás, verte u oírte va llenando `sospecha`.
 func _percibir() -> void:
 
 	puede_ver = false
 	if not _jugador_disponible():
+		sospecha = 0.0
 		return
 
 	var hacia := jugador.global_position - global_position
@@ -542,23 +615,73 @@ func _percibir() -> void:
 		ultima_pos_conocida = jugador.global_position
 		puede_ver = hacia.length() > rango_ataque or _linea_de_vision()
 		return
+
+	var agachado: bool = _del_jugador(&"agachado", false)
+	var te_busca := estado == Estado.BUSCAR
+	var atento := (_en_combate() and not te_busca) or estado == Estado.ALERTA
+	if atento or (te_busca and not agachado):
+		puede_ver = _ve(hacia, agachado)
+		if puede_ver:
+			ultima_pos_conocida = jugador.global_position
+			sospecha = 1.0
+		return
+
+	var dt := intervalo_percepcion
+	if _ve(hacia, agachado):
+		var cerca := 1.0 - clampf(hacia.length() / rango_vision, 0.0, 1.0)
+		var vista: float = _del_jugador(&"visibilidad", 1.0)
+		sospecha += (1.1 + 5.0 * cerca * cerca) * lerpf(0.25, 1.0, vista) * (1.8 if te_busca else 1.0) * dt
+		ultima_pos_conocida = jugador.global_position
+		if sospecha >= 1.0:
+			sospecha = 1.0
+			puede_ver = true
+	elif _oye(hacia.length()):
+		# De oídas no llega a descubrirte, pero va a mirar.
+		sospecha = maxf(sospecha, minf(sospecha + 1.6 * dt, 0.85))
+		ultima_pos_conocida = jugador.global_position
+	else:
+		sospecha = maxf(sospecha - 0.22 * dt, 0.0)
+
+
+func _ve(hacia: Vector3, agachado: bool) -> bool:
 	var rango := rango_olvidar if _en_combate() else rango_vision
+	if agachado:
+		rango *= lerpf(0.4, 1.0, float(_del_jugador(&"visibilidad", 1.0)))
 	var clima := BiomeHazardController.active
 	if clima:
 		# La hojarasca te delata y la niebla te esconde.
 		rango = minf(rango * clima.noise_multiplier, maxf(clima.current_visibility * 0.8, 6.0))
 	if hacia.length_squared() > rango * rango:
-		return
+		return false
 
-	# Fuera de combate solo ve hacia delante (salvo que estés muy cerca: te oye).
+	# Fuera de combate solo ve hacia delante (salvo que estés pegado).
 	var plano := Vector3(hacia.x, 0.0, hacia.z)
-	if not _en_combate() and plano.length() > radio_oido and angulo_vision < 360.0:
+	var alrededor := _en_combate() and not (agachado and estado == Estado.BUSCAR)
+	if not alrededor and plano.length() > (1.1 if agachado else radio_oido) and angulo_vision < 360.0:
 		if rad_to_deg(_adelante().angle_to(plano.normalized())) > angulo_vision * 0.5:
-			return
+			return false
+	return _linea_de_vision()
 
-	if _linea_de_vision():
-		puede_ver = true
-		ultima_pos_conocida = jugador.global_position
+
+## Los pasos y los golpes se oyen aunque no te vea. La hojarasca seca los hace llegar más lejos.
+func _oye(distancia: float) -> bool:
+	var ruido: float = _del_jugador(&"ruido", 0.0)
+	var clima := BiomeHazardController.active
+	return distancia < ruido * (clima.noise_multiplier if clima else 1.0)
+
+
+## Todavía no sabe que estás ahí: un golpe ahora le pilla por sorpresa.
+func desprevenido() -> bool:
+	return not muerto and not acosador and _t_sorpresa <= 0.0 and estado in [Estado.PATRULLA, Estado.SOSPECHA]
+
+
+## El jugador de este ordenador le ha llamado la atención (para el indicador de sigilo).
+func te_nota() -> bool:
+	if muerto or (sospecha < 0.04 and not _en_combate() and estado != Estado.ALERTA):
+		return false
+	if marioneta:
+		return mira_a == Red.mi_numero()
+	return jugador != null and jugador.is_in_group("jugador")
 
 
 ## Raycast a la cabeza y al pecho del jugador; basta con ver uno de los dos.
@@ -571,7 +694,8 @@ func _linea_de_vision() -> bool:
 		if otro is CollisionObject3D:
 			excluir.append((otro as CollisionObject3D).get_rid())
 
-	for altura in [1.0, 0.2]:
+	# Agachado asomas menos: una roca o un muro bajo te tapan.
+	for altura: float in ([0.1, -0.6] if _del_jugador(&"agachado", false) else [1.0, 0.2]):
 		var consulta := PhysicsRayQueryParameters3D.create(ojos, jugador.global_position + Vector3.UP * altura)
 		consulta.exclude = excluir
 		var golpe := espacio.intersect_ray(consulta)
@@ -669,6 +793,9 @@ func recibir_dano(cantidad: float, fuerza: Vector3, atacante: Node = null) -> vo
 
 	if muerto:
 		return
+	if desprevenido() and atacante and atacante.get("sigilo") is Sigilo:
+		cantidad *= (atacante.get("sigilo") as Sigilo).sorprender(self)
+		_t_sorpresa = 1.0
 
 	if marioneta:
 		# Aquí solo se ve el golpe: la cuenta la lleva quien lo mueve.
@@ -694,7 +821,8 @@ func recibir_dano(cantidad: float, fuerza: Vector3, atacante: Node = null) -> vo
 		return
 
 	# Si alguien le pega, se da cuenta aunque esté patrullando.
-	if atacante is Node3D and estado in [Estado.PATRULLA, Estado.ALERTA, Estado.BUSCAR]:
+	if atacante is Node3D and estado in [Estado.PATRULLA, Estado.SOSPECHA, Estado.ALERTA, Estado.BUSCAR]:
+		sospecha = 1.0
 		jugador = atacante as Node3D
 		puede_ver = true
 		ultima_pos_conocida = jugador.global_position

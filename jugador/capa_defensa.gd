@@ -35,6 +35,7 @@ var _pistas: Dictionary[String, Array] = {}
 ## nombre -> pistas de PADRES_BASE (vacío = animación antigua, se aplica tal cual)
 var _pistas_base: Dictionary[String, Array] = {}
 var _idx_base := -1
+var _idx_cabeza := -1
 var _idx_padres: Array[int] = []
 
 var _actual := ""
@@ -53,6 +54,11 @@ var _postura_activa := false
 const PASOS: PackedStringArray = ["Caminar", "Trotar", "Correr"]
 const VEL_PASOS := 6.0
 var _paso := ""
+## Agachado: la postura del arma se echa hacia delante con el cuerpo.
+var agachado := false
+var _peso_agachado := 0.0
+const ECHADO := 0.5
+const HUESO_CABEZA := "Hueso.004"
 var _fase := 0.0
 var _pesos_paso: PackedFloat32Array = [0.0, 0.0, 0.0]
 ## Giro que CapaCuerpo le da al cuerpo entero (inclinarse, andar de lado).
@@ -90,6 +96,7 @@ func _preparar_pistas() -> void:
 	if skel == null:
 		return
 	_idx_base = skel.find_bone(HUESO_BASE)
+	_idx_cabeza = skel.find_bone(HUESO_CABEZA)
 	_idx_padres.clear()
 	for h in PADRES_BASE:
 		_idx_padres.append(skel.find_bone(h))
@@ -157,10 +164,12 @@ func detener() -> void:
 
 func _process_modification_with_delta(delta: float) -> void:
 
+	_peso_agachado = move_toward(_peso_agachado, 1.0 if agachado else 0.0, 5.0 * delta)
 	_peso_postura = move_toward(_peso_postura, 1.0 if _postura_activa else 0.0, velocidad_postura * delta)
 	if _peso_postura > 0.0 and _postura != "":
 		_t_postura = fmod(_t_postura + delta, maxf(_animaciones[_postura].length, 0.01))
 		_aplicar_postura(delta)
+		_levantar_cabeza()
 
 	_peso = move_toward(_peso, _peso_objetivo, velocidad_mezcla * delta)
 	if _peso <= 0.0 or _actual == "":
@@ -177,6 +186,16 @@ func _process_modification_with_delta(delta: float) -> void:
 			_tiempo = largo
 			_peso_objetivo = 0.0
 	_aplicar(_actual, _tiempo, _peso)
+
+
+## Con el cuerpo echado hacia delante, la cara sigue mirando al frente.
+func _levantar_cabeza() -> void:
+	if _peso_agachado <= 0.0 or _idx_cabeza < 0:
+		return
+	var skel := get_skeleton()
+	var giro := Quaternion(Vector3.RIGHT, -ECHADO * 0.85 * smoothstep(0.0, 1.0, _peso_agachado) * _peso_postura)
+	var padre := skel.get_bone_global_pose(skel.get_bone_parent(_idx_cabeza)).basis.get_rotation_quaternion()
+	skel.set_bone_pose_rotation(_idx_cabeza, (padre.inverse() * giro * padre * skel.get_bone_pose_rotation(_idx_cabeza)).normalized())
 
 
 ## La postura quieta mezclada con su versión de andar, trotar y correr.
@@ -220,7 +239,7 @@ func _aplicar(nombre: String, tiempo: float, peso: float) -> void:
 		var q := anim.rotation_track_interpolate(par[0], tiempo)
 		if hueso == _idx_base and not base.is_empty():
 			# El torso apunta como en la animación aunque las piernas muevan la cadera.
-			var quiero := extra
+			var quiero := extra * Quaternion(Vector3.RIGHT, ECHADO * smoothstep(0.0, 1.0, _peso_agachado) * (1.0 if nombre == _postura else 0.0))
 			var tengo := Quaternion.IDENTITY
 			for i in base.size():
 				quiero *= anim.rotation_track_interpolate(base[i], tiempo)

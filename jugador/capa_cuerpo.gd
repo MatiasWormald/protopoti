@@ -10,7 +10,7 @@ extends SkeletonModifier3D
 
 ## Metros que avanza cada ciclo de pasos (24 fotogramas). Son los de animar_personaje.py: si no
 ## coinciden, los pies patinan.
-const PASOS: Dictionary[String, float] = {"Caminar": 1.95, "Trotar": 3.6, "Correr": 5.0}
+const PASOS: Dictionary[String, float] = {"Caminar": 1.95, "Trotar": 3.6, "Correr": 5.0, "Agachado_Andar": 1.9}
 ## Hasta esta velocidad se camina; por encima se trota.
 const ANDANDO := 2.7
 const RAIZ := "Cadera"
@@ -73,7 +73,9 @@ func preparar(ap: AnimationPlayer) -> void:
 
 
 ## Clip de pasos que toca a esta velocidad.
-static func clip_para(rapidez: float, corriendo := false) -> String:
+static func clip_para(rapidez: float, corriendo := false, agachado := false) -> String:
+	if agachado:
+		return "Agachado_Andar"
 	return "Correr" if corriendo else ("Trotar" if rapidez > ANDANDO else "Caminar")
 
 
