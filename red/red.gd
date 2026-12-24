@@ -15,7 +15,7 @@ extends Node
 signal estado_cambiado
 
 ## Súbela al cambiar los mensajes: dos versiones distintas no se pueden mezclar.
-const VERSION := 5
+const VERSION := 6
 const PUERTO := 24545
 const MAX_JUGADORES := 4
 const CADA_JUGADOR := 1.0 / 15.0
@@ -697,6 +697,18 @@ func rotura_enemigo(id: Vector3i, puntos: float) -> void:
 	var e := _mio(id)
 	if e and is_finite(puntos):
 		e.romper_guardia(clampf(puntos, 0.0, 100.0))
+
+
+static func efectos_enemigo(id: Vector3i, sangra: float, seg_sangra: float, frena: float, seg_frena: float) -> void:
+	if en_linea() and _nodo.duenos.has(id):
+		_nodo.efecto_enemigo.rpc_id(_nodo.duenos[id], id, sangra, seg_sangra, frena, seg_frena)
+
+
+@rpc("any_peer", "reliable")
+func efecto_enemigo(id: Vector3i, sangra: float, seg_sangra: float, frena: float, seg_frena: float) -> void:
+	var e := _mio(id)
+	if e and is_finite(sangra + seg_sangra + frena + seg_frena):
+		e.sufrir_efectos(clampf(sangra, 0.0, 30.0), clampf(seg_sangra, 0.0, 10.0), clampf(frena, 0.0, 0.9), clampf(seg_frena, 0.0, 10.0))
 
 
 static func atraer_enemigo(id: Vector3i, impulso: Vector3, duracion: float, aturdido: float) -> void:

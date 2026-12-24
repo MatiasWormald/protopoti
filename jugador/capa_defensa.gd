@@ -48,6 +48,13 @@ var _postura := ""
 var _t_postura := 0.0
 var _peso_postura := 0.0
 var _postura_activa := false
+## Cada postura puede tener su manera de andar: "Escudo_Reposo" -> "Escudo_Caminar", "Escudo_Trotar" y
+## "Escudo_Correr". Así los brazos y el pecho van con los pasos en vez de quedarse tiesos.
+const PASOS: PackedStringArray = ["Caminar", "Trotar", "Correr"]
+const VEL_PASOS := 6.0
+var _paso := ""
+var _fase := 0.0
+var _pesos_paso: PackedFloat32Array = [0.0, 0.0, 0.0]
 ## Giro que CapaCuerpo le da al cuerpo entero (inclinarse, andar de lado).
 var extra := Quaternion.IDENTITY
 
@@ -124,6 +131,12 @@ func poner_postura(nombre: String, activa: bool) -> void:
 		_t_postura = 0.0
 
 
+## Qué pasos suenan ahora ("" = quieto) y por qué parte del ciclo van (0-1).
+func marcar_paso(clip: String, fase: float) -> void:
+	_paso = clip
+	_fase = fase
+
+
 ## Reproduce una acción. Si no es en bucle, al terminar pasa a `volver_a`
 ## (o se desvanece si está vacío). `desde` = segundo en el que empieza.
 func reproducir(nombre: String, bucle: bool, volver_a: String = "", desde: float = 0.0) -> void:
@@ -147,7 +160,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_peso_postura = move_toward(_peso_postura, 1.0 if _postura_activa else 0.0, velocidad_postura * delta)
 	if _peso_postura > 0.0 and _postura != "":
 		_t_postura = fmod(_t_postura + delta, maxf(_animaciones[_postura].length, 0.01))
-		_aplicar(_postura, _t_postura, _peso_postura)
+		_aplicar_postura(delta)
 
 	_peso = move_toward(_peso, _peso_objetivo, velocidad_mezcla * delta)
 	if _peso <= 0.0 or _actual == "":
@@ -164,6 +177,36 @@ func _process_modification_with_delta(delta: float) -> void:
 			_tiempo = largo
 			_peso_objetivo = 0.0
 	_aplicar(_actual, _tiempo, _peso)
+
+
+## La postura quieta mezclada con su versión de andar, trotar y correr.
+func _aplicar_postura(delta: float) -> void:
+	# Apuntando no se bracea: el arma tiene que seguir donde está.
+	var prefijo := _postura.substr(0, _postura.rfind("_") + 1) if not _postura.ends_with("Apuntar") else "-"
+	var suma := 0.0
+	for i in PASOS.size():
+		var quiero := 1.0 if PASOS[i] == _paso and _animaciones.has(prefijo + PASOS[i]) else 0.0
+		_pesos_paso[i] = move_toward(_pesos_paso[i], quiero, VEL_PASOS * delta)
+		suma += _pesos_paso[i]
+	var queda := 1.0
+	var pesos := PackedFloat32Array()
+	for i in PASOS.size():
+		var p := smoothstep(0.0, 1.0, _pesos_paso[i]) / maxf(suma, 1.0)
+		if not _animaciones.has(prefijo + PASOS[i]):
+			p = 0.0
+		pesos.append(p)
+		queda -= p
+	# Se ponen una encima de otra: el peso de cada una cuenta lo que le van a tapar las siguientes.
+	if queda > 0.001:
+		_aplicar(_postura, _t_postura, queda * _peso_postura / maxf(1.0 - (1.0 - queda) * _peso_postura, 0.001))
+	for i in PASOS.size():
+		if pesos[i] <= 0.0:
+			continue
+		var encima := 0.0
+		for j in range(i + 1, PASOS.size()):
+			encima += pesos[j]
+		var clip := prefijo + PASOS[i]
+		_aplicar(clip, _fase * _animaciones[clip].length, pesos[i] * _peso_postura / maxf(1.0 - encima * _peso_postura, 0.001))
 
 
 func _aplicar(nombre: String, tiempo: float, peso: float) -> void:

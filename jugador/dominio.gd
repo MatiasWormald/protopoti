@@ -2,7 +2,7 @@ class_name Dominio
 extends Node
 ## Niveles de cada arma y los movimientos elegidos. Lo crea el jugador.
 ## Todas las armas suben de nivel y pegan más. Los movimientos y estilos nuevos solo los tienen las
-## que llevan `maestria` (de momento, el hacha y el escudo).
+## que llevan `maestria`: hoy, todas (lista en ARMAS.md).
 
 signal cambio
 signal subio(arma: DatosArma, nivel: int, nuevas: Array[MejoraMaestria])

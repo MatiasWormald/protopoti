@@ -251,17 +251,17 @@ en el grupo *Comida* del objeto.
 | Rueda | Acercar o alejar la cámara. La altura, el hombro y el campo de visión se ajustan en el Jugador (`camara_altura`, `camara_hombro`, `camara_fov`) |
 | Tab / clic rueda | Fijar objetivo (lock-on) |
 | F (mantener) | Bloquear (los brazos suben a la guardia y puedes caminar despacio). Pulsarlo **justo antes** del golpe = **parada**: el enemigo queda aturdido y expuesto, y tu siguiente golpe es **crítico** |
-| F + clic | **Golpe desde la guardia**. Hacha: izquierdo empuja con el mango y desequilibra; derecho engancha al enemigo y lo acerca. Escudo: izquierdo aparta a todos los de delante; derecho, la Represalia (maestría). Encadena con los combos |
+| F + clic | **Golpe desde la guardia**: cada arma tiene dos ([ARMAS.md](ARMAS.md)). Hacha: izquierdo empuja con el mango y desequilibra; derecho engancha al enemigo y lo acerca. Escudo: izquierdo aparta a todos los de delante; derecho, la Represalia (maestría). Encadena con los combos |
 
-**Bloqueo + clic en otra arma:** crea sus `DatosAtaque` y ponlos en `ataque_bloqueo` y `ataque_bloqueo_pesado`
-de su `.tres`. Sin ellos, el clic mientras bloqueas no hace nada, como antes. `rompe` es cuánto desequilibra y un
+**Bloqueo + clic en un arma nueva:** crea sus `DatosAtaque` y ponlos en `ataque_bloqueo` y `ataque_bloqueo_pesado`
+de su `.tres`. Sin ellos, el clic mientras bloqueas no hace nada. `rompe` es cuánto desequilibra y un
 `empuje` negativo atrae. Volver a la guardia tras el golpe no da otra parada hasta soltar F.
 
 **Un clic a mitad de la esquiva** se guarda y sale al terminarla, con cualquier arma.
 
 **En el aire** se puede golpear con los dos clics y encadenar uno con otro. El salto sigue su curso y los dos
 primeros golpes frenan un poco la caída. Para que un ataque lance al suelo, dale `impulso_vertical` negativo
-(solo lo tiene Rompesuelos, del hacha).
+(Rompesuelos, Rompehielos, Zambullida).
 
 ### Chimalli de Retorno
 Se empieza con él y con el hacha. Lleva sus mismos colores; más adelante los dos serán de zonas especiales.
@@ -300,22 +300,27 @@ Se fabrican en el banco. En la arena `mundo/mundo.tscn` (F6) ya las tienes todas
 
 | Arma | Clic izquierdo | Clic derecho | Extra |
 |---|---|---|---|
-| **Arpón Unaak** | 3 golpes a dos manos | Lanzar (mantén para apuntar) · otra vez: un tirón que trae al enemigo | El propulsor cuelga de la cintura |
+| **Arpón Unaak** | 3 golpes a una mano | Lanzar (mantén para apuntar) · otra vez: un tirón que trae al enemigo | El propulsor cuelga de la cintura |
 | **Lanza polar Anguvigaq** | Estocada, golpe ascendente, estocada profunda | Clavado polar | Corriendo: embestida |
-| **Cuchillo Pana** | Tajo, reverso, estocada baja | Picahielo: clava y arranca (dos golpes) | Corriendo: barrido agachado |
+| **Cuchillo Pana** | Tajo, reverso, punta de abajo | Picahielo: clava y arranca (dos golpes) | Corriendo: barrido agachado |
 | **Arco de tendón** | Disparo rápido (puedes moverte) | Disparo cargado | Flechas infinitas por ahora |
 | **Tambor de marco** | Dos pulsos y doble redoble | Retumbo del viento: onda de 360° | Derecho a mitad del combo: Cadencia del espíritu, suelta un espíritu que atraviesa |
 
 - Para mejorar las animaciones a mano: [GUIA_ANIMACIONES.md](GUIA_ANIMACIONES.md).
 - `jugador/capa_cuerpo.gd`: las piernas van hacia donde te mueves aunque mires a otro lado, andan por debajo de los
   golpes, y el cuerpo se inclina al arrancar, frenar y girar. También la usan los demás jugadores.
-- `armas/estela_arma.gd`: rastro del filo al cortar (`estela` en el `.tres`; de momento solo el hacha).
+- `armas/estela_arma.gd`: rastro del filo al cortar (`estela` en el `.tres`).
 - Las animaciones se hacen a 24 fotogramas en Blender y llegan al juego a 60. El fotograma 1 es el instante 0.
 - Cada arma tiene su postura, bloqueo y parada propios (`anim_reposo`, `anim_bloqueo`, `anim_parada` en su `.tres`).
-  La postura se mezcla por encima de caminar y correr (`jugador/capa_defensa.gd`).
+  La postura se mezcla por encima de caminar y correr (`jugador/capa_defensa.gd`). Si existen `<Arma>_Caminar`,
+  `<Arma>_Trotar` y `<Arma>_Correr`, se usan ellas: por eso cada arma se lleva a su manera al correr.
 - Las animaciones están en `PersonajeT002` (`Lanza_*`, `Cuchillo_*`, `Arpon_*`, `Arco_*`, `Tambor_*`, `Lanzar`, `Tirar`).
   Los huesos `Arma.R` y `Arma.L` llevan el arma dentro de cada puño.
-- Cualquier ataque puede disparar algo (`proyectil`), abrir una onda (`onda`) o golpear dos veces (`frame_segundo_golpe`).
+- Cualquier ataque puede disparar algo (`proyectil`), abrir una onda (`onda`), golpear varias veces (`frame_segundo_golpe`, `golpes_extra`),
+  soltar varias flechas en abanico (`cuantos_proyectiles`, `abanico`), reventar el suelo (`radio_estallido`), hacer sangrar (`sangra`),
+  frenar (`frena`) o curarte (`cura`, `recupera`).
+- Los golpes largos cubren desde tu cuerpo hasta la punta: también aciertan a quien tienes pegado.
+- La cámara acusa cada golpe según su `hitstop` y el arma levanta polvo si toca el suelo (`armas/polvo.gd`).
 - Arpón: `jugador/lanzador.gd` y `armas/cuerda.gd`. Cada enemigo tiene `resistencia_tiron` (0 = llega hasta ti, 1 = no se mueve).
 - Al reimportar `PersonajeT002.glb`, deja desactivado *Remove Immutable Tracks*: si no, las manos se quedan con la pose del arma anterior.
 
@@ -355,15 +360,15 @@ Si los ojos brillan **morados**, el ataque es **imparable**: no se puede bloquea
 
 ### Maestría: las armas suben con el uso
 
-Todas las armas suben de nivel, también con flechas y lanzamientos. Movimientos y estilos nuevos solo los
-tienen de momento el **Hacha** y el **Chimalli de Retorno**. Cada golpe a un enemigo suma 1, un crítico
+Todas las armas suben de nivel, también con flechas y lanzamientos, y todas aprenden movimientos y estilos
+(lista completa en [ARMAS.md](ARMAS.md)). Cada golpe a un enemigo suma 1, un crítico
 2 y talar o picar 0,25. Cada nivel da +0,4 % de daño, hasta el 100. Los movimientos (cada 10 niveles) y
 los estilos (cada 25) se eligen en la mochila, pestaña **Maestría**: lista de todas las armas y, al pulsar una, su detalle. En los mundos de prueba hay ahí un
 botón para subir 5 niveles.
 
 Para dársela a otra arma no hace falta código: en su `.tres`, crea un `Maestria` en el campo `maestria` y
 añade `MejoraMaestria`: nivel, nombre, ranura y su `DatosAtaque` (o sus combos, si es un estilo). Las ranuras
-son `estilo` (los dos clics a la vez), `ligero` y `pesado` (cada clic por su lado) y las de un solo golpe. Si el arma no
+son `estilo` (los dos clics a la vez), `ligero` y `pesado` (cada clic por su lado) y las de un solo golpe (`contra` es la de después de una parada). Si el arma no
 tenía nada en una ranura, lo primero que aprende ahí se pone solo.
 La lógica está en `jugador/dominio.gd` y lo que cuesta subir, en `armas/maestria.gd`.
 

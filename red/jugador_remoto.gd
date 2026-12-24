@@ -266,6 +266,8 @@ func _process(delta: float) -> void:
 	if _cuerpo:
 		var andando := _anim_puesta in CapaCuerpo.PASOS
 		var golpeando: bool = _golpes.has(_anim_puesta) and not _golpes[_anim_puesta] and _vel.length() < 3.0 and absf(_vel.y) < 0.8
+		if _capa:
+			_capa.marcar_paso(_anim_puesta if andando else "", _anim.current_animation_position / maxf(_anim.current_animation_length, 0.01) if andando else 0.0)
 		_cuerpo.actualizar(_vel, modelo.rotation.y, andando, golpeando, not muerto and (andando or golpeando))
 
 

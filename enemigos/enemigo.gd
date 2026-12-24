@@ -162,6 +162,14 @@ var etiqueta: Label3D
 const VER_ETIQUETA := 25.0
 var _golpeado := false
 
+## Cada cuánto se nota el sangrado.
+const PULSO_SANGRE := 0.5
+var _sangra := 0.0
+var _t_sangra := 0.0
+var _pulso_sangre := 0.0
+var _frena := 0.0
+var _t_frena := 0.0
+
 
 func _ready() -> void:
 
@@ -275,6 +283,7 @@ func _physics_process(delta: float) -> void:
 		Estado.ATRAIDO:
 			deseada = _volar_atraido()
 
+	deseada *= _pasar_efectos(delta)
 	velocity.x = deseada.x + empuje_actual.x
 	velocity.z = deseada.z + empuje_actual.z
 
@@ -718,9 +727,52 @@ func romper_guardia(puntos: float) -> void:
 	dano_acumulado += puntos
 
 
+## Efectos que siguen después del golpe (DatosAtaque.sangra y frena). Se renuevan, no se suman.
+func sufrir_efectos(sangra: float, seg_sangra: float, frena: float, seg_frena: float) -> void:
+	if muerto:
+		return
+	if marioneta:
+		Red.efectos_enemigo(id_red, sangra, seg_sangra, frena, seg_frena)
+		return
+	if sangra > 0.0:
+		_sangra = maxf(sangra, _sangra)
+		_t_sangra = maxf(seg_sangra, _t_sangra)
+	if frena > 0.0:
+		_frena = maxf(frena, _frena)
+		_t_frena = maxf(seg_frena, _t_frena)
+
+
+## Devuelve por cuánto se multiplica lo que quiere andar.
+func _pasar_efectos(delta: float) -> float:
+	if muerto:
+		return 1.0
+	if _t_sangra > 0.0:
+		_t_sangra -= delta
+		_pulso_sangre += delta
+		if _pulso_sangre >= PULSO_SANGRE:
+			_pulso_sangre -= PULSO_SANGRE
+			vida -= _sangra * PULSO_SANGRE
+			_numero_flotante(_sangra * PULSO_SANGRE)
+			_actualizar_etiqueta()
+			if vida <= 0.0:
+				_morir()
+				return 1.0
+		if _t_sangra <= 0.0:
+			_sangra = 0.0
+			_pulso_sangre = 0.0
+	if _t_frena > 0.0:
+		_t_frena -= delta
+		if _t_frena > 0.0:
+			return 1.0 - _frena
+		_frena = 0.0
+	return 1.0
+
+
 func _morir() -> void:
 
 	muerto = true
+	_t_sangra = 0.0
+	_t_frena = 0.0
 	if not marioneta and id_red != Vector3i.ZERO:
 		Red.ha_muerto(id_red)
 	derrotado.emit()

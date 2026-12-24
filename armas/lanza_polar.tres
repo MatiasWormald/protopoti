@@ -3,110 +3,419 @@
 [ext_resource type="Script" path="res://armas/datos_arma.gd" id="1_arma"]
 [ext_resource type="Script" path="res://armas/datos_ataque.gd" id="2_ataque"]
 [ext_resource type="PackedScene" path="res://armas/modelos/lanza_polar.tscn" id="3_modelo"]
+[ext_resource type="Script" path="res://armas/maestria.gd" id="4_maestria"]
+[ext_resource type="Script" path="res://armas/mejora_maestria.gd" id="5_mejora"]
 
-[sub_resource type="Resource" id="l1"]
+[sub_resource type="Resource" id="a1"]
 script = ExtResource("2_ataque")
-nombre = "Estocada"
+nombre = "Empuje"
 animacion = &"Lanza_Golpe1"
-frame_golpe = 8.0
+frame_golpe = 7.0
+frame_cancelar = 13.0
+frame_fin = 23.0
+avance = 4.0
+frame_avance = 5.0
 frames_activos = 3.0
-frame_fin = 20.0
-velocidad = 1.15
-dano = 11.0
-empuje = 3.0
-hitstop = 0.03
-alcance = 1.8
-radio = 1.05
-angulo_arco = 50.0
-avance = 2.0
+dano = 10.0
+empuje = 4.0
 estamina = 8.0
+alcance = 2.1
+radio = 0.9
+angulo_arco = 45.0
+hitstop = 0.04
 
-[sub_resource type="Resource" id="l2"]
+[sub_resource type="Resource" id="a2"]
 script = ExtResource("2_ataque")
-nombre = "Golpe ascendente"
+nombre = "Levantar"
 animacion = &"Lanza_Golpe2"
 frame_golpe = 8.0
+frame_cancelar = 15.0
+frame_fin = 26.0
+avance = 3.0
+frame_avance = 6.0
 frames_activos = 3.0
-frame_fin = 20.0
-velocidad = 1.1
-dano = 12.0
-empuje = 4.0
-empuje_vertical = 1.5
-hitstop = 0.04
-alcance = 1.6
-radio = 1.2
-angulo_arco = 130.0
-avance = 1.5
+dano = 11.0
+empuje = 3.0
 estamina = 9.0
+alcance = 1.8
+radio = 1.2
+angulo_arco = 100.0
+empuje_vertical = 2.0
+hitstop = 0.05
 
-[sub_resource type="Resource" id="l3"]
+[sub_resource type="Resource" id="a3"]
 script = ExtResource("2_ataque")
 nombre = "Estocada profunda"
 animacion = &"Lanza_Golpe3"
 frame_golpe = 11.0
-frames_activos = 4.0
-frame_fin = 30.0
-velocidad = 1.1
-dano = 20.0
+frame_cancelar = 20.0
+frame_fin = 32.0
+avance = 9.0
+frame_avance = 9.0
+frames_activos = 3.0
+dano = 18.0
 empuje = 8.0
-hitstop = 0.08
-alcance = 1.9
-radio = 1.3
-angulo_arco = 50.0
-avance = 7.0
 estamina = 13.0
+alcance = 2.6
+radio = 0.9
+angulo_arco = 40.0
+hitstop = 0.09
+onda = 0.6
+color_onda = Color(0.7, 0.92, 1, 0.7)
 
-[sub_resource type="Resource" id="p1"]
+[sub_resource type="Resource" id="a4"]
 script = ExtResource("2_ataque")
 nombre = "Clavado polar"
 animacion = &"Lanza_Pesado"
-frame_golpe = 17.0
-frames_activos = 3.0
-frame_fin = 38.0
-velocidad = 1.1
-dano = 32.0
-empuje = 1.0
-empuje_vertical = -4.0
-hitstop = 0.12
-alcance = 2.0
-radio = 1.0
-angulo_arco = 70.0
+frame_golpe = 15.0
+frame_cancelar = 25.0
+frame_fin = 37.0
 avance = 4.0
-estamina = 20.0
+frame_avance = 12.0
+frames_activos = 3.0
+dano = 30.0
+empuje = 2.0
+estamina = 22.0
+alcance = 1.8
+radio = 1.1
+angulo_arco = 80.0
+empuje_vertical = -3.0
+hitstop = 0.13
+cuerpo_entero = true
 
-[sub_resource type="Resource" id="run"]
+[sub_resource type="Resource" id="a5"]
 script = ExtResource("2_ataque")
 nombre = "Embestida"
-animacion = &"Lanza_Golpe3"
-frame_golpe = 11.0
-frames_activos = 5.0
-frame_fin = 30.0
-velocidad = 1.15
+animacion = &"Lanza_Carrera"
+frame_golpe = 9.0
+frame_cancelar = 16.0
+frame_fin = 28.0
+avance = 11.0
+frame_avance = 1.0
+frames_activos = 3.0
 dano = 24.0
 empuje = 10.0
-hitstop = 0.09
-alcance = 1.9
-radio = 1.3
-angulo_arco = 50.0
-avance = 12.0
 estamina = 17.0
+alcance = 2.5
+radio = 0.9
+angulo_arco = 45.0
+hitstop = 0.09
 
-[sub_resource type="Resource" id="air"]
+[sub_resource type="Resource" id="a6"]
 script = ExtResource("2_ataque")
 nombre = "Clavado en picado"
-animacion = &"Lanza_Pesado"
-frame_golpe = 17.0
-frames_activos = 4.0
-frame_fin = 38.0
-velocidad = 1.6
+animacion = &"Lanza_Aire"
+frame_golpe = 11.0
+frame_cancelar = 16.0
+frame_fin = 27.0
+frames_activos = 3.0
 dano = 26.0
 empuje = 3.0
+estamina = 18.0
+alcance = 1.2
+radio = 1.2
+angulo_arco = 120.0
 empuje_vertical = -3.0
 hitstop = 0.1
-alcance = 1.6
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a7"]
+script = ExtResource("2_ataque")
+nombre = "Golpe de contera"
+animacion = &"Lanza_Asta"
+frame_golpe = 7.0
+frame_cancelar = 13.0
+frame_fin = 23.0
+avance = 6.0
+frame_avance = 4.0
+frames_activos = 3.0
+dano = 8.0
+empuje = 10.0
+estamina = 12.0
+alcance = 1.4
 radio = 1.1
 angulo_arco = 90.0
+rompe = 22.0
+hitstop = 0.07
+
+[sub_resource type="Resource" id="a8"]
+script = ExtResource("2_ataque")
+nombre = "Barrido ancho"
+animacion = &"Lanza_Barrido"
+frame_golpe = 10.0
+frame_cancelar = 18.0
+frame_fin = 29.0
+avance = 2.0
+frame_avance = 7.0
+frames_activos = 3.0
+dano = 16.0
+empuje = 8.0
 estamina = 17.0
+alcance = 1.6
+radio = 1.8
+angulo_arco = 210.0
+hitstop = 0.07
+
+[sub_resource type="Resource" id="a9"]
+script = ExtResource("2_ataque")
+nombre = "Empalar"
+animacion = &"Lanza_Empalar"
+frame_golpe = 5.0
+frame_cancelar = 21.0
+frame_fin = 29.0
+frame_segundo_golpe = 17.0
+frames_activos = 15.0
+frame_avance = 3.0
+dano = 14.0
+empuje = 6.0
+estamina = 21.0
+alcance = 1.6
+radio = 1.1
+angulo_arco = 80.0
+embestida = 11.0
+espera = 4.0
+hitstop = 0.06
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a10"]
+script = ExtResource("2_ataque")
+nombre = "Contraataque"
+animacion = &"Lanza_Contra"
+frame_golpe = 10.0
+frame_cancelar = 19.0
+frame_fin = 31.0
+avance = 10.0
+frame_avance = 7.0
+frames_activos = 3.0
+dano = 24.0
+empuje = 10.0
+estamina = 12.0
+alcance = 2.7
+radio = 0.9
+angulo_arco = 50.0
+hitstop = 0.15
+onda = 0.8
+color_onda = Color(0.7, 0.92, 1, 0.7)
+
+[sub_resource type="Resource" id="a11"]
+script = ExtResource("2_ataque")
+nombre = "Aguantar"
+animacion = &"Lanza_Muro1"
+frame_golpe = 15.0
+frame_cancelar = 23.0
+frame_fin = 34.0
+avance = 3.0
+frame_avance = 13.0
+frames_activos = 3.0
+dano = 19.0
+empuje = 6.0
+estamina = 12.0
+alcance = 2.3
+radio = 0.9
+angulo_arco = 45.0
+protege = 0.6
+hitstop = 0.07
+
+[sub_resource type="Resource" id="a12"]
+script = ExtResource("2_ataque")
+nombre = "Hundir"
+animacion = &"Lanza_Muro2"
+frame_golpe = 15.0
+frame_cancelar = 24.0
+frame_fin = 37.0
+avance = 5.0
+frame_avance = 12.0
+frames_activos = 3.0
+dano = 22.0
+empuje = 5.0
+estamina = 14.0
+alcance = 2.1
+radio = 1.0
+angulo_arco = 60.0
+protege = 0.6
+hitstop = 0.09
+
+[sub_resource type="Resource" id="a13"]
+script = ExtResource("2_ataque")
+nombre = "Echar abajo"
+animacion = &"Lanza_MuroPesado"
+frame_golpe = 25.0
+frame_cancelar = 36.0
+frame_fin = 50.0
+avance = 13.0
+frame_avance = 22.0
+frames_activos = 3.0
+dano = 47.0
+empuje = 15.0
+estamina = 36.0
+alcance = 2.8
+radio = 1.0
+angulo_arco = 45.0
+protege = 0.7
+hitstop = 0.16
+onda = 0.9
+color_onda = Color(0.7, 0.92, 1, 0.7)
+
+[sub_resource type="Resource" id="a14"]
+script = ExtResource("2_ataque")
+nombre = "Rompehielos"
+animacion = &"Lanza_Rompehielos"
+frame_golpe = 13.0
+frame_cancelar = 22.0
+frame_fin = 33.0
+frames_activos = 3.0
+dano = 23.0
+empuje = 3.0
+estamina = 23.0
+alcance = 0.8
+radio = 1.2
+angulo_arco = 360.0
+hitstop = 0.13
+dano_estallido = 12.0
+radio_estallido = 3.0
+empuje_estallido = 5.0
+frena = 0.5
+segundos_frena = 3.0
+impulso_vertical = -9.0
+frame_avance = 10.0
+espera = 5.0
+onda = 3.0
+onda_por_el_suelo = true
+color_onda = Color(0.7, 0.92, 1, 0.7)
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a15"]
+script = ExtResource("2_ataque")
+nombre = "Hundir y empujar"
+animacion = &"Lanza_Hundir"
+frame_golpe = 12.0
+frame_cancelar = 32.0
+frame_fin = 43.0
+frame_segundo_golpe = 18.0
+golpes_extra = PackedFloat32Array(24)
+avance = 5.0
+frame_avance = 9.0
+frames_activos = 2.0
+dano = 13.0
+empuje = 2.0
+estamina = 26.0
+alcance = 2.2
+radio = 0.9
+angulo_arco = 45.0
+rompe = 8.0
+hitstop = 0.06
+
+[sub_resource type="Resource" id="a16"]
+script = ExtResource("2_ataque")
+nombre = "Barrido"
+animacion = &"Lanza_Ventisca1"
+frame_golpe = 10.0
+frame_cancelar = 17.0
+frame_fin = 28.0
+avance = 3.0
+frame_avance = 7.0
+frames_activos = 3.0
+dano = 12.0
+empuje = 5.0
+estamina = 10.0
+alcance = 1.4
+radio = 1.9
+angulo_arco = 220.0
+hitstop = 0.05
+
+[sub_resource type="Resource" id="a17"]
+script = ExtResource("2_ataque")
+nombre = "Vuelta entera"
+animacion = &"Lanza_Ventisca2"
+frame_golpe = 8.0
+frame_cancelar = 16.0
+frame_fin = 28.0
+frame_segundo_golpe = 12.0
+frames_activos = 2.0
+dano = 7.0
+empuje = 5.0
+estamina = 11.0
+alcance = 0.0
+radio = 2.6
+angulo_arco = 360.0
+hitstop = 0.04
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a18"]
+script = ExtResource("2_ataque")
+nombre = "Ventisca"
+animacion = &"Lanza_VentiscaPesado"
+frame_golpe = 9.0
+frame_cancelar = 27.0
+frame_fin = 38.0
+frame_segundo_golpe = 15.0
+golpes_extra = PackedFloat32Array(21)
+frames_activos = 2.0
+dano = 13.0
+empuje = 8.0
+estamina = 28.0
+alcance = 0.0
+radio = 2.8
+angulo_arco = 360.0
+hitstop = 0.07
+onda = 2.8
+onda_por_el_suelo = true
+color_onda = Color(0.7, 0.92, 1, 0.7)
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="mj1"]
+script = ExtResource("5_mejora")
+nivel = 10
+nombre = "Empalar"
+descripcion = "Corres con la lanza metida bajo el brazo, te llevas por delante lo que haya y rematas de un empujón."
+ranura = "corriendo"
+ataque = SubResource("a9")
+
+[sub_resource type="Resource" id="mj2"]
+script = ExtResource("5_mejora")
+nivel = 20
+nombre = "Contraataque"
+descripcion = "Justo después de una parada, clic: toda la lanza de una vez."
+ranura = "contra"
+ataque = SubResource("a10")
+
+[sub_resource type="Resource" id="mj3"]
+script = ExtResource("5_mejora")
+nivel = 25
+nombre = "Muro"
+descripcion = "Muy plantado y sin prisa: mientras golpeas paras más de la mitad del daño de frente."
+ranura = "estilo"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a11"), SubResource("a12")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a13")])
+
+[sub_resource type="Resource" id="mj4"]
+script = ExtResource("5_mejora")
+nivel = 30
+nombre = "Rompehielos"
+descripcion = "Caes de punta y revientas el suelo: los que estén cerca quedan entumecidos y andan a la mitad."
+ranura = "aereo"
+ataque = SubResource("a14")
+
+[sub_resource type="Resource" id="mj5"]
+script = ExtResource("5_mejora")
+nivel = 40
+nombre = "Hundir y empujar"
+descripcion = "Clavas la lanza y empujas dos veces más con todo el cuerpo. Desequilibra mucho."
+ranura = "pesado"
+ataque = SubResource("a15")
+
+[sub_resource type="Resource" id="mj6"]
+script = ExtResource("5_mejora")
+nivel = 50
+nombre = "Ventisca"
+descripcion = "Barridos enormes a una mano que alcanzan a todo el que se acerque."
+ranura = "estilo"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a16"), SubResource("a17")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a18")])
+
+[sub_resource type="Resource" id="maestria"]
+script = ExtResource("4_maestria")
+desbloqueos = Array[ExtResource("5_mejora")]([SubResource("mj1"), SubResource("mj2"), SubResource("mj3"), SubResource("mj4"), SubResource("mj5"), SubResource("mj6")])
 
 [resource]
 script = ExtResource("1_arma")
@@ -114,15 +423,22 @@ nombre = "Lanza polar Anguvigaq"
 modelo = ExtResource("3_modelo")
 agarre_en_puno = true
 transform_en_mano = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0, 0)
-anim_reposo = &"Lanza_Reposo"
-anim_bloqueo = &"Lanza_Bloqueo"
-anim_parada = &"Lanza_Parada"
 reduccion_bloqueo = 0.45
 estamina_por_dano = 0.75
 ventana_parada = 0.18
 aturdimiento_parada = 1.3
 multiplicador_critico = 2.5
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("l1"), SubResource("l2"), SubResource("l3")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("p1")])
-ataque_corriendo = SubResource("run")
-ataque_aereo = SubResource("air")
+anim_reposo = &"Lanza_Reposo"
+anim_bloqueo = &"Lanza_Bloqueo"
+anim_parada = &"Lanza_Parada"
+estela = true
+estela_dentro = Vector3(0, 1.55, 0)
+estela_fuera = Vector3(0, 2.45, 0)
+estela_color = Color(0.76, 0.93, 1, 0.42)
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a1"), SubResource("a2"), SubResource("a3")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a4")])
+ataque_corriendo = SubResource("a5")
+ataque_aereo = SubResource("a6")
+ataque_bloqueo = SubResource("a7")
+ataque_bloqueo_pesado = SubResource("a8")
+maestria = SubResource("maestria")

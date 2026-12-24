@@ -3,124 +3,441 @@
 [ext_resource type="Script" path="res://armas/datos_arma.gd" id="1_arma"]
 [ext_resource type="Script" path="res://armas/datos_ataque.gd" id="2_ataque"]
 [ext_resource type="PackedScene" path="res://armas/modelos/lanza.tscn" id="3_modelo"]
+[ext_resource type="Script" path="res://armas/maestria.gd" id="4_maestria"]
+[ext_resource type="Script" path="res://armas/mejora_maestria.gd" id="5_mejora"]
 
-[sub_resource type="Resource" id="l_l1"]
+[sub_resource type="Resource" id="a1"]
 script = ExtResource("2_ataque")
-nombre = "Estocada"
+nombre = "Punta baja"
 animacion = &"LanzaSilex_Golpe1"
-frame_golpe = 12.0
+frame_golpe = 6.0
+frame_cancelar = 11.0
+frame_fin = 20.0
+avance = 3.0
+frame_avance = 4.0
 frames_activos = 3.0
-frame_fin = 30.0
-velocidad = 1.5
 dano = 9.0
 empuje = 3.0
-hitstop = 0.03
-alcance = 2.4
-radio = 0.6
-angulo_arco = 35.0
-avance = 1.0
-estamina = 6.0
+estamina = 7.0
+alcance = 2.2
+radio = 0.8
+angulo_arco = 45.0
 
-[sub_resource type="Resource" id="l_l2"]
+[sub_resource type="Resource" id="a2"]
 script = ExtResource("2_ataque")
-nombre = "Estocada rápida"
+nombre = "Punta alta"
 animacion = &"LanzaSilex_Golpe2"
-frame_golpe = 12.0
+frame_golpe = 6.0
+frame_cancelar = 11.0
+frame_fin = 20.0
+avance = 3.0
+frame_avance = 4.0
 frames_activos = 3.0
-frame_fin = 30.0
-velocidad = 1.6
 dano = 9.0
 empuje = 3.0
-hitstop = 0.03
-alcance = 2.4
-radio = 0.6
-angulo_arco = 35.0
-avance = 1.0
-estamina = 6.0
+estamina = 7.0
+alcance = 2.2
+radio = 0.8
+angulo_arco = 45.0
 
-[sub_resource type="Resource" id="l_l3"]
+[sub_resource type="Resource" id="a3"]
 script = ExtResource("2_ataque")
 nombre = "Barrido de asta"
 animacion = &"LanzaSilex_Golpe3"
-frame_golpe = 23.0
+frame_golpe = 10.0
+frame_cancelar = 17.0
+frame_fin = 28.0
+avance = 2.0
+frame_avance = 7.0
 frames_activos = 3.0
-frame_fin = 35.0
-velocidad = 1.3
-dano = 12.0
+dano = 13.0
 empuje = 6.0
-hitstop = 0.05
+estamina = 10.0
 alcance = 1.6
-radio = 1.4
+radio = 1.5
 angulo_arco = 200.0
-avance = 0.5
-estamina = 9.0
+hitstop = 0.05
 
-[sub_resource type="Resource" id="l_p1"]
+[sub_resource type="Resource" id="a4"]
 script = ExtResource("2_ataque")
 nombre = "Lanzazo"
 animacion = &"LanzaSilex_Pesado"
-frame_golpe = 12.0
+frame_golpe = 13.0
+frame_cancelar = 21.0
+frame_fin = 32.0
+avance = 9.0
+frame_avance = 11.0
 frames_activos = 3.0
-frame_fin = 30.0
-velocidad = 0.8
-dano = 24.0
+dano = 26.0
 empuje = 9.0
-hitstop = 0.1
-alcance = 3.0
-radio = 0.6
-angulo_arco = 25.0
-avance = 3.0
 estamina = 20.0
+alcance = 2.7
+radio = 0.8
+angulo_arco = 35.0
+hitstop = 0.1
+onda = 0.6
+color_onda = Color(1, 0.72, 0.4, 0.7)
 
-[sub_resource type="Resource" id="l_run"]
+[sub_resource type="Resource" id="a5"]
 script = ExtResource("2_ataque")
 nombre = "Embestida de lanza"
 animacion = &"LanzaSilex_Carrera"
-frame_golpe = 12.0
+frame_golpe = 9.0
+frame_cancelar = 15.0
+frame_fin = 26.0
+avance = 10.0
+frame_avance = 1.0
 frames_activos = 3.0
-frame_fin = 30.0
-velocidad = 1.1
 dano = 22.0
 empuje = 10.0
+estamina = 17.0
+alcance = 2.4
+radio = 0.9
+angulo_arco = 45.0
 hitstop = 0.09
-alcance = 2.6
-radio = 0.7
-angulo_arco = 35.0
-avance = 10.0
-estamina = 18.0
 
-[sub_resource type="Resource" id="l_air"]
+[sub_resource type="Resource" id="a6"]
 script = ExtResource("2_ataque")
 nombre = "Lanza en picado"
 animacion = &"LanzaSilex_Aire"
-frame_golpe = 18.0
+frame_golpe = 10.0
+frame_cancelar = 14.0
+frame_fin = 25.0
 frames_activos = 3.0
-frame_fin = 30.0
 dano = 22.0
 empuje = 4.0
-empuje_vertical = -2.0
-hitstop = 0.1
+estamina = 17.0
 alcance = 1.2
-radio = 0.9
-angulo_arco = 60.0
-estamina = 18.0
+radio = 1.1
+angulo_arco = 120.0
+hitstop = 0.09
+empuje_vertical = -2.0
+cuerpo_entero = true
 
-[sub_resource type="Resource" id="l_rem"]
+[sub_resource type="Resource" id="a7"]
 script = ExtResource("2_ataque")
 nombre = "Molino"
 animacion = &"LanzaSilex_Remate"
-frame_golpe = 23.0
-frames_activos = 3.0
-frame_fin = 35.0
-velocidad = 0.9
-dano = 18.0
-empuje = 8.0
-empuje_vertical = 2.0
-hitstop = 0.08
+frame_golpe = 11.0
+frame_cancelar = 24.0
+frame_fin = 34.0
+frame_segundo_golpe = 19.0
+frames_activos = 2.0
+dano = 13.0
+empuje = 7.0
+estamina = 20.0
 alcance = 0.0
 radio = 2.6
 angulo_arco = 360.0
+hitstop = 0.06
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a8"]
+script = ExtResource("2_ataque")
+nombre = "Empujón de asta"
+animacion = &"LanzaSilex_Asta"
+frame_golpe = 6.0
+frame_cancelar = 11.0
+frame_fin = 20.0
+avance = 5.0
+frame_avance = 4.0
+frames_activos = 3.0
+dano = 6.0
+empuje = 11.0
+estamina = 11.0
+alcance = 1.2
+radio = 1.2
+angulo_arco = 130.0
+rompe = 14.0
+hitstop = 0.06
+
+[sub_resource type="Resource" id="a9"]
+script = ExtResource("2_ataque")
+nombre = "Zancadilla"
+animacion = &"LanzaSilex_Zancadilla"
+frame_golpe = 9.0
+frame_cancelar = 16.0
+frame_fin = 26.0
+avance = 2.0
+frame_avance = 6.0
+frames_activos = 3.0
+dano = 11.0
+empuje = 2.0
+estamina = 14.0
+alcance = 1.7
+radio = 1.4
+angulo_arco = 190.0
+frena = 0.45
+segundos_frena = 2.5
+rompe = 14.0
+hitstop = 0.05
+
+[sub_resource type="Resource" id="a10"]
+script = ExtResource("2_ataque")
+nombre = "Retirada"
+animacion = &"LanzaSilex_Retirada"
+frame_golpe = 6.0
+frame_cancelar = 12.0
+frame_fin = 20.0
+avance = -6.0
+frame_avance = 1.0
+frames_activos = 3.0
+dano = 14.0
+empuje = 6.0
+estamina = 9.0
+alcance = 2.4
+radio = 0.8
+angulo_arco = 45.0
+hitstop = 0.06
+
+[sub_resource type="Resource" id="a11"]
+script = ExtResource("2_ataque")
+nombre = "Salto con pértiga"
+animacion = &"LanzaSilex_Pertiga"
+frame_golpe = 15.0
+frame_cancelar = 22.0
+frame_fin = 32.0
+frames_activos = 3.0
+dano = 27.0
+empuje = 7.0
 estamina = 22.0
+alcance = 2.0
+radio = 1.2
+angulo_arco = 90.0
+hitstop = 0.1
+avance = 10.0
+frame_avance = 4.0
+impulso_vertical = 5.0
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a12"]
+script = ExtResource("2_ataque")
+nombre = "Rueda"
+animacion = &"LanzaSilex_Molinete1"
+frame_golpe = 7.0
+frame_cancelar = 14.0
+frame_fin = 24.0
+frame_segundo_golpe = 11.0
+frames_activos = 2.0
+dano = 5.0
+empuje = 2.0
+estamina = 8.0
+alcance = 0.0
+radio = 2.3
+angulo_arco = 360.0
+hitstop = 0.02
+permite_moverse = true
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a13"]
+script = ExtResource("2_ataque")
+nombre = "Rueda al revés"
+animacion = &"LanzaSilex_Molinete2"
+frame_golpe = 7.0
+frame_cancelar = 14.0
+frame_fin = 24.0
+frame_segundo_golpe = 11.0
+frames_activos = 2.0
+dano = 5.0
+empuje = 2.0
+estamina = 8.0
+alcance = 0.0
+radio = 2.3
+angulo_arco = 360.0
+hitstop = 0.02
+permite_moverse = true
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a14"]
+script = ExtResource("2_ataque")
+nombre = "Gran rueda"
+animacion = &"LanzaSilex_Molinete3"
+frame_golpe = 8.0
+frame_cancelar = 23.0
+frame_fin = 32.0
+frame_segundo_golpe = 13.0
+golpes_extra = PackedFloat32Array(18)
+frames_activos = 2.0
+dano = 5.5
+empuje = 5.0
+estamina = 12.0
+alcance = 0.0
+radio = 2.4
+angulo_arco = 360.0
+hitstop = 0.04
+permite_moverse = true
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a15"]
+script = ExtResource("2_ataque")
+nombre = "Molino"
+animacion = &"LanzaSilex_Remate"
+frame_golpe = 11.0
+frame_cancelar = 24.0
+frame_fin = 34.0
+frame_segundo_golpe = 19.0
+frames_activos = 2.0
+dano = 14.0
+empuje = 8.0
+estamina = 24.0
+alcance = 0.0
+radio = 2.7
+angulo_arco = 360.0
+hitstop = 0.07
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a16"]
+script = ExtResource("2_ataque")
+nombre = "Lluvia de puntas"
+animacion = &"LanzaSilex_Lluvia"
+frame_golpe = 8.0
+frame_cancelar = 21.0
+frame_fin = 31.0
+frame_segundo_golpe = 12.0
+golpes_extra = PackedFloat32Array(16)
+frames_activos = 2.0
+dano = 8.5
+empuje = 1.0
+estamina = 20.0
+alcance = 1.3
+radio = 1.2
+angulo_arco = 140.0
+hitstop = 0.03
+levita = true
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a17"]
+script = ExtResource("2_ataque")
+nombre = "Ráfaga de puntas"
+animacion = &"LanzaSilex_Rafaga"
+frame_golpe = 8.0
+frame_cancelar = 29.0
+frame_fin = 37.0
+frame_segundo_golpe = 11.0
+golpes_extra = PackedFloat32Array(14, 17, 22)
+avance = 3.0
+frame_avance = 5.0
+frames_activos = 2.0
+dano = 7.0
+empuje = 2.0
+estamina = 24.0
+alcance = 2.3
+radio = 0.8
+angulo_arco = 45.0
+hitstop = 0.03
+
+[sub_resource type="Resource" id="a18"]
+script = ExtResource("2_ataque")
+nombre = "Punta firme"
+animacion = &"LanzaSilex_Falange1"
+frame_golpe = 13.0
+frame_cancelar = 20.0
+frame_fin = 29.0
+avance = 3.0
+frame_avance = 11.0
+frames_activos = 3.0
+dano = 16.0
+empuje = 5.0
+estamina = 11.0
+alcance = 2.4
+radio = 0.8
+angulo_arco = 40.0
+protege = 0.5
+hitstop = 0.06
+
+[sub_resource type="Resource" id="a19"]
+script = ExtResource("2_ataque")
+nombre = "Punta de hombro"
+animacion = &"LanzaSilex_Falange2"
+frame_golpe = 14.0
+frame_cancelar = 22.0
+frame_fin = 32.0
+avance = 4.0
+frame_avance = 11.0
+frames_activos = 3.0
+dano = 21.0
+empuje = 7.0
+estamina = 14.0
+alcance = 2.4
+radio = 0.8
+angulo_arco = 40.0
+protege = 0.5
+hitstop = 0.08
+
+[sub_resource type="Resource" id="a20"]
+script = ExtResource("2_ataque")
+nombre = "Romper filas"
+animacion = &"LanzaSilex_FalangePesado"
+frame_golpe = 23.0
+frame_cancelar = 33.0
+frame_fin = 45.0
+avance = 11.0
+frame_avance = 20.0
+frames_activos = 3.0
+dano = 46.0
+empuje = 13.0
+estamina = 32.0
+alcance = 2.8
+radio = 0.9
+angulo_arco = 40.0
+protege = 0.6
+hitstop = 0.14
+onda = 0.8
+color_onda = Color(1, 0.72, 0.4, 0.7)
+
+[sub_resource type="Resource" id="mj1"]
+script = ExtResource("5_mejora")
+nivel = 10
+nombre = "Retirada"
+descripcion = "Tras esquivar, clic: saltas hacia atrás y dejas la punta puesta."
+ranura = "esquiva"
+ataque = SubResource("a10")
+
+[sub_resource type="Resource" id="mj2"]
+script = ExtResource("5_mejora")
+nivel = 20
+nombre = "Pértiga"
+descripcion = "Clavas la lanza, saltas por encima y caes con la punta por delante."
+ranura = "corriendo"
+ataque = SubResource("a11")
+
+[sub_resource type="Resource" id="mj3"]
+script = ExtResource("5_mejora")
+nivel = 25
+nombre = "Molinete"
+descripcion = "La lanza no para de girar a tu alrededor y puedes andar mientras tanto. Mantiene lejos a los grupos."
+ranura = "estilo"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a12"), SubResource("a13"), SubResource("a14")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a15")])
+
+[sub_resource type="Resource" id="mj4"]
+script = ExtResource("5_mejora")
+nivel = 30
+nombre = "Lluvia de puntas"
+descripcion = "Te quedas un instante en el aire y das tres lanzazos hacia abajo."
+ranura = "aereo"
+ataque = SubResource("a16")
+
+[sub_resource type="Resource" id="mj5"]
+script = ExtResource("5_mejora")
+nivel = 40
+nombre = "Ráfaga"
+descripcion = "Cuatro puntas rápidas y una a fondo."
+ranura = "pesado"
+ataque = SubResource("a17")
+
+[sub_resource type="Resource" id="mj6"]
+script = ExtResource("5_mejora")
+nivel = 50
+nombre = "Falange"
+descripcion = "Plantado en el suelo: golpes lentos y fuertes que paran la mitad del daño de frente mientras los das."
+ranura = "estilo"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a18"), SubResource("a19")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a20")])
+
+[sub_resource type="Resource" id="maestria"]
+script = ExtResource("4_maestria")
+desbloqueos = Array[ExtResource("5_mejora")]([SubResource("mj1"), SubResource("mj2"), SubResource("mj3"), SubResource("mj4"), SubResource("mj5"), SubResource("mj6")])
 
 [resource]
 script = ExtResource("1_arma")
@@ -135,8 +452,18 @@ estamina_por_dano = 0.9
 ventana_parada = 0.2
 aturdimiento_parada = 1.2
 multiplicador_critico = 3.0
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("l_l1"), SubResource("l_l2"), SubResource("l_l3")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("l_p1")])
-ataque_corriendo = SubResource("l_run")
-ataque_aereo = SubResource("l_air")
-remate = SubResource("l_rem")
+anim_reposo = &"LanzaSilex_Reposo"
+anim_bloqueo = &"LanzaSilex_Bloqueo"
+anim_parada = &"LanzaSilex_Parada"
+estela = true
+estela_dentro = Vector3(0, 1.5, 0)
+estela_fuera = Vector3(0, 2.5, 0)
+estela_color = Color(1, 0.9, 0.72, 0.4)
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a1"), SubResource("a2"), SubResource("a3")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a4")])
+ataque_corriendo = SubResource("a5")
+ataque_aereo = SubResource("a6")
+remate = SubResource("a7")
+ataque_bloqueo = SubResource("a8")
+ataque_bloqueo_pesado = SubResource("a9")
+maestria = SubResource("maestria")

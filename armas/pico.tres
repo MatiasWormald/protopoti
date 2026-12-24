@@ -3,108 +3,450 @@
 [ext_resource type="Script" path="res://armas/datos_arma.gd" id="1_arma"]
 [ext_resource type="Script" path="res://armas/datos_ataque.gd" id="2_ataque"]
 [ext_resource type="PackedScene" path="res://armas/modelos/pico.tscn" id="3_modelo"]
+[ext_resource type="Script" path="res://armas/maestria.gd" id="4_maestria"]
+[ext_resource type="Script" path="res://armas/mejora_maestria.gd" id="5_mejora"]
 
-[sub_resource type="Resource" id="p_l1"]
+[sub_resource type="Resource" id="a1"]
 script = ExtResource("2_ataque")
 nombre = "Picotazo"
 animacion = &"Pico_Golpe1"
-frame_golpe = 18.0
+frame_golpe = 13.0
+frame_cancelar = 21.0
+frame_fin = 33.0
+avance = 3.0
+frame_avance = 10.0
 frames_activos = 3.0
-frame_fin = 30.0
-velocidad = 0.9
-dano = 15.0
+dano = 17.0
 empuje = 5.0
-hitstop = 0.08
-alcance = 1.3
-radio = 0.8
-angulo_arco = 70.0
-avance = 1.5
 estamina = 12.0
+alcance = 1.4
+radio = 1.0
+angulo_arco = 90.0
+hitstop = 0.09
 
-[sub_resource type="Resource" id="p_l2"]
+[sub_resource type="Resource" id="a2"]
 script = ExtResource("2_ataque")
-nombre = "Picotazo doble"
+nombre = "Picotazo cruzado"
 animacion = &"Pico_Golpe2"
-frame_golpe = 18.0
+frame_golpe = 13.0
+frame_cancelar = 21.0
+frame_fin = 33.0
+avance = 3.0
+frame_avance = 10.0
 frames_activos = 3.0
-frame_fin = 30.0
-velocidad = 0.95
 dano = 18.0
 empuje = 6.0
+estamina = 12.0
+alcance = 1.4
+radio = 1.0
+angulo_arco = 90.0
 hitstop = 0.09
-alcance = 1.3
-radio = 0.8
-angulo_arco = 70.0
-avance = 1.5
-estamina = 13.0
 
-[sub_resource type="Resource" id="p_p1"]
+[sub_resource type="Resource" id="a3"]
 script = ExtResource("2_ataque")
 nombre = "Golpe de cantero"
 animacion = &"Pico_Pesado"
-frame_golpe = 18.0
+frame_golpe = 20.0
+frame_cancelar = 29.0
+frame_fin = 42.0
+avance = 5.0
+frame_avance = 15.0
 frames_activos = 3.0
-frame_fin = 30.0
-velocidad = 0.6
-dano = 34.0
-empuje = 4.0
+dano = 37.0
+empuje = 5.0
+estamina = 26.0
+alcance = 1.5
+radio = 1.1
+angulo_arco = 80.0
 empuje_vertical = 3.0
 hitstop = 0.14
-alcance = 1.4
-radio = 0.9
-angulo_arco = 60.0
-avance = 2.0
-estamina = 26.0
+cuerpo_entero = true
 
-[sub_resource type="Resource" id="p_run"]
+[sub_resource type="Resource" id="a4"]
 script = ExtResource("2_ataque")
-nombre = "Carga de minero"
+nombre = "Arranque"
 animacion = &"Pico_Carrera"
-frame_golpe = 12.0
+frame_golpe = 11.0
+frame_cancelar = 19.0
+frame_fin = 31.0
+avance = 8.0
+frame_avance = 1.0
 frames_activos = 3.0
-frame_fin = 30.0
-velocidad = 1.0
-dano = 18.0
-empuje = 8.0
-hitstop = 0.08
-alcance = 1.4
-radio = 1.0
-angulo_arco = 110.0
-avance = 7.0
+dano = 23.0
+empuje = 5.0
 estamina = 18.0
+alcance = 1.5
+radio = 1.1
+angulo_arco = 110.0
+empuje_vertical = 5.0
+hitstop = 0.09
 
-[sub_resource type="Resource" id="p_air"]
+[sub_resource type="Resource" id="a5"]
 script = ExtResource("2_ataque")
 nombre = "Clavada"
 animacion = &"Pico_Aire"
-frame_golpe = 18.0
+frame_golpe = 11.0
+frame_cancelar = 16.0
+frame_fin = 28.0
 frames_activos = 3.0
-frame_fin = 30.0
 dano = 26.0
 empuje = 3.0
+estamina = 19.0
+alcance = 0.8
+radio = 1.4
+angulo_arco = 360.0
 empuje_vertical = -2.0
 hitstop = 0.12
-alcance = 0.8
-radio = 1.3
-angulo_arco = 360.0
-estamina = 20.0
+cuerpo_entero = true
 
-[sub_resource type="Resource" id="p_rem"]
+[sub_resource type="Resource" id="a6"]
 script = ExtResource("2_ataque")
 nombre = "Rompepiedras"
 animacion = &"Pico_Remate"
 frame_golpe = 18.0
+frame_cancelar = 27.0
+frame_fin = 40.0
+avance = 3.0
+frame_avance = 14.0
 frames_activos = 3.0
-frame_fin = 30.0
-velocidad = 0.7
-dano = 30.0
+dano = 33.0
 empuje = 12.0
+estamina = 24.0
+alcance = 1.5
+radio = 1.2
+angulo_arco = 100.0
 hitstop = 0.14
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a7"]
+script = ExtResource("2_ataque")
+nombre = "Empujón de mango"
+animacion = &"Pico_Mango"
+frame_golpe = 7.0
+frame_cancelar = 13.0
+frame_fin = 22.0
+avance = 5.0
+frame_avance = 4.0
+frames_activos = 3.0
+dano = 8.0
+empuje = 10.0
+estamina = 12.0
+alcance = 1.2
+radio = 1.1
+angulo_arco = 130.0
+rompe = 26.0
+hitstop = 0.07
+
+[sub_resource type="Resource" id="a8"]
+script = ExtResource("2_ataque")
+nombre = "Gancho"
+animacion = &"Pico_Gancho"
+frame_golpe = 12.0
+frame_cancelar = 21.0
+frame_fin = 32.0
+frames_activos = 3.0
+dano = 14.0
+empuje = -8.0
+estamina = 16.0
+alcance = 1.8
+radio = 1.2
+angulo_arco = 90.0
+rompe = 10.0
+hitstop = 0.08
+
+[sub_resource type="Resource" id="a9"]
+script = ExtResource("2_ataque")
+nombre = "Sismo"
+animacion = &"Pico_Sismo"
+frame_golpe = 19.0
+frame_cancelar = 30.0
+frame_fin = 42.0
+avance = 5.0
+frame_avance = 10.0
+frames_activos = 3.0
+dano = 24.0
+empuje = 6.0
+estamina = 28.0
+alcance = 1.3
+radio = 1.1
+angulo_arco = 120.0
+hitstop = 0.14
+dano_estallido = 13.0
+radio_estallido = 3.2
+empuje_estallido = 7.0
+espera = 5.0
+onda = 3.2
+onda_por_el_suelo = true
+color_onda = Color(1, 0.72, 0.4, 0.7)
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a10"]
+script = ExtResource("2_ataque")
+nombre = "Vagoneta"
+animacion = &"Pico_Vagoneta"
+frame_golpe = 5.0
+frame_cancelar = 19.0
+frame_fin = 26.0
+frame_segundo_golpe = 17.0
+frames_activos = 15.0
+frame_avance = 3.0
+dano = 13.0
+empuje = 9.0
+estamina = 20.0
+alcance = 1.0
+radio = 1.2
+angulo_arco = 160.0
+embestida = 10.0
+protege = 0.5
+espera = 4.0
+hitstop = 0.06
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a11"]
+script = ExtResource("2_ataque")
+nombre = "De derecha"
+animacion = &"Pico_Cantero1"
+frame_golpe = 9.0
+frame_cancelar = 16.0
+frame_fin = 27.0
+avance = 3.0
+frame_avance = 6.0
+frames_activos = 3.0
+dano = 13.0
+empuje = 4.0
+estamina = 10.0
+alcance = 1.4
+radio = 1.2
+angulo_arco = 160.0
+hitstop = 0.06
+
+[sub_resource type="Resource" id="a12"]
+script = ExtResource("2_ataque")
+nombre = "De izquierda"
+animacion = &"Pico_Cantero2"
+frame_golpe = 9.0
+frame_cancelar = 16.0
+frame_fin = 27.0
+avance = 3.0
+frame_avance = 6.0
+frames_activos = 3.0
+dano = 13.0
+empuje = 4.0
+estamina = 10.0
+alcance = 1.4
+radio = 1.2
+angulo_arco = 160.0
+hitstop = 0.06
+
+[sub_resource type="Resource" id="a13"]
+script = ExtResource("2_ataque")
+nombre = "Desde arriba"
+animacion = &"Pico_Cantero3"
+frame_golpe = 13.0
+frame_cancelar = 22.0
+frame_fin = 34.0
+avance = 4.0
+frame_avance = 9.0
+frames_activos = 3.0
+dano = 19.0
+empuje = 7.0
+estamina = 14.0
+alcance = 1.4
+radio = 1.1
+angulo_arco = 100.0
+hitstop = 0.1
+
+[sub_resource type="Resource" id="a14"]
+script = ExtResource("2_ataque")
+nombre = "Dos vueltas"
+animacion = &"Pico_CanteroPesado"
+frame_golpe = 12.0
+frame_cancelar = 28.0
+frame_fin = 40.0
+frame_segundo_golpe = 20.0
+frames_activos = 2.0
+dano = 18.0
+empuje = 8.0
+estamina = 28.0
+alcance = 0.0
+radio = 2.1
+angulo_arco = 360.0
+hitstop = 0.08
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a15"]
+script = ExtResource("2_ataque")
+nombre = "Derrumbe"
+animacion = &"Pico_Derrumbe"
+frame_golpe = 13.0
+frame_cancelar = 20.0
+frame_fin = 32.0
+frames_activos = 3.0
+dano = 23.0
+empuje = 4.0
+estamina = 23.0
+alcance = 0.9
+radio = 1.4
+angulo_arco = 360.0
+hitstop = 0.14
+dano_estallido = 11.0
+radio_estallido = 2.8
+empuje_estallido = 6.0
+impulso_vertical = 3.0
+espera = 5.0
+onda = 2.8
+onda_por_el_suelo = true
+color_onda = Color(1, 0.72, 0.4, 0.7)
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a16"]
+script = ExtResource("2_ataque")
+nombre = "Seguir la veta"
+animacion = &"Pico_Veta"
+frame_golpe = 9.0
+frame_cancelar = 26.0
+frame_fin = 37.0
+frame_segundo_golpe = 14.0
+golpes_extra = PackedFloat32Array(19)
+avance = 3.0
+frame_avance = 6.0
+frames_activos = 2.0
+dano = 14.0
+empuje = 3.0
+estamina = 24.0
 alcance = 1.4
 radio = 1.0
 angulo_arco = 90.0
-avance = 2.5
-estamina = 24.0
+hitstop = 0.07
+
+[sub_resource type="Resource" id="a17"]
+script = ExtResource("2_ataque")
+nombre = "Primer temblor"
+animacion = &"Pico_Terremoto1"
+frame_golpe = 17.0
+frame_cancelar = 26.0
+frame_fin = 39.0
+avance = 4.0
+frame_avance = 13.0
+frames_activos = 3.0
+dano = 16.0
+empuje = 5.0
+estamina = 16.0
+alcance = 1.4
+radio = 1.1
+angulo_arco = 100.0
+hitstop = 0.12
+dano_estallido = 6.0
+radio_estallido = 2.4
+empuje_estallido = 4.0
+onda = 2.4
+onda_por_el_suelo = true
+color_onda = Color(1, 0.72, 0.4, 0.7)
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a18"]
+script = ExtResource("2_ataque")
+nombre = "Segundo temblor"
+animacion = &"Pico_Terremoto2"
+frame_golpe = 17.0
+frame_cancelar = 28.0
+frame_fin = 42.0
+avance = 4.0
+frame_avance = 8.0
+frames_activos = 3.0
+dano = 20.0
+empuje = 7.0
+estamina = 19.0
+alcance = 1.4
+radio = 1.1
+angulo_arco = 100.0
+hitstop = 0.14
+dano_estallido = 8.0
+radio_estallido = 2.8
+empuje_estallido = 6.0
+onda = 2.8
+onda_por_el_suelo = true
+color_onda = Color(1, 0.72, 0.4, 0.7)
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="a19"]
+script = ExtResource("2_ataque")
+nombre = "Terremoto"
+animacion = &"Pico_TerremotoPesado"
+frame_golpe = 25.0
+frame_cancelar = 38.0
+frame_fin = 53.0
+avance = 7.0
+frame_avance = 16.0
+frames_activos = 3.0
+dano = 40.0
+empuje = 9.0
+estamina = 38.0
+alcance = 1.5
+radio = 1.2
+angulo_arco = 120.0
+hitstop = 0.18
+dano_estallido = 16.0
+radio_estallido = 3.6
+empuje_estallido = 9.0
+onda = 3.6
+onda_por_el_suelo = true
+color_onda = Color(1, 0.72, 0.4, 0.7)
+cuerpo_entero = true
+
+[sub_resource type="Resource" id="mj1"]
+script = ExtResource("5_mejora")
+nivel = 10
+nombre = "Sismo"
+descripcion = "Saltas y revientas el suelo: golpea a todos los que estén cerca."
+ranura = "pesado"
+ataque = SubResource("a9")
+
+[sub_resource type="Resource" id="mj2"]
+script = ExtResource("5_mejora")
+nivel = 20
+nombre = "Vagoneta"
+descripcion = "Cargas con el pico por delante y acabas con un tirón hacia arriba. Paras la mitad del daño de frente."
+ranura = "corriendo"
+ataque = SubResource("a10")
+
+[sub_resource type="Resource" id="mj3"]
+script = ExtResource("5_mejora")
+nivel = 25
+nombre = "Cantero"
+descripcion = "De lado a lado, sin parar el pico. Más rápido y más ancho, con menos daño por golpe."
+ranura = "estilo"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a11"), SubResource("a12"), SubResource("a13")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a14")])
+
+[sub_resource type="Resource" id="mj4"]
+script = ExtResource("5_mejora")
+nivel = 30
+nombre = "Derrumbe"
+descripcion = "Una voltereta en el aire y el pico cae con todo el peso. Golpea también alrededor."
+ranura = "aereo"
+ataque = SubResource("a15")
+
+[sub_resource type="Resource" id="mj5"]
+script = ExtResource("5_mejora")
+nivel = 40
+nombre = "Veta"
+descripcion = "Tres picotazos seguidos en el mismo sitio en lugar de uno enorme."
+ranura = "remate"
+ataque = SubResource("a16")
+
+[sub_resource type="Resource" id="mj6"]
+script = ExtResource("5_mejora")
+nivel = 50
+nombre = "Terremoto"
+descripcion = "Lentísimo y brutal: cada golpe hace temblar el suelo a tu alrededor."
+ranura = "estilo"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a17"), SubResource("a18")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a19")])
+
+[sub_resource type="Resource" id="maestria"]
+script = ExtResource("4_maestria")
+desbloqueos = Array[ExtResource("5_mejora")]([SubResource("mj1"), SubResource("mj2"), SubResource("mj3"), SubResource("mj4"), SubResource("mj5"), SubResource("mj6")])
 
 [resource]
 script = ExtResource("1_arma")
@@ -119,8 +461,18 @@ estamina_por_dano = 0.7
 ventana_parada = 0.15
 aturdimiento_parada = 1.8
 multiplicador_critico = 2.2
-combo_ligero = Array[ExtResource("2_ataque")]([SubResource("p_l1"), SubResource("p_l2")])
-combo_pesado = Array[ExtResource("2_ataque")]([SubResource("p_p1")])
-ataque_corriendo = SubResource("p_run")
-ataque_aereo = SubResource("p_air")
-remate = SubResource("p_rem")
+anim_reposo = &"Pico_Reposo"
+anim_bloqueo = &"Pico_Bloqueo"
+anim_parada = &"Pico_Parada"
+estela = true
+estela_dentro = Vector3(0.08, 1.3, 0)
+estela_fuera = Vector3(0.55, 1.12, 0)
+estela_color = Color(1, 0.86, 0.66, 0.4)
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("a1"), SubResource("a2")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("a3")])
+ataque_corriendo = SubResource("a4")
+ataque_aereo = SubResource("a5")
+remate = SubResource("a6")
+ataque_bloqueo = SubResource("a7")
+ataque_bloqueo_pesado = SubResource("a8")
+maestria = SubResource("maestria")

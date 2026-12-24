@@ -5,7 +5,7 @@ extends RefCounted
 
 
 ## Golpea a todos los enemigos a menos de `radio` metros. Devuelve a cuántos.
-static func soltar(jugador, arma: DatosArma, centro: Vector3, radio: float, dano: float, empuje: float, alza: float, color: Color) -> int:
+static func soltar(jugador, arma: DatosArma, centro: Vector3, radio: float, dano: float, empuje: float, alza: float, color: Color, atk: DatosAtaque = null) -> int:
 	var cuantos := 0
 	var critico := false
 	for nodo in Punteria.blancos(jugador.get_tree()):
@@ -25,6 +25,7 @@ static func soltar(jugador, arma: DatosArma, centro: Vector3, radio: float, dano
 			critico = true
 		# Un golpe a muchos no enseña tanto como un golpe a cada uno.
 		jugador.dominio.ganar(arma, 1.0 if cuantos == 0 else 0.25)
+		jugador._dar_efectos(e, atk)
 		e.call("recibir_dano", total, fuera.normalized() * empuje + Vector3.UP * alza, jugador)
 		cuantos += 1
 	var escena: Node = jugador._escena_actual()

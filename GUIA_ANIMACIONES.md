@@ -39,16 +39,14 @@ El hueso `Arma.R` inclina el arma dentro del puño.
 
 ## Marcas GOLPE y FIN
 
-Las armas básicas llevan marcas en cada golpe:
+Todos los golpes llevan marcas:
 
-- **GOLPE**: el fotograma en que hace daño. **GOLPE 2**: el segundo impacto, si lo hay.
-- **ENCADENA**: desde aquí ya puede salir el siguiente golpe (solo el hacha la lleva).
+- **GOLPE**: el fotograma en que hace daño. **GOLPE 2**, **GOLPE 3**...: los siguientes, si los hay.
+- **ENCADENA**: desde aquí ya puede salir el siguiente golpe.
 - **FIN**: cuándo termina el ataque. Lo que haya después no se ve.
 
 Si cambias el momento del impacto, mueve la marca: al exportar se corrige sola en el
 `.tres` del arma. Para estos datos manda Blender, así que no los cambies en Godot.
-Las armas Thule no tienen marcas: ahí se cambian `frame_golpe` y `frame_fin` en el `.tres`.
-Si las añades con esos nombres exactos, también funcionan.
 
 El juego acelera o frena cada golpe con `velocidad` en el `.tres`, por eso puede verse
 a otro ritmo que en Blender.
@@ -62,12 +60,12 @@ a otro ritmo que en Blender.
 En `Armas basicas` el modelo del arma es solo una referencia: cambiarlo ahí no cambia
 el del juego.
 
-## Cómo están hechas las del personaje, el hacha y el escudo
+## Cómo están hechas
 
-Son el modelo a seguir para las demás armas. Se crearon por poses con los scripts de
-`modelos_fuente/personaje/` (fuera del repositorio):
+Se crearon por poses con los scripts de `modelos_fuente/personaje/` (fuera del repositorio):
 
 - `animar_personaje.py`: los movimientos. `animar_hacha.py`: los 21 golpes, la guardia y la parada.
+- `animar_armas.py` y `poses_<arma>.py`: las demás armas. `vocabulario.py`: los cuerpos que se repiten (cargar, golpear, clavar) y los pasos.
 - `animar_escudo.py`: todo lo del escudo. Se hace con la derecha y saca solo el espejo de la izquierda.
 - `animador.py`: la herramienta. Reparte el movimiento (cadera, pecho, brazo, arma), clava los pies,
   dobla codos y rodillas y pone el filo por delante al cortar.
@@ -77,9 +75,10 @@ vuelta lenta. **Para ajustar un golpe, dime qué cambiar** o edítalo en Blender
 Si lo editas a mano, no vuelvas a pasar el script: lo perderías. Llevan bastantes claves, porque
 el movimiento es rico; para rehacer uno, borra las intermedias y quédate con las poses principales.
 
-Lo que las hace cómodas de ver, y conviene copiar en otras armas:
+Lo que las hace cómodas de ver:
 
-- El impacto llega pronto (0,4 s en el primer golpe) y casi todo el tiempo va en el seguimiento.
+- **Esfuerzo:** antes de pegar, la cadera baja y el pecho se retuerce mucho; al pegar, el peso pasa a la pierna de delante y se levanta el talón de atrás.
+- El impacto llega pronto (0,2 a 0,4 s en los golpes ligeros) y casi todo el tiempo va en el seguimiento.
 - La cadera se mueve antes que el brazo, y la cabeza sigue mirando al frente.
 - El final de un golpe es el principio del siguiente.
 - Los pasos avanzan justo lo que avanza el personaje. Si cambias la zancada de `Caminar`, `Trotar` o
@@ -90,14 +89,19 @@ En el `.tres`, `frame_avance` dice cuándo empieza el empujón del golpe (que co
 
 ## Lista de animaciones
 
-Espada, lanza de sílex y pico siguen siendo copias de las tres antiguas.
+Todas tienen `Reposo`, `Caminar`, `Trotar`, `Correr`, `Bloqueo` y `Parada` (el hacha usa los pasos del personaje).
 
 - **Hacha:** `Golpe1-3`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`. Maestría:
   `Rompesuelos`, `SaltoPartidor`, `DobleGiro`, `TajoLargo`, `Vendaval1-3`,
   `VendavalPesado`, `Verdugo1-2`, `VerdugoPesado`. Defensa: `Bloqueo`, `Parada`, `Mango` y `Enganche` (F + clic).
-- **Espada:** `Golpe1-4`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`.
-- **LanzaSilex:** `Golpe1-3`, `Pesado`, `Carrera`, `Aire`, `Remate`.
-- **Pico:** `Golpe1-2`, `Pesado`, `Carrera`, `Aire`, `Remate`.
+- **Espada:** `Golpe1-4`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`, `Pomo`, `Barrido`, `Contra`, `PasoFugaz`, `MediaLuna`, `Tormenta`, `Danza1-3`, `Duelo1-2`, `DueloPesado`.
+- **LanzaSilex:** `Golpe1-3`, `Pesado`, `Carrera`, `Aire`, `Remate`, `Asta`, `Zancadilla`, `Pertiga`, `Retirada`, `Rafaga`, `Lluvia`, `Molinete1-3`, `Falange1-2`, `FalangePesado`.
+- **Pico:** `Golpe1-2`, `Pesado`, `Carrera`, `Aire`, `Remate`, `Mango`, `Gancho`, `Sismo`, `Vagoneta`, `Derrumbe`, `Veta`, `Cantero1-3`, `CanteroPesado`, `Terremoto1-2`, `TerremotoPesado`.
+- **Lanza** (polar): `Golpe1-3`, `Pesado`, `Carrera`, `Aire`, `Asta`, `Barrido`, `Empalar`, `Contra`, `Rompehielos`, `Hundir`, `Muro1-2`, `MuroPesado`, `Ventisca1-2`, `VentiscaPesado`.
+- **Arpon:** `Golpe1-3`, `Carrera`, `Aire`, `Asta`, `Enganche`, `Deslizar`, `Retirada`, `Contra`, `Picado`, `Caza1-3`, `Marea1-3`; y `Lanzar`, `Tirar`, `Arpon_Apuntar`, `Arpon_Espera`. En su `.blend` hay dos colecciones: «en la mano» y «al lanzar».
+- **Cuchillo:** `Golpe1-3`, `Pesado`, `Esquiva` (a la carrera), `Aire`, `Finta`, `Tendon`, `Sombra`, `Torbellino`, `Contra`, `Sangrar`, `Rafaga1-3`, `RafagaPesado`, `Acecho1-2`, `AcechoPesado`.
+- **Arco:** `Rapido`, `Cargado`, `Culatazo`, `SaltoAtras`, `Aire`, `Carrera`, `Esquiva`, `Pesada`, `Abanico`, `AbanicoPesado`, `Rafaga`.
+- **Tambor:** `Golpe1-3`, `Pesado`, `Canal`, `Marco`, `Calma`, `Marcha`, `Trueno`, `Eco`, `Latido`, `Ritmo1-4`, `RitmoPesado`, `Llamada1-2`, `LlamadaPesado`.
 - **Escudo** (mano derecha) y **EscudoI** (izquierda): `Lanzar`, `Pesado`, `Atrapar`, `Espera`, `Reposo`,
   `Bloqueo`, `Parada`, `Empujon` y `Represalia` (F + clic), `Embestida`, `Meteoro`, `Onda`, `Orbita`, `Gemelos`,
   `Melee1-3`, `Respuesta`. Si retocas una, haz lo mismo en la otra mano. En las que lanzan, GOLPE es cuando

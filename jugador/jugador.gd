@@ -258,6 +258,9 @@ var _esperas: Dictionary[DatosAtaque, float] = {}
 var _doble_salto := false
 ## Segundos que quedan para que un clic cuente como respuesta a una esquiva.
 var _t_tras_esquiva := 0.0
+## Lo mismo tras una parada (ataque_contra).
+var _t_tras_parada := 0.0
+const TRAS_PARADA := 1.3
 const TRAS_ESQUIVA := 0.35
 ## Clic hecho a mitad de la esquiva: sale al terminarla.
 var _clic_esquiva := ""
@@ -275,7 +278,14 @@ var _t_tiron := 0.0
 var _atravesados: Array[Node] = []
 ## El ataque actual ya soltó su proyectil o su onda.
 var disparado := false
-var _segundo_dado := false
+## Golpes que lleva dados el movimiento de ahora (los hay de varios).
+var _golpes_dados := 0
+var _en_el_suelo := false
+## Altura del centro del jugador sobre el suelo.
+const ALTURA_CENTRO := 1.5
+## Grados que se abre la cámara al dar un golpe con todas las fuerzas.
+const PATADA_FOV := 4.0
+var _patada_fov := 0.0
 ## Segundos que lleva el ataque actual.
 var _t_ataque := 0.0
 var velocidad_avance := Vector3.ZERO
@@ -786,6 +796,7 @@ func _physics_process(delta: float) -> void:
 	# -----------------------------------------------------
 
 	_t_tras_esquiva = maxf(_t_tras_esquiva - delta, 0.0)
+	_t_tras_parada = maxf(_t_tras_parada - delta, 0.0)
 	for golpe: DatosAtaque in _esperas.keys():
 		_esperas[golpe] -= delta
 		if _esperas[golpe] <= 0.0:
@@ -859,6 +870,10 @@ func _solicitar_ataque(tipo: String) -> void:
 		_clic_esquiva = tipo
 		return
 
+	# Justo después de una parada, el clic izquierdo contraataca (si el arma sabe).
+	if tipo == "ligero" and _t_tras_parada > 0.0 and arma.ataque_contra and is_on_floor() and not atacando:
+		tipo = "contra"
+
 	# Con el bloqueo pulsado el clic es otro golpe, también a mitad de un combo.
 	if tipo in ["ligero", "pesado"] and (bloqueando or (Input.is_action_pressed("block") and is_on_floor())):
 		if arma.ataque_bloqueo if tipo == "ligero" else arma.ataque_bloqueo_pesado:
@@ -921,6 +936,9 @@ func _solicitar_ataque(tipo: String) -> void:
 	elif tipo == "bloqueo pesado":
 		atk = arma.ataque_bloqueo_pesado
 
+	elif tipo == "contra":
+		atk = arma.ataque_contra
+
 	atk = _listo(atk)
 	if atk:
 		_iniciar_ataque(atk, nuevo_tipo, 0)
@@ -973,7 +991,7 @@ func _siguiente_ataque(tipo: String) -> Array:
 
 	match tipo_combo:
 
-		"bloqueo", "bloqueo pesado", "esquiva":
+		"bloqueo", "bloqueo pesado", "esquiva", "contra":
 			# Tras apartar al enemigo se entra en el combo por su segundo golpe.
 			if tipo == "ligero" and not arma.combo_ligero.is_empty():
 				var cual := mini(1, arma.combo_ligero.size() - 1)
@@ -1048,6 +1066,7 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 			escudo_visual.visible = false
 	_extra_golpe = 0.0
 	_t_tras_esquiva = 0.0
+	_t_tras_parada = 0.0
 	lanza_escudo.al_empezar(atk)
 
 	atacando = true
@@ -1061,7 +1080,8 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 	golpeados.clear()
 	ventana_cerrada = false
 	disparado = false
-	_segundo_dado = false
+	_golpes_dados = 1
+	_en_el_suelo = false
 
 	afk_reproduciendo = false
 	tiempo_quieto = 0.0
@@ -1107,8 +1127,11 @@ func _avanzar(atk: DatosAtaque, hacia: Vector3) -> void:
 	if hacia == Vector3.ZERO:
 		hacia = _adelante_modelo()
 	# Retrocediendo no hay estocada: te devolvería hacia el enemigo.
-	if atk.avance > 0.0 and direccion_input.dot(hacia) >= -0.3:
+	if atk.avance < 0.0 or (atk.avance > 0.0 and direccion_input.dot(hacia) >= -0.3):
 		velocidad_avance = hacia * atk.avance
+	# Un paso con todo el peso levanta polvo.
+	if is_on_floor() and (atk.avance >= 3.0 or atk.embestida > 0.0 or atk.impulso_vertical > 0.0):
+		Polvo.crear(_escena_actual(), global_position + Vector3.DOWN * ALTURA_CENTRO, 0.6)
 	if atk.impulso_vertical != 0.0:
 		velocity.y = atk.impulso_vertical
 
@@ -1145,6 +1168,15 @@ func _procesar_ataque() -> void:
 			_extra_golpe = atk.dano_por_carga * lanza_escudo.gastar_cargas()
 		if atk.radio_estallido <= 0.0:
 			_soltar_onda(atk)
+		_esfuerzo(atk)
+		if atk.radio_estallido > 0.0 and atk.tiro == "ninguno":
+			_estallar(atk)
+		if atk.recupera > 0.0:
+			estamina = minf(estamina + atk.recupera, estamina_max)
+		if atk.cura > 0.0 and not muerto:
+			vida = minf(vida + atk.cura, vida_max)
+			if hud:
+				hud.set_vida(vida, vida_max)
 		if atk.proyectil:
 			_disparar(atk)
 		elif atk.tiro != "ninguno":
@@ -1153,15 +1185,24 @@ func _procesar_ataque() -> void:
 	if pos >= t_golpe and not ventana_cerrada and atk.tiro == "ninguno" and not atk.proyectil:
 		_aplicar_hitbox()
 
-	if atk.frame_segundo_golpe > 0.0 and not _segundo_dado \
-	and pos >= atk.segundos(atk.frame_segundo_golpe, fps):
-		_segundo_dado = true
+	# Golpes de más dentro del mismo movimiento: vuelven a poder dar a los mismos.
+	var golpes := atk.golpes()
+	if _golpes_dados < golpes.size() and pos >= atk.segundos(golpes[_golpes_dados], fps):
+		_golpes_dados += 1
 		golpeados.clear()
 		_soltar_onda(atk)
-		_aplicar_hitbox()
+		_esfuerzo(atk)
+		if atk.proyectil:
+			_disparar(atk)
+		else:
+			_aplicar_hitbox()
+			if atk.radio_estallido > 0.0:
+				_estallar(atk)
 
 	if pos >= t_activo_fin:
 		ventana_cerrada = true
+	if not _en_el_suelo and disparado and pos <= atk.segundos(golpes[golpes.size() - 1] + 4.0, fps):
+		_mirar_si_da_en_el_suelo(atk)
 
 	# -----------------------------------------------------
 	# ENCADENAR
@@ -1223,19 +1264,58 @@ func _disparar(atk: DatosAtaque) -> void:
 	var hacia := Punteria.punto_de_mira(self, atk.alcance_proyectil) - desde
 	if hacia.length() < 1.0:
 		hacia = _adelante_modelo()
-	var p: Proyectil = atk.proyectil.instantiate()
-	p.jugador = self
-	p.arma = _arma_actual()
-	p.dano = atk.dano
-	p.empuje = atk.empuje
-	p.hitstop = atk.hitstop
-	p.alcance = atk.alcance_proyectil
-	_escena_actual().add_child(p)
-	# Compensar la caída para que llegue adonde apuntas.
-	var t := hacia.length() / atk.velocidad_proyectil
-	hacia += Vector3.UP * 0.5 * p.caida * t * t
-	p.lanzar(desde, hacia, atk.velocidad_proyectil)
-	Red.disparado(atk.proyectil, desde, hacia, atk.velocidad_proyectil)
+	for i in atk.cuantos_proyectiles:
+		var p: Proyectil = atk.proyectil.instantiate()
+		p.jugador = self
+		p.arma = _arma_actual()
+		p.dano = atk.dano
+		p.empuje = atk.empuje
+		p.hitstop = atk.hitstop if i == 0 else 0.0
+		p.alcance = atk.alcance_proyectil
+		p.atraviesa = p.atraviesa or atk.atraviesa
+		p.ataque = atk
+		_escena_actual().add_child(p)
+		var suya := hacia
+		if atk.cuantos_proyectiles > 1:
+			suya = hacia.rotated(Vector3.UP, deg_to_rad(atk.abanico * (float(i) / (atk.cuantos_proyectiles - 1) - 0.5)))
+		# Compensar la caída para que llegue adonde apuntas.
+		var t := suya.length() / atk.velocidad_proyectil
+		suya += Vector3.UP * 0.5 * p.caida * t * t
+		p.lanzar(desde, suya, atk.velocidad_proyectil)
+		Red.disparado(atk.proyectil, desde, suya, atk.velocidad_proyectil)
+
+
+## Lo que se nota de cada golpe aunque no acierte: la cámara acusa el tirón. Cuanto más pesado, más.
+func _esfuerzo(atk: DatosAtaque) -> void:
+	var fuerza := clampf(atk.hitstop * 9.0, 0.12, 1.0)
+	_patada_fov = maxf(_patada_fov, fuerza * PATADA_FOV)
+	if fuerza >= 0.6:
+		agregar_trauma(fuerza * 0.22)
+
+
+## Dónde está la punta del arma, para el polvo y los estallidos.
+func _punta_del_arma() -> Vector3:
+	var arma := _arma_actual()
+	if arma and arma.estela and is_instance_valid(modelo_arma):
+		return modelo_arma.global_transform * arma.estela_fuera
+	return global_position + _adelante_modelo() * 1.4
+
+
+## Si el arma llega al suelo con el golpe, salta tierra ahí (una vez por golpe).
+func _mirar_si_da_en_el_suelo(atk: DatosAtaque) -> void:
+	if not is_on_floor() or atk.proyectil or not _arma_actual().estela:
+		return
+	var punta := _punta_del_arma()
+	if punta.y - (global_position.y - ALTURA_CENTRO) < 0.3:
+		_en_el_suelo = true
+		Polvo.crear(_escena_actual(), punta, clampf(atk.hitstop * 10.0, 0.5, 1.4), true)
+
+
+## Golpe en el sitio donde cae el arma, a todos los que estén cerca.
+func _estallar(atk: DatosAtaque) -> void:
+	var centro := global_position + _adelante_modelo() * atk.alcance + Vector3.DOWN * (ALTURA_CENTRO - 0.1)
+	Estallido.soltar(self, _arma_actual(), centro, atk.radio_estallido, atk.dano_estallido, atk.empuje_estallido, 1.5, atk.color_onda, atk)
+	Polvo.crear(_escena_actual(), centro, 1.6, true)
 
 
 func _soltar_onda(atk: DatosAtaque) -> void:
@@ -1282,12 +1362,20 @@ func _aplicar_hitbox() -> void:
 	# global_position es el centro de la cápsula del jugador (altura del pecho).
 	var centro := global_position + adelante * atk.alcance
 
-	var esfera := SphereShape3D.new()
-	esfera.radius = atk.radio
-
 	var consulta := PhysicsShapeQueryParameters3D.new()
-	consulta.shape = esfera
-	consulta.transform = Transform3D(Basis.IDENTITY, centro)
+	var hueco := atk.alcance - atk.radio
+	if hueco > 0.1:
+		# Golpes largos: desde tu cuerpo hasta la punta, para no fallar a quien tienes pegado.
+		var tubo := CapsuleShape3D.new()
+		tubo.radius = atk.radio
+		tubo.height = hueco + atk.radio * 2.0
+		consulta.shape = tubo
+		consulta.transform = Transform3D(Basis(adelante.cross(Vector3.UP), adelante, Vector3.UP), global_position + adelante * (atk.radio + hueco * 0.5))
+	else:
+		var esfera := SphereShape3D.new()
+		esfera.radius = atk.radio
+		consulta.shape = esfera
+		consulta.transform = Transform3D(Basis.IDENTITY, centro)
 	consulta.exclude = [get_rid()]
 	consulta.collide_with_areas = true
 
@@ -1334,8 +1422,11 @@ func _aplicar_hitbox() -> void:
 		if atk.embestida > 0.0 and objetivo is Enemigo:
 			_atravesados.append(objetivo)
 			add_collision_exception_with(objetivo)
+		_dar_efectos(objetivo, atk)
 		objetivo.call("recibir_dano", dano_final, fuerza, self)
 		impacto = true
+		if atk.embestida > 0.0 and atk.frame_segundo_golpe > 0.0 and objetivo is Enemigo:
+			_llevarse(objetivo, atk)
 
 	if critico:
 		if hud:
@@ -1349,6 +1440,24 @@ func _aplicar_hitbox() -> void:
 
 
 ## Congela el tiempo un instante. Si llegan dos seguidos, solo el más reciente lo restaura.
+## Embestidas con remate: el enemigo va por delante hasta el segundo golpe. A los más pesados cuesta más moverlos.
+func _llevarse(e: Enemigo, atk: DatosAtaque) -> void:
+	var falta := atk.segundos(atk.frame_segundo_golpe, _arma_actual().fps_animacion) - animation_player.current_animation_position
+	if falta < 0.1 or e.muerto:
+		return
+	var delante := _adelante_modelo()
+	var sitio := (global_position + delante * 1.3 - e.global_position)
+	sitio.y = 0.0
+	var impulso := (delante * atk.embestida + sitio / falta).limit_length(atk.embestida * 1.3) * (1.0 - e.resistencia_tiron)
+	e.atraer(impulso + Vector3.UP * e.gravedad * falta * 0.5, falta, 0.5)
+
+
+## Sangrado y freno, si el golpe los lleva.
+func _dar_efectos(objetivo: Node, atk: DatosAtaque) -> void:
+	if atk and (atk.sangra > 0.0 or atk.frena > 0.0) and objetivo.has_method("sufrir_efectos"):
+		objetivo.call("sufrir_efectos", atk.sangra * dominio.multiplicador(_arma_actual()), atk.segundos_sangra, atk.frena, atk.segundos_frena)
+
+
 func _hitstop(duracion: float, lentitud: float = 0.05) -> void:
 
 	# En compañía el tiempo es de todos: no se para.
@@ -1388,6 +1497,12 @@ func agregar_trauma(cantidad: float) -> void:
 func _process(delta: float) -> void:
 
 	_process_supervivencia(delta)
+
+	if _patada_fov > 0.0 and camara:
+		_patada_fov = lerpf(_patada_fov, 0.0, 1.0 - exp(-9.0 * delta / maxf(Engine.time_scale, 0.0001)))
+		if _patada_fov < 0.01:
+			_patada_fov = 0.0
+		camara.fov = camara_fov + _patada_fov * intensidad_sacudida
 
 	if trauma <= 0.0 or camara == null:
 		return
@@ -1951,6 +2066,8 @@ func _postura() -> String:
 func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> void:
 
 	animation_player.speed_scale = 1.0  # solo los pasos lo cambian, más abajo
+	if capa_defensa:
+		capa_defensa.marcar_paso(animacion_actual if animacion_actual in CapaCuerpo.PASOS and not atacando else "", capa_cuerpo.fase if capa_cuerpo else 0.0)
 
 	var postura := _postura()
 	if capa_defensa:
@@ -2187,6 +2304,7 @@ func _parada(atacante: Node, arma: DatosArma) -> void:
 		atacante.call("recibir_parada", arma.aturdimiento_parada)
 
 	lanza_escudo.cargar(99)
+	_t_tras_parada = TRAS_PARADA
 	# Una parada devuelve algo de estamina: premia el buen tiempo.
 	estamina = minf(estamina + 15.0, estamina_max)
 

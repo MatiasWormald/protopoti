@@ -24,6 +24,8 @@ var empuje := 3.0
 ## La disparó otro jugador: se ve volar, pero no hace nada.
 var solo_visual := false
 var hitstop := 0.04
+## El golpe del que salió: de ahí vienen el sangrado y el freno.
+var ataque: DatosAtaque
 var alcance := 40.0
 
 var _vel := Vector3.ZERO
@@ -109,6 +111,7 @@ func _golpear(e: Node3D) -> void:
 			total *= arma.multiplicador_critico
 		jugador.dominio.ganar(arma, 2.0 if critico else 1.0)
 	var fuerza := Vector3(_vel.x, 0.0, _vel.z).normalized() * empuje
+	jugador._dar_efectos(e, ataque)
 	e.call("recibir_dano", total, fuerza, jugador)
 	if critico:
 		if jugador.hud:

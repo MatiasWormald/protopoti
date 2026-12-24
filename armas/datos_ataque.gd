@@ -50,12 +50,32 @@ extends Resource
 
 ## Segundo golpe dentro del mismo movimiento (-1 = no hay). Vuelve a poder dar a los mismos.
 @export var frame_segundo_golpe: float = -1.0
+## Más golpes después del segundo (ráfagas). En Blender: marcas "GOLPE 3", "GOLPE 4"...
+@export var golpes_extra: PackedFloat32Array = []
+
+@export_group("Efectos en el enemigo")
+## Daño por segundo que sigue perdiendo después (no lo aturde ni lo empuja).
+@export var sangra: float = 0.0
+@export var segundos_sangra: float = 4.0
+## Cuánto más despacio anda (0.4 = un 40 % menos).
+@export_range(0.0, 0.9, 0.05) var frena: float = 0.0
+@export var segundos_frena: float = 2.5
+
+@export_group("Efectos en ti")
+## Vida y energía que devuelve al dar el golpe, acierte o no.
+@export var cura: float = 0.0
+@export var recupera: float = 0.0
 
 @export_group("Proyectil")
 ## Si se pone, en frame_golpe sale esto disparado hacia la mira en vez de golpear cerca.
 @export var proyectil: PackedScene
 @export var velocidad_proyectil: float = 40.0
 @export var alcance_proyectil: float = 40.0
+## Cuántos salen a la vez y cuántos grados se abren entre el primero y el último.
+@export_range(1, 9) var cuantos_proyectiles: int = 1
+@export_range(0.0, 90.0, 1.0) var abanico: float = 0.0
+## Atraviesa a los enemigos en vez de clavarse en el primero.
+@export var atraviesa: bool = false
 
 @export_group("Onda (solo visual)")
 ## Radio del anillo que se abre en cada golpe (0 = sin onda).
@@ -82,13 +102,15 @@ extends Resource
 ## Si es true, el personaje gira hacia la cámara al iniciar el golpe.
 @export var orientar_a_camara: bool = true
 
-@export_group("Escudo arrojadizo")
-## Qué hace el escudo en frame_golpe (ver LanzaEscudo). "ninguno" = golpe cuerpo a cuerpo.
-@export_enum("ninguno", "normal", "rebotes", "maximo", "gemelos", "onda", "orbita", "meteoro") var tiro: String = "ninguno"
-## Onda y meteoro: el estallido. `dano` es el del golpe directo.
+@export_group("Estallido")
+## Golpea alrededor de donde cae el arma, además del golpe directo (terremotos, ondas del escudo).
 @export var dano_estallido: float = 0.0
 @export var radio_estallido: float = 0.0
 @export var empuje_estallido: float = 0.0
+
+@export_group("Escudo arrojadizo")
+## Qué hace el escudo en frame_golpe (ver LanzaEscudo). "ninguno" = golpe cuerpo a cuerpo.
+@export_enum("ninguno", "normal", "rebotes", "maximo", "gemelos", "onda", "orbita", "meteoro") var tiro: String = "ninguno"
 ## Daño que añade cada golpe bloqueado que lleves guardado (los gasta todos).
 @export var dano_por_carga: float = 0.0
 
@@ -99,6 +121,15 @@ extends Resource
 func segundos(frame: float, fps: float) -> float:
 	# El primer fotograma de Blender es el 1: ahí empieza la animación.
 	return (frame - 1.0) / fps
+
+
+## Fotogramas de todos los golpes que da, en orden.
+func golpes() -> PackedFloat32Array:
+	var lista: PackedFloat32Array = [frame_golpe]
+	if frame_segundo_golpe > 0.0:
+		lista.append(frame_segundo_golpe)
+	lista.append_array(golpes_extra)
+	return lista
 
 
 func get_frame_cancelar() -> float:
