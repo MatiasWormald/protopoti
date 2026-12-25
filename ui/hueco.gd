@@ -23,6 +23,7 @@ var _icono: TextureRect
 var _letras: Label
 var _cantidad: Label
 var _es_marcado := false
+var _nombre := ""
 var _es_elegido := false
 
 
@@ -107,7 +108,7 @@ func actualizar(marcado: bool, elegido := false) -> void:
 	_cantidad.text = str(n) if clave != "" and arma == null else ""
 	# En el cinturón queda la sombra de lo que se gastó: al recoger más vuelve a su sitio.
 	_icono.modulate.a = 1.0 if arma or n > 0 else 0.3
-	tooltip_text = nombre
+	_nombre = nombre
 
 
 func _pintar_fondo(encima: bool) -> void:
@@ -141,7 +142,7 @@ func _get_drag_data(_pos: Vector2) -> Variant:
 		t.position = -size * 0.5
 		sujeto.add_child(t)
 	else:
-		_etiqueta(sujeto, 16).text = tooltip_text
+		_etiqueta(sujeto, 16).text = _nombre
 	set_drag_preview(sujeto)
 	return {"hueco": indice}
 

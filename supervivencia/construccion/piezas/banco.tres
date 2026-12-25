@@ -6,6 +6,9 @@
 script = ExtResource("1")
 nombre = "Banco de trabajo"
 tipo = "banco"
+categoria = "muebles"
+descripcion = "Para fabricar y para poder construir cerca."
 coste = Dictionary[String, int]({"madera": 10})
-orden = 7
+orden = 0
 necesita_banco = false
+objeto = "banco_portatil"

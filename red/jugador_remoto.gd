@@ -14,6 +14,8 @@ var modelo: Node3D
 
 var _destino := Vector3.ZERO
 var _giro := 0.0
+## Inclinación del cuerpo entero, buceando.
+var _cabeceo := 0.0
 var _anim: AnimationPlayer
 var _capa: CapaDefensa
 var _cuerpo: CapaCuerpo
@@ -54,11 +56,11 @@ static func describir(j: Node) -> Array:
 	var capa: CapaDefensa = j.capa_defensa
 	return [j.global_position, j.modelo.rotation.y, String(ap.current_animation),
 		ap.current_animation_position if ap.is_playing() else 0.0, ap.speed_scale,
-		j.armas_del_juego().find(j._arma_actual()), j._postura() if capa and capa._postura_activa else "",
+		j.armas_del_juego().find(j._arma_actual()) if not j.natacion.nadando else -1, j._postura() if capa and capa._postura_activa else "",
 		capa._actual if capa and capa._peso_objetivo > 0.0 else "", j.muerto, j.vida, j.vida_max,
 		_escudo_de(j), j.lanza_escudo.volando.global_position if is_instance_valid(j.lanza_escudo.volando) else Vector3.ZERO,
 		j.lanza_escudo.gemelo.global_position if is_instance_valid(j.lanza_escudo.gemelo) else Vector3.ZERO,
-		is_instance_valid(j.lanza_escudo.orbita), j.agachado, j.ruido, j.visibilidad]
+		is_instance_valid(j.lanza_escudo.orbita), j.agachado, j.ruido, j.visibilidad, j._apunta, j.modelo.rotation.x]
 
 
 ## 0 = en la derecha, 1 = en la izquierda, 2 = volando, 3 = aún no ha vuelto.
@@ -152,7 +154,7 @@ func recibir_parada(segundos: float) -> void:
 
 
 func recibir_estado(d: Array) -> void:
-	if d.size() != 18 or not d[0] is Vector3 or not (d[0] as Vector3).is_finite():
+	if d.size() != 20 or not d[0] is Vector3 or not (d[0] as Vector3).is_finite():
 		return
 	var ahora := Time.get_ticks_msec() / 1000.0
 	if not _nuevo and ahora - _t_estado < 0.5:
@@ -199,6 +201,9 @@ func recibir_estado(d: Array) -> void:
 	agachado = bool(d[15])
 	ruido = clampf(float(d[16]), 0.0, 30.0)
 	visibilidad = clampf(float(d[17]), 0.05, 1.0)
+	if _cuerpo:
+		_cuerpo.apunta = clampf(float(d[18]), -1.0, 1.0)
+	_cabeceo = clampf(float(d[19]), -1.6, 1.6)
 	if _capa:
 		_capa.agachado = agachado
 	vida_max = maxf(float(d[10]), 1.0)
@@ -272,6 +277,8 @@ func _process(delta: float) -> void:
 	var f := 1.0 - exp(-14.0 * delta)
 	global_position = global_position.lerp(_destino, f)
 	modelo.rotation.y = lerp_angle(modelo.rotation.y, _giro, f)
+	if not muerto:
+		modelo.rotation.x = lerpf(modelo.rotation.x, _cabeceo, f)
 	if _cuerpo:
 		var andando := _anim_puesta in CapaCuerpo.PASOS
 		var golpeando: bool = _golpes.has(_anim_puesta) and not _golpes[_anim_puesta] and _vel.length() < 3.0 and absf(_vel.y) < 0.8

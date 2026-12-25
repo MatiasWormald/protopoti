@@ -4,7 +4,7 @@ Todas las armas suben de nivel al usarlas. Cada 10 niveles aprendes un movimient
 se eligen en la mochila (I), pestaña **Maestría**. Para probarlo todo ya: Ajustes → desbloquear todas las armas.
 
 Estas habilidades son **de prueba**: nombres, niveles y números se cambian en el `.tres` de cada arma (`armas/`).
-Las del hacha y el escudo están en el [README](README.md#combate).
+Las del escudo están en el [README](README.md#combate). Todas se ven en movimiento en el juego, en **Maestrías** (tecla K).
 
 ## Golpe silencioso
 
@@ -21,6 +21,22 @@ enemigo no sabe que estás, hace mucho más daño: el crítico del arma x1,25.
 | Arco | Flecha silenciosa, rodilla en tierra | x2,5 |
 | Tambor | Toque sordo: aturde a los de alrededor | x2,5 |
 
+## Hacha
+
+La de empezar. Pesada, buena para casi todo.
+
+| Cuándo | Nivel | Movimiento |
+|---|---|---|
+| Bloqueo + clic izquierdo | 1 | Golpe de mango |
+| Bloqueo + clic derecho | 1 | Enganche |
+| En el aire + clic | 10 | **Rompesuelos:** Te lanzas al suelo y golpeas a tu alrededor. |
+| A la carrera + clic | 20 | **Salto partidor:** Saltas al final de la carrera y caes con el filo por delante. |
+| **Estilo** (los dos clics) | 25 | **Vendaval:** Giras sin parar mientras andas. |
+| Clic derecho a mitad del combo | 30 | **Doble giro:** Dos vueltas en lugar de levantar al enemigo. |
+| Clic derecho | 40 | **Filo doble:** Dos golpes a dos manos; cada uno suelta un tajo que cruza el campo. |
+| **Estilo** (los dos clics) | 50 | **Verdugo:** Dos golpes lentos y enormes. |
+| **Estilo** (los dos clics) | 75 | **Filo errante:** Cada golpe suelta un tajo y ninguno se mueve igual: paso largo, revés, de abajo arriba y vuelta entera. El pesado, un tajo gigante. |
+
 ## Espada
 
 Rápida y elegante. La mejor para parar y contraatacar.
@@ -32,7 +48,7 @@ Rápida y elegante. La mejor para parar y contraatacar.
 | A la carrera + clic | 10 | **Paso fugaz:** Cruzas de lado a lado con la hoja por delante y cortas a todos los que pilles. |
 | Tras una parada + clic | 20 | **Contraataque:** Justo después de una parada, clic: una estocada a fondo cuando el enemigo está vendido. |
 | **Estilo** (los dos clics) | 25 | **Danza:** Giras sin dejar de andar y cada clic corta varias veces. Menos daño a cada uno; mejor contra grupos. |
-| En el aire + clic | 30 | **Media luna:** Un tajo enorme de arriba abajo mientras caes. Más daño que el molinete, pero solo delante. |
+| En el aire + clic | 30 | **Media luna:** Un tajo enorme de arriba abajo mientras caes, y el corte sale volando hacia delante. |
 | Clic derecho | 40 | **Tormenta de estocadas:** Cinco puntas seguidas; la última, a fondo. |
 | **Estilo** (los dos clics) | 50 | **Duelista:** De perfil y a distancia: todo puntas, largas y precisas. Para un enemigo cada vez. |
 
@@ -47,7 +63,7 @@ Larga y ligera: mantiene a distancia.
 | Tras esquivar + clic | 10 | **Retirada:** Tras esquivar, clic: saltas hacia atrás y dejas la punta puesta. |
 | A la carrera + clic | 20 | **Pértiga:** Clavas la lanza, saltas por encima y caes con la punta por delante. |
 | **Estilo** (los dos clics) | 25 | **Molinete:** La lanza no para de girar a tu alrededor y puedes andar mientras tanto. Mantiene lejos a los grupos. |
-| En el aire + clic | 30 | **Lluvia de puntas:** Te quedas un instante en el aire y das tres lanzazos hacia abajo. |
+| En el aire + clic | 30 | **Lluvia de puntas:** Tres lanzazos hacia abajo mientras caes despacio. |
 | Clic derecho | 40 | **Ráfaga:** Cuatro puntas rápidas y una a fondo. |
 | **Estilo** (los dos clics) | 50 | **Falange:** Plantado en el suelo: golpes lentos y fuertes que paran la mitad del daño de frente mientras los das. |
 
@@ -119,7 +135,7 @@ A distancia, sin parar de moverte.
 |---|---|---|
 | Bloqueo + clic izquierdo | 1 | Culatazo |
 | Bloqueo + clic derecho | 1 | Salto atrás |
-| En el aire + clic | 10 | **Flecha en el aire:** Te quedas flotando mientras tensas y la flecha pega más. |
+| En el aire + clic | 10 | **Flecha en el aire:** Te giras de lado y tensas a fondo mientras caes despacio: la flecha pega más. |
 | A la carrera + clic | 20 | **Flecha a la carrera:** Te deslizas de lado y disparas sin perder la carrera. |
 | **Estilo** (los dos clics) | 25 | **Tres flechas:** Cada disparo suelta tres flechas a la vez, y el cargado cinco. Hasta unos seis metros aciertan todas. |
 | Tras esquivar + clic | 30 | **Media vuelta:** Tras esquivar, clic: dos flechas seguidas antes de levantarte. |
@@ -135,7 +151,7 @@ Ondas a tu alrededor, frena, cura y llama espíritus.
 | Bloqueo + clic izquierdo | 1 | Golpe de aro |
 | Bloqueo + clic derecho | 1 | Calma |
 | A la carrera + clic | 10 | **Marcha:** Tres pasos y tres toques sin dejar de avanzar: aparta a los que tengas alrededor. |
-| En el aire + clic | 20 | **Trueno:** Un toque desde el aire que cae sobre todos los que estén debajo. |
+| En el aire + clic | 20 | **Trueno:** Un toque mientras caes, que alcanza a todos los que estén debajo. |
 | **Estilo** (los dos clics) | 25 | **Ritmo:** Cuatro toques que van creciendo: el primero es un susurro y el último lo aparta todo. |
 | Tras esquivar + clic | 30 | **Eco:** Tras esquivar, clic: dos ondas seguidas a tu alrededor. |
 | Clic derecho | 40 | **Latido:** Rodilla en tierra, dos toques como un corazón: recuperas vida y energía. Tarda en volver a estar listo. |

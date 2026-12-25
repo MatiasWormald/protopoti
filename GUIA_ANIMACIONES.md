@@ -90,14 +90,15 @@ En el `.tres`, `frame_avance` dice cuándo empieza el empujón del golpe (que co
 ## Lista de animaciones
 
 - **Personaje:** `AFK`, `Idle`, `Caminar`, `Trotar`, `Correr`, `Salto`, `Caer`, `Aterrizar`, `Rodar`, `Dash_Adelante`, `Dash_Atras`,
-  `Dash_Izquierda`, `Dash_Derecha`, `Agachado`, `Agachado_Andar`, `Agacharse`, `Levantarse`, `Golpeado`, `Morir`, `Despertar`.
+  `Dash_Izquierda`, `Dash_Derecha`, `Agachado`, `Agachado_Andar`, `Agacharse`, `Levantarse`, `Nadar`, `Nadar_Quieto`, `Bucear`, `Bucear_Quieto`,
+  `Golpeado`, `Morir`, `Despertar`.
   Agachado, las piernas son estas y los brazos, los de la postura de cada arma.
 - Todas las armas tienen además `Sigilo`: el golpe silencioso.
 
 Todas tienen `Reposo`, `Caminar`, `Trotar`, `Correr`, `Bloqueo` y `Parada` (el hacha usa los pasos del personaje).
 
 - **Hacha:** `Golpe1-3`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`. Maestría:
-  `Rompesuelos`, `SaltoPartidor`, `DobleGiro`, `TajoLargo`, `Vendaval1-3`,
+  `Rompesuelos`, `SaltoPartidor`, `DobleGiro`, `Filo1-2` (Filo doble), `Errante1-4`, `ErrantePesado`, `Vendaval1-3`,
   `VendavalPesado`, `Verdugo1-2`, `VerdugoPesado`. Defensa: `Bloqueo`, `Parada`, `Mango` y `Enganche` (F + clic).
 - **Espada:** `Golpe1-4`, `Pesado1-2`, `Carrera`, `Aire`, `Remate`, `Pomo`, `Barrido`, `Contra`, `PasoFugaz`, `MediaLuna`, `Tormenta`, `Danza1-3`, `Duelo1-2`, `DueloPesado`.
 - **LanzaSilex:** `Golpe1-3`, `Pesado`, `Carrera`, `Aire`, `Remate`, `Asta`, `Zancadilla`, `Pertiga`, `Retirada`, `Rafaga`, `Lluvia`, `Molinete1-3`, `Falange1-2`, `FalangePesado`.

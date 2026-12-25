@@ -4,8 +4,9 @@
 
 [resource]
 script = ExtResource("1")
-nombre = "Pared de madera"
+nombre = "Pared"
 tipo = "pared"
+categoria = "estructura"
+descripcion = "Encaja en el borde de un suelo o encima de otra pared."
 coste = Dictionary[String, int]({"madera": 2})
-orden = 1
-necesita_banco = true
+orden = 2

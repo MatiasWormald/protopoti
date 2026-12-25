@@ -31,7 +31,11 @@ static func _cargar() -> void:
 		var pz := res as DatosPieza
 		if pz:
 			_piezas.append(pz)
-	_piezas.sort_custom(func(a: DatosPieza, b: DatosPieza) -> bool: return a.orden < b.orden)
+	var orden_cat := DatosPieza.CATEGORIAS.keys()
+	_piezas.sort_custom(func(a: DatosPieza, b: DatosPieza) -> bool:
+		var ca := orden_cat.find(a.categoria)
+		var cb := orden_cat.find(b.categoria)
+		return a.orden < b.orden if ca == cb else ca < cb)
 	_recetas.sort_custom(func(a: DatosReceta, b: DatosReceta) -> bool: return a.nombre < b.nombre)
 
 
@@ -71,6 +75,19 @@ static func recetas() -> Array[DatosReceta]:
 static func piezas() -> Array[DatosPieza]:
 	_cargar()
 	return _piezas
+
+
+## La pieza de un tipo (los planos no cuentan: están hechos de otras).
+static func pieza(tipo: String) -> DatosPieza:
+	_cargar()
+	for p in _piezas:
+		if p.tipo == tipo and tipo != "plano":
+			return p
+	return null
+
+
+static func piezas_de(categoria: String) -> Array[DatosPieza]:
+	return piezas().filter(func(p: DatosPieza) -> bool: return p.categoria == categoria)
 
 
 static func nombre_estacion(estacion: String) -> String:

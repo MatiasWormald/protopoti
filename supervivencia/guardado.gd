@@ -137,6 +137,8 @@ static func capturar(mundo: Node) -> Dictionary:
 		estado.merge(mundo.call("capturar_mundo"))
 	else:
 		estado["recursos_agotados"] = _capturar_recursos(mundo)
+	if mundo.get("clima") is BiomeHazardController:
+		estado["clima"] = String((mundo.get("clima") as BiomeHazardController).forced_weather())
 	return {
 		"version": VERSION,
 		"fecha": Time.get_datetime_string_from_system(),
@@ -227,6 +229,8 @@ static func aplicar(mundo: Node, datos: Dictionary) -> void:
 		mundo.call("restaurar_mundo", m)
 	else:
 		_aplicar_recursos(mundo, m.get("recursos_agotados", {}))
+	if mundo.get("clima") is BiomeHazardController:
+		(mundo.get("clima") as BiomeHazardController).force_weather(StringName(String(m.get("clima", ""))))
 	_aplicar_objetos(mundo, m.get("objetos", []))
 	_aplicar_construcciones(mundo, m.get("construcciones", []))
 	# Un invitado que entra por primera vez todavía no tiene personaje guardado.

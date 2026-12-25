@@ -6,6 +6,7 @@
 script = ExtResource("1")
 nombre = "Fogata"
 tipo = "fogata"
+categoria = "muebles"
+descripcion = "Calienta y sirve para cocinar."
 coste = Dictionary[String, int]({"piedra": 5, "madera": 2})
-orden = 6
-necesita_banco = true
+orden = 1

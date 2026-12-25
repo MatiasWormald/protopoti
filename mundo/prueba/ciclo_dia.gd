@@ -27,6 +27,10 @@ var peso_clima := 0.0
 var color_niebla_clima := Color(1, 1, 1)
 var color_sol_clima := Color(1, 1, 1)
 var fuerza_sol := 1.0
+## 1 = la cámara está bajo el agua: se ve poco y todo azul. Lo pone Natacion.
+var bajo_agua := 0.0
+const AGUA := Color(0.17, 0.47, 0.55)
+var _niebla_antes := Vector3.ZERO
 
 var _ultimo_minuto := -1
 
@@ -87,6 +91,20 @@ func _process(delta: float) -> void:
 		hora_cambiada.emit(hora)
 
 
+## Niebla y sol del clima. `vista` = metros que se ven con el cielo despejado.
+func aplicar_clima(e: HazardState, vista: float) -> void:
+	vista = minf(vista, e.current_visibility)
+	entorno.fog_depth_begin = maxf(vista * lerpf(0.05, 0.3, smoothstep(20.0, 90.0, vista)), 4.5)
+	# La cámara va 4 m detrás: la niebla empieza después del personaje.
+	entorno.fog_depth_end = vista + 4.0
+	# Con niebla cerrada tampoco se ve el cielo.
+	entorno.fog_sky_affect = lerpf(0.95, 0.25, smoothstep(30.0, 220.0, vista))
+	peso_clima = e.tint
+	color_niebla_clima = e.fog_color
+	color_sol_clima = e.sun_color
+	fuerza_sol = e.sun_energy / 1.2 * (1.0 - 0.5 * e.event_level * float(e.event != BiomeData.HazardEvent.WIND_GUST))
+
+
 ## 0 = noche cerrada, 1 = pleno día (con transición suave al amanecer y atardecer).
 func luz_dia() -> float:
 	var s := sin((hora - 6.0) / 12.0 * PI)
@@ -133,6 +151,24 @@ func _aplicar() -> void:
 		cielo.ground_horizon_color = cielo.sky_horizon_color.darkened(oscuro_bajo_horizonte)
 	entorno.fog_light_color = niebla
 	entorno.volumetric_fog_albedo = niebla.lightened(0.2)
+	_niebla_de_agua(d)
+
+
+## Bajo el agua la niebla empieza en la cara y a los 30 metros ya no se ve nada.
+func _niebla_de_agua(d: float) -> void:
+	if bajo_agua <= 0.0:
+		if _niebla_antes != Vector3.ZERO:
+			entorno.fog_depth_begin = _niebla_antes.x
+			entorno.fog_depth_end = _niebla_antes.y
+			entorno.fog_sky_affect = _niebla_antes.z
+			_niebla_antes = Vector3.ZERO
+		return
+	if _niebla_antes == Vector3.ZERO:
+		_niebla_antes = Vector3(entorno.fog_depth_begin, entorno.fog_depth_end, entorno.fog_sky_affect)
+	entorno.fog_light_color = AGUA * lerpf(0.12, 1.0, d)
+	entorno.fog_depth_begin = 1.0
+	entorno.fog_depth_end = 32.0
+	entorno.fog_sky_affect = 1.0
 
 
 func _mezcla(colores: Array, d: float, crepusculo: float) -> Color:

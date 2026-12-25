@@ -6,6 +6,6 @@
 script = ExtResource("1")
 id = "martillo"
 nombre = "Martillo"
-descripcion = "Herramienta para construir. Pulsa B para entrar en modo construcción."
+descripcion = "Herramienta para construir. Úsalo, o pulsa la tecla de construir, y elige una pieza."
 unico = true
 pila = 1

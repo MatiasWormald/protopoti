@@ -10,6 +10,7 @@ extends CharacterBody3D
 ##   1 / 2 / 3   -> elegir arma        Q -> siguiente arma
 ##   Ctrl izq.   -> dash hacia donde te mueves      F + espacio -> rodar por el suelo
 ##   C           -> agacharse (ver Sigilo). Agachado, el clic es un golpe sigiloso
+##   En el agua  -> C baja, espacio sube (ver Natacion)
 ##   Las teclas se cambian en Ajustes (ajustes/controles.gd)
 ##   F (mantener)-> bloquear. Bloquear JUSTO antes del golpe = PARADA (aturde y expone al enemigo)
 ##   Tab / rueda -> fijar objetivo (lock-on)
@@ -334,6 +335,11 @@ var marcador_objetivo: Label3D
 var bloqueando := false
 var tiempo_bloqueo := 0.0
 var sigilo: Sigilo
+var natacion: Natacion
+## El último tajo soltado: a quien le da el arma no le da también el tajo.
+var _tajo: TajoVolador
+## Hacia dónde apunta el pecho al tirar (el arco sube y baja con la cámara).
+var _apunta := 0.0
 ## Lo que los enemigos miran para descubrirte (ver Sigilo).
 var agachado: bool:
 	get: return sigilo != null and sigilo.agachado
@@ -381,7 +387,7 @@ func _ready() -> void:
 	# ANIMACIONES EN BUCLE / DE UNA SOLA EJECUCIÓN
 	# -----------------------------------------------------
 
-	var en_bucle: Array = [ANIM_IDLE, ANIM_CAMINAR, ANIM_TROTAR, ANIM_CORRER, ANIM_CAER, ANIM_AGACHADO, "Agachado_Andar"]
+	var en_bucle: Array = [ANIM_IDLE, ANIM_CAMINAR, ANIM_TROTAR, ANIM_CORRER, ANIM_CAER, ANIM_AGACHADO, "Agachado_Andar"] + Natacion.CLIPS
 	# Posturas de las armas: se reconocen por el nombre.
 	for nombre in animation_player.get_animation_list():
 		for final in ["_Reposo", "_Bloqueo", "_Espera", "_Apuntar"]:
@@ -449,6 +455,10 @@ func _ready() -> void:
 	sigilo.jugador = self
 	sigilo.cambio.connect(_al_agacharse)
 	add_child(sigilo)
+	natacion = Natacion.new()
+	natacion.name = "Natacion"
+	natacion.jugador = self
+	add_child(natacion)
 
 	marcador_objetivo = Label3D.new()
 	marcador_objetivo.text = "▼"
@@ -493,6 +503,22 @@ func _ready() -> void:
 		_equipar(0)
 
 	print("Animaciones disponibles: ", animation_player.get_animation_list())
+	_calentar_efectos()
+
+
+## Dibuja un momento, casi invisibles, los efectos con sombreado propio: si no, el primer tajo daría un tirón.
+func _calentar_efectos() -> void:
+	for sombreado: Shader in [TajoVolador._shader(), Destello._shader()]:
+		var mat := ShaderMaterial.new()
+		mat.shader = sombreado
+		var punto := QuadMesh.new()
+		punto.size = Vector2.ONE * 0.002
+		punto.material = mat
+		var mi := MeshInstance3D.new()
+		mi.mesh = punto
+		mi.position = Vector3(0.0, 0.0, -0.6)
+		camara.add_child(mi)
+		get_tree().create_timer(1.5).timeout.connect(mi.queue_free)
 
 
 # ---------------------------------------------------------
@@ -505,10 +531,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	# Esc: cierra lo que esté abierto (mochila, construcción) o abre el menú de pausa.
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if menu.visible:
+		if menu.maestria.visible:
+			menu.maestria.cerrar()
+		elif menu.visible:
 			menu.cerrar()
 		elif constructor.activo:
-			constructor.salir()
+			if constructor.menu.abierto():
+				constructor.menu.cerrar()
+			else:
+				constructor.salir()
 		else:
 			var pausa := get_tree().get_first_node_in_group("menu_pausa")
 			if pausa:
@@ -523,6 +554,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed("inventario"):
 		menu.alternar()
+		return
+
+	if event.is_action_pressed("maestria"):
+		menu.maestria.alternar()
 		return
 
 	if event.is_action_pressed("construir"):
@@ -546,6 +581,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	# -----------------------------------------------------
 	# ESQUIVA Y FIJAR OBJETIVO
 	# -----------------------------------------------------
+
+	# En el agua, agacharse es bajar (lo mira Natacion).
+	if natacion.nadando and (event.is_action_pressed("crouch") or event.is_action_pressed("dodge")):
+		return
 
 	if event.is_action_pressed("crouch") and not event.is_echo():
 		if Opciones.ver("agacharse_mantener"):
@@ -571,6 +610,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if capturado and event.is_action_pressed("heavy_attack"):
+		if natacion.nadando:
+			return
 		if _arma_actual() and _arma_actual().lanzable:
 			lanzador.clic_derecho()
 			return
@@ -656,7 +697,12 @@ func _physics_process(delta: float) -> void:
 	# AGACHADO: LA CÁMARA BAJA CON LA CABEZA
 	# -----------------------------------------------------
 
-	pivote_camara.position.y = lerpf(pivote_camara.position.y, camara_altura - (BAJA_CAMARA if sigilo.agachado else 0.0), 1.0 - exp(-9.0 * delta))
+	pivote_camara.position.y = lerpf(pivote_camara.position.y, camara_altura - (BAJA_CAMARA if sigilo.agachado else (Natacion.BAJA_CAMARA if natacion.nadando else 0.0)), 1.0 - exp(-9.0 * delta))
+
+	natacion.mirar(delta)
+	if natacion.nadando:
+		natacion.nadar(delta)
+		return
 
 	# -----------------------------------------------------
 	# GRAVEDAD
@@ -783,7 +829,7 @@ func _physics_process(delta: float) -> void:
 		if atacando and ataque_actual:
 			var fraccion := 0.5 if ataque_actual.permite_moverse else velocidad_al_atacar
 			libre = direccion_input * velocidad * multiplicador * fraccion
-			if not is_on_floor() and _inercia != Vector3.ZERO:
+			if not is_on_floor() and _golpes_aire > 0:
 				libre = _inercia
 			if _embistiendo():
 				libre = _adelante_modelo() * ataque_actual.embestida
@@ -884,7 +930,46 @@ func _physics_process(delta: float) -> void:
 	_actualizar_animacion(moviendo, corriendo_ahora, delta)
 	_actualizar_cuerpo()
 
+	_subir_escalon(delta)
 	move_and_slide()
+
+
+## Altura de los escalones que se suben andando: el borde de un suelo, una piedra baja...
+## Se prueba de menos a más: bajo el dintel de una puerta no cabe levantarse mucho.
+const ESCALONES: PackedFloat32Array = [0.24, 0.42, 0.62]
+## Lo que falta para que el cuerpo alcance a la cápsula tras subir uno: así no da un brinco.
+var _hundido := 0.0
+
+
+func _subir_escalon(delta: float) -> void:
+	if _hundido > 0.0:
+		_hundido = lerpf(_hundido, 0.0, 1.0 - exp(-14.0 * delta))
+		if _hundido < 0.005:
+			_hundido = 0.0
+		modelo.position.y = -0.0075 - _hundido
+	var plana := Vector3(velocity.x, 0.0, velocity.z)
+	if not is_on_floor() or plana.length() < 0.6 or velocity.y > 0.1:
+		return
+	var hacia := plana.normalized()
+	if not test_move(global_transform, hacia * (plana.length() * delta + 0.06)):
+		return
+	for alto in ESCALONES:
+		var arriba := global_transform.translated(Vector3.UP * alto)
+		if test_move(global_transform, Vector3.UP * alto):
+			return
+		if test_move(arriba, hacia * 0.36):
+			continue
+		var suelo := KinematicCollision3D.new()
+		if not test_move(arriba.translated(hacia * 0.36), Vector3.DOWN * alto, suelo) or suelo.get_normal().y < 0.75:
+			return
+		var sube := alto - suelo.get_travel().length()
+		if sube < 0.04:
+			return
+		global_position += Vector3.UP * (sube + 0.01) + hacia * 0.05
+		_hundido += sube
+		modelo.position.y = -0.0075 - _hundido
+		pivote_camara.position.y -= sube
+		return
 
 
 # =========================================================
@@ -901,12 +986,17 @@ func _arma_actual() -> DatosArma:
 func _freno_de_caida() -> float:
 	if atacando and ataque_actual and ataque_actual.levita:
 		return 0.0
+	if not atacando or ataque_actual == null or _golpes_aire <= 0:
+		return 1.0
+	# Cada golpe seguido sostiene menos: con el tercero ya caes como siempre.
+	var cansado := clampf((_golpes_aire - 1.0) / GOLPES_QUE_SOSTIENEN, 0.0, 1.0)
 	# Un golpe que lanza al suelo se queda colgado arriba mientras carga.
-	if atacando and ataque_actual and ataque_actual.impulso_vertical < 0.0 and not _avance_dado:
-		return 0.3
-	if atacando and ataque_actual and velocity.y < 0.0 and ataque_actual.impulso_vertical >= 0.0 \
-	and _golpes_aire > 0 and _golpes_aire <= GOLPES_QUE_SOSTIENEN:
-		return 0.5
+	if ataque_actual.impulso_vertical < 0.0 and not _avance_dado:
+		return lerpf(0.3, 1.0, cansado)
+	if velocity.y < 0.0 and ataque_actual.cae_despacio:
+		return lerpf(0.4, 1.0, cansado)
+	if velocity.y < 0.0 and ataque_actual.impulso_vertical >= 0.0:
+		return lerpf(0.6, 1.0, cansado)
 	return 1.0
 
 
@@ -923,7 +1013,7 @@ func _todos_los_ataques(arma: DatosArma) -> Array[DatosAtaque]:
 func _solicitar_ataque(tipo: String) -> void:
 
 	var arma := dominio.mezcla(_arma_actual())
-	if arma == null or aturdido > 0.0 or muerto:
+	if arma == null or aturdido > 0.0 or muerto or natacion.nadando:
 		return
 	if esquivando:
 		_clic_esquiva = tipo
@@ -1122,9 +1212,14 @@ func _iniciar_ataque(atk: DatosAtaque, tipo: String, indice: int) -> bool:
 		_inercia = Vector3.ZERO
 	else:
 		_golpes_aire += 1
-		# Al encadenar en el aire se conserva la del primer golpe.
-		if not atacando:
-			_inercia = Vector3(velocity.x, 0.0, velocity.z)
+		# Al encadenar en el aire se va perdiendo la del primer golpe: golpeando no se avanza.
+		if _golpes_aire == 1:
+			_inercia = Vector3(velocity.x, 0.0, velocity.z) * (0.6 if atk.cae_despacio else 1.0)
+		else:
+			_inercia = (_inercia if atacando else Vector3(velocity.x, 0.0, velocity.z)) * 0.55
+		# Solo el primero frena la caída que ya llevas.
+		if atk.cae_despacio and _golpes_aire == 1:
+			velocity.y = maxf(velocity.y, -1.2)
 
 	if bloqueando:
 		bloqueando = false
@@ -1200,11 +1295,12 @@ func _avanzar(atk: DatosAtaque, hacia: Vector3) -> void:
 		hacia = _adelante_modelo()
 	# Retrocediendo no hay estocada: te devolvería hacia el enemigo.
 	if atk.avance < 0.0 or (atk.avance > 0.0 and direccion_input.dot(hacia) >= -0.3):
-		velocidad_avance = hacia * atk.avance
+		# En el aire no hay dónde apoyarse: el empujón es menor, y cada vez más.
+		velocidad_avance = hacia * atk.avance * (1.0 if _golpes_aire <= 0 else (0.6 if _golpes_aire == 1 else 0.25))
 	# Un paso con todo el peso levanta polvo.
 	if is_on_floor() and (atk.avance >= 3.0 or atk.embestida > 0.0 or atk.impulso_vertical > 0.0):
 		Polvo.crear(_escena_actual(), global_position + Vector3.DOWN * ALTURA_CENTRO, 0.6)
-	if atk.impulso_vertical != 0.0:
+	if atk.impulso_vertical < 0.0 or (atk.impulso_vertical > 0.0 and _golpes_aire <= 1):
 		velocity.y = atk.impulso_vertical
 
 
@@ -1232,8 +1328,10 @@ func _procesar_ataque() -> void:
 		modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(hacia.x, hacia.z),
 			minf(velocidad_giro * get_physics_process_delta_time(), 1.0))
 
+	var recien := false
 	if pos >= t_golpe and not disparado:
 		disparado = true
+		recien = true
 		if atk.espera > 0.0:
 			_esperas[atk] = atk.espera
 		if atk.dano_por_carga > 0.0:
@@ -1256,6 +1354,8 @@ func _procesar_ataque() -> void:
 
 	if pos >= t_golpe and not ventana_cerrada and atk.tiro == "ninguno" and not atk.proyectil:
 		_aplicar_hitbox()
+	if recien:
+		_soltar_tajo(atk, 0)
 
 	# Golpes de más dentro del mismo movimiento: vuelven a poder dar a los mismos.
 	var golpes := atk.golpes()
@@ -1268,6 +1368,7 @@ func _procesar_ataque() -> void:
 			_disparar(atk)
 		else:
 			_aplicar_hitbox()
+			_soltar_tajo(atk, _golpes_dados - 1)
 			if atk.radio_estallido > 0.0:
 				_estallar(atk)
 
@@ -1390,6 +1491,31 @@ func _estallar(atk: DatosAtaque) -> void:
 	Polvo.crear(_escena_actual(), centro, 1.6, true)
 
 
+## El corte que sale volando y el destello de las estocadas a fondo. `cual` = qué golpe del movimiento es.
+func _soltar_tajo(atk: DatosAtaque, cual: int) -> void:
+	if atk.destello > 0.0:
+		Destello.de_punta(_escena_actual(), _punta_del_arma() - _adelante_modelo() * 0.4, _adelante_modelo(), atk.destello, atk.color_destello)
+	if atk.tajo_dano <= 0.0:
+		return
+	var desde := global_position + Vector3.DOWN * 0.15 + _adelante_modelo() * 1.1
+	var punto := Punteria.punto_de_mira(self, atk.tajo_alcance + 4.0)
+	# Apuntando al suelo de delante, va por encima y no contra él.
+	if punto.y < global_position.y - 0.6 and punto.y > global_position.y - 5.0:
+		punto.y += 1.25
+	var hacia := (punto - desde).normalized()
+	if (punto - desde).length() < 1.5 or hacia.dot(_adelante_modelo()) < 0.2:
+		hacia = _adelante_modelo()
+	hacia.y = clampf(hacia.y, -0.5, 0.6)
+	var giro: float = atk.tajo_giros[mini(cual, atk.tajo_giros.size() - 1)] if not atk.tajo_giros.is_empty() else 0.0
+	_tajo = TajoVolador.crear(_escena_actual(), desde, hacia, giro, atk)
+	_tajo.jugador = self
+	_tajo.arma = _arma_actual()
+	_tajo.tocados = golpeados.duplicate()
+	agregar_trauma(0.18 + atk.tajo_ancho * 0.05)
+	_patada_fov = maxf(_patada_fov, 2.0 + atk.tajo_ancho)
+	Red.tajo(desde, hacia, giro, atk)
+
+
 func _soltar_onda(atk: DatosAtaque) -> void:
 	if atk.onda <= 0.0:
 		return
@@ -1477,6 +1603,10 @@ func _aplicar_hitbox() -> void:
 				continue
 
 		golpeados.append(objetivo)
+		if is_instance_valid(_tajo) and _tajo.atk == atk:
+			if objetivo in _tajo.tocados:
+				continue
+			_tajo.tocados.append(objetivo)
 
 		var dir_empuje := hacia.normalized() if hacia.length() > 0.01 else adelante
 		var fuerza := dir_empuje * atk.empuje + Vector3.UP * atk.empuje_vertical
@@ -1706,7 +1836,7 @@ var _mira_dash := 0.0
 
 func _solicitar_esquiva(giro := false) -> void:
 
-	if muerto or aturdido > 0.0:
+	if muerto or aturdido > 0.0 or natacion.nadando:
 		return
 	if esquivando or enfriamiento > 0.0 or (atacando and not ventana_cerrada):
 		_buffer_esquiva = TIEMPO_BUFFER_ESQUIVA
@@ -2116,9 +2246,6 @@ func _opcion_cambiada(clave: String) -> void:
 			camara.fov = camara_fov
 		"sacudida":
 			intensidad_sacudida = float(Opciones.valor("sacudida")) / 100.0
-		"ver_ayuda", "teclas":
-			if hud:
-				hud.escribir_ayuda()
 
 
 # ---------------------------------------------------------
@@ -2339,6 +2466,9 @@ func _actualizar_cuerpo() -> void:
 	# Un golpe corto con los pies quietos queda mejor que dar medio paso.
 	capa_cuerpo.actualizar(vel, modelo.rotation.y, andando, golpeando and direccion_input != Vector3.ZERO,
 		is_on_floor() and not esquivando and not muerto and aturdido <= 0.0)
+	# Tirando con el arco, el pecho sube y baja con la mira.
+	_apunta = clampf(pivote_camara.rotation.x + 0.08, -0.6, 0.75) if atacando and ataque_actual and ataque_actual.proyectil and _arma_actual().con_mira else 0.0
+	capa_cuerpo.apunta = _apunta
 
 
 # =========================================================
@@ -2681,6 +2811,12 @@ func usar_hueco(i: int) -> void:
 	elif c == "martillo":
 		menu.cerrar()
 		aviso = constructor.alternar()
+	elif obj.coloca != "":
+		if int(inventario.get(c, 0)) > 0:
+			menu.cerrar()
+			constructor.colocar_objeto(c)
+		else:
+			aviso = "No te queda: " + obj.nombre
 	else:
 		aviso = "%s: sirve para fabricar o construir" % obj.nombre
 	if aviso != "" and hud:
@@ -2771,7 +2907,7 @@ func _al_subir_arma(arma: DatosArma, nivel: int, nuevas: Array[MejoraMaestria]) 
 	var texto := "%s: nivel %d" % [arma.nombre, nivel]
 	for m in nuevas:
 		texto += "\nNuevo %s: %s" % ["estilo" if m.ranura == "estilo" else "movimiento", m.nombre]
-	hud.avisar(texto + "\nElígelo en la mochila (I), en Maestría")
+	hud.avisar(texto + "\nPulsa %s para verlo y elegirlo" % Controles.tecla("maestria"))
 
 
 func _actualizar_maximos() -> void:

@@ -17,12 +17,14 @@ res://
 │   │                      estomago.gd (comida), catalogo.gd, datos_objeto.gd, datos_receta.gd,
 │   │                      estaciones.gd (fogata y banco), guardado.gd, gestor_partida.gd,
 │   │                      partidas.gd (lista de partidas)
-│   ├── construccion/      constructor.gd (modo B), pieza.gd, datos_pieza.gd
+│   ├── construccion/      constructor.gd (modo B), pieza.gd, datos_pieza.gd,
+│   │   │                  planos.gd (casas completas)
 │   │   └── piezas/        un .tres por pieza (coste y orden en la barra)
 │   ├── objetos/           un .tres por objeto (materiales y comida)
 │   └── recetas/           un .tres por receta
 ├── ui/                    menu_principal.tscn (escena principal), menu_pausa.gd, estilo_menu.gd,
-│                          hud_combate.gd, menu_supervivencia.gd (mochila, tecla I), iconos.gd
+│                          hud_combate.gd, menu_supervivencia.gd (mochila, I), menu_maestria.gd (K),
+│                          menu_construir.gd (piezas), iconos.gd
 ├── ajustes/               calidad.gd (calidad gráfica, F3)
 └── mundo/                 mundo.tscn (arena de combate)
 	└── prueba/            mundo_prueba.tscn (escena principal), generador_mundo.gd, ciclo_dia.gd, oleadas.gd
@@ -75,7 +77,7 @@ límite, lo que no quepa se queda en el suelo.
 recoges alguno de sus ingredientes, y se fabrica todo o nada: si falta algo, o el resultado no
 cabe en la mochila, no se gasta nada.
 
-Progresión: piedras y ramas del suelo → **Pico de piedra** (banco) → picar rocas da **sílex** →
+Progresión: piedras y ramas del suelo → **Pico de piedra** (banco de trabajo) → picar rocas da **sílex** →
 **Lanza de sílex** (banco: madera, sílex y resina de pino). Las armas fabricadas se añaden a las
 teclas 3, 4…
 
@@ -86,6 +88,7 @@ teclas 3, 4…
 
 - **Cinturón:** las 9 casillas de abajo. Cada una se usa con su número: equipa el arma, come la comida
   o saca el martillo. **Q** pasa a la siguiente arma del cinturón.
+- La descripción de una cosa sale solo al **elegirla** con un clic (otro clic la quita).
 - **Mochila (I):** todo se arrastra de una casilla a otra, también al cinturón. Clic derecho o doble
   clic usa; Mayús + clic pasa del cinturón a la mochila o al revés; **Ordenar** junta lo de la mochila.
 - Lo gastado deja su sombra en el cinturón y vuelve a su sitio al recoger más.
@@ -96,37 +99,45 @@ teclas 3, 4…
 
 ## Construcción
 
-Fabrica un **Martillo** en el banco (3 madera, 2 piedra) y pulsa **B**. Una pieza fantasma sigue al
-centro de la pantalla: **verde** si se puede poner, **roja** si no (el motivo aparece encima de la barra).
+Fabrica un **Martillo** en la mochila (3 madera, 2 piedra; no hace falta banco) y pulsa **B**. En el mundo de prueba no hace falta
+ni el martillo, ni el banco, ni materiales. La pieza se ve en **verde** si se puede poner y en **rojo** si no, con el motivo.
 
-| Control (modo construcción) | Acción |
+| Control (construyendo) | Acción |
 |---|---|
-| Clic izquierdo | Poner la pieza (gasta los materiales) |
-| Clic derecho | Desmontar la pieza apuntada (devuelve todo) |
-| R | Girar 90° |
-| 1 – 8, Q | Elegir pieza |
-| B | Salir |
-| E (siempre) | Abrir o cerrar puertas |
+| Clic izquierdo | Poner. Mantenido, sigue poniendo según mueves la mira |
+| Clic derecho | Desmontar la pieza que miras (devuelve todo) |
+| Rueda o R | Girar: encajada, de lado; suelta, de 15 en 15 grados |
+| Q | Ventana con todas las piezas, por categorías |
+| 1 – 9 | Piezas de la barra |
+| Tab / clic de la rueda | Coger la misma pieza que estás mirando |
+| Z | Deshacer lo último (una casa entera, de una vez) |
+| Alt (mantener) | Colocar libre, sin encajar |
+| B o Esc | Salir |
 
-- Las piezas **encajan solas** cuando apuntas cerca de otra: suelos al lado de suelos, paredes en los
-  bordes, tejados sobre las paredes, suelos encima de las paredes para un segundo piso.
-- Las paredes y puertas se orientan hacia donde mira la cámara. Los tejados suben hacia ti: mírala
-  desde dentro de la casa (o pulsa R).
-- Módulo a escala del personaje: piezas de **3 m** de ancho y paredes de **3,4 m**. Una escalera sube
-  media planta: dos seguidas llegan al piso de arriba.
-- Como en Valheim, hace falta un **banco de trabajo a menos de 20 m**. El banco se puede construir en
-  cualquier sitio para empezar otra base, y la **fogata** construida también sirve para cocinar.
+- **Casas completas:** *Refugio* (3 x 6 m), *Casa* (6 x 6) y *Casa grande* (9 x 6) se ponen de un clic y luego se cambian pieza a pieza.
+- **Empieza por el cimiento:** tiene pies de piedra que tapan el desnivel, así que el terreno no tiene que ser llano.
+- **Encaje:** la pieza se une al borde más cercano a la mira, también apuntando al aire (lo alto de una pared, el lado de un suelo).
+  Si ahí ya hay algo, prueba con el siguiente. Las paredes se alinean solas y los tejados caen hacia dentro de la casa.
+- Piezas de **3 m** de ancho y paredes de **3,4 m**. Una escalera sube media planta: dos seguidas llegan al piso de arriba.
+- El personaje **sube solo los escalones bajos** (hasta 0,6 m): el borde de un suelo, una piedra.
+- Hace falta un **banco de trabajo a menos de 30 m**.
+
+**Banco portátil:** el banco de trabajo se fabrica en la mochila en cualquier sitio (10 de madera). Úsalo desde el cinturón o la mochila para
+ponerlo donde quieras; junto a él, el botón *Recoger el banco* te lo devuelve.
 
 | Pieza | Coste |
 |---|---|
-| Suelo, pared, tejado | 2 madera |
+| Cimiento | 2 madera, 3 piedra |
+| Suelo, pared, ventana, tejado, hastial | 2 madera |
+| Media pared, poste, valla | 1 madera |
 | Puerta | 4 madera |
-| Poste | 1 madera |
 | Escalera | 3 madera |
+| Antorcha | 1 madera, 1 resina |
 | Fogata | 5 piedra, 2 madera |
 | Banco de trabajo | 10 madera |
 
-Para cambiar costes u orden, edita los `.tres` de `supervivencia/construccion/piezas/`.
+**Para añadir una pieza:** su `.tres` en `supervivencia/construccion/piezas/` (nombre, categoría, coste, orden) y, en `pieza.gd`, su malla, su
+forma y sus `bordes()`. `ENCAJES` dice qué borde se une con cuál. Las casas son listas de piezas en `planos.gd`.
 
 ## Menú principal y partidas
 
@@ -240,10 +251,11 @@ Todas las teclas se cambian en **Ajustes → Controles**.
 | Control | Acción |
 |---|---|
 | Clic izquierdo | Combo ligero, siempre hacia donde mira la cámara: puedes retroceder sin dejar de golpear al frente (te mueves muy despacio mientras atacas) (corriendo: ataque en carrera · en el aire: ataque aéreo) |
+| K | **Maestrías** (niveles, estilos y movimientos de cada arma) |
 | Clic derecho | Combo pesado · a mitad del combo ligero: **remate** · con el **arpón**: lanzarlo y, otra vez, tirón |
 | 1 – 9, Q | Cambiar de arma |
 | I | Inventario y fabricación (el juego no se pausa) |
-| B | Modo construcción (necesitas un martillo) |
+| B | Construir (necesitas un martillo) |
 | E | Usar (abrir puertas) |
 | F5 / F9 | Guardar / cargar partida |
 | Esc | Menú de pausa |
@@ -263,9 +275,31 @@ de su `.tres`. Sin ellos, el clic mientras bloqueas no hace nada. `rompe` es cu�
 
 **Un clic a mitad de la esquiva** se guarda y sale al terminarla, con cualquier arma.
 
-**En el aire** se puede golpear con los dos clics y encadenar uno con otro. El salto sigue su curso y los dos
-primeros golpes frenan un poco la caída. Para que un ataque lance al suelo, dale `impulso_vertical` negativo
-(Rompesuelos, Rompehielos, Zambullida).
+**En el aire** se puede golpear con los dos clics y encadenar uno con otro, pero siempre cayendo: solo el primer golpe de cada salto
+sostiene un poco, el segundo menos y el tercero nada, y cada uno te hace avanzar menos. Para un ataque nuevo: `cae_despacio` (flechas,
+tambor), `impulso_vertical` negativo si lanza al suelo (Rompesuelos, Zambullida) y `levita` solo si tiene una espera larga (Meteoro).
+
+**Tajos voladores** (`armas/tajo_volador.gd`): un golpe con `tajo_dano` suelta un corte que sale hacia la mira, atraviesa a los enemigos perdiendo
+un 20 % con cada uno, resbala por las laderas y revienta contra paredes y árboles. `tajo_giros` es la inclinación de cada golpe. A quien le da el
+arma no le da también el tajo. Lo usan el Filo doble y el Filo errante del hacha y la Media luna de la espada. Las estocadas a fondo tienen `destello`.
+
+### Nadar y bucear
+
+En cuanto no haces pie, nadas (`jugador/natacion.gd`). Las armas se guardan solas: en el agua no se pelea.
+
+| Control (en el agua) | Acción |
+|---|---|
+| Moverse | Nadar. La energía se **recupera** mientras nadas |
+| Shift | Nadar deprisa. Es lo único que cansa; si la agotas vas más lento, pero no te hundes |
+| C | Sumergirse y bajar |
+| Espacio | Arriba: saltar fuera, a un muelle o una roca. Debajo: subir |
+| Mirar (buceando) | Vas hacia donde miras |
+
+- **Aire:** 30 segundos (20 si vas deprisa), en burbujas encima del cinturón. A los 10 avisa; sin aire pierdes vida hasta que respires.
+- Bajo el agua los enemigos casi no te ven. Ellos no se meten en lo hondo: se quedan en la orilla.
+- **Mar adentro** la corriente te devuelve a la costa.
+- El mundo dice dónde hay agua con `nivel_agua_en(x, z)`. Todos los números están al principio de `natacion.gd`. En el mundo de prueba,
+  el lago del sureste es hondo para probarlo.
 
 ### Sigilo
 
@@ -396,8 +430,9 @@ Si los ojos brillan **morados**, el ataque es **imparable**: no se puede bloquea
 Todas las armas suben de nivel, también con flechas y lanzamientos, y todas aprenden movimientos y estilos
 (lista completa en [ARMAS.md](ARMAS.md)). Cada golpe a un enemigo suma 1, un crítico
 2 y talar o picar 0,25. Cada nivel da +0,4 % de daño, hasta el 100. Los movimientos (cada 10 niveles) y
-los estilos (cada 25) se eligen en la mochila, pestaña **Maestría**: lista de todas las armas y, al pulsar una, su detalle. En los mundos de prueba hay ahí un
-botón para subir 5 niveles.
+los estilos (cada 25) se eligen en **Maestrías** (tecla **K**, o el botón de la mochila): el personaje hace el movimiento que elijas, con su daño, ritmo,
+alcance y energía comparados con lo que llevas puesto. También se ve lo que aún no tienes. En los mundos de prueba hay ahí un botón para subir 5 niveles.
+La ventana es `ui/menu_maestria.gd`; el visor, `ui/visor_movimiento.gd`.
 
 Para dársela a otra arma no hace falta código: en su `.tres`, crea un `Maestria` en el campo `maestria` y
 añade `MejoraMaestria`: nivel, nombre, ranura y su `DatosAtaque` (o sus combos, si es un estilo). Las ranuras
@@ -476,6 +511,8 @@ detalle, colisión HeightMapShape3D cerca del jugador).
 - **Relieve** (`mapa_biomas.gd`): terrazas (`terrace_sharpness`), dunas (`relief_noise: dunes`) y cenotes (`karst`). Las terrazas dejan rampas para poder subir.
 - **Shader** (`shaders/terrain_biome_blend.gdshader`): color, roca y tipo de superficie (`surface`: soil, sand, snow, cracked) llegan por vértice. Las paredes usan triplanar. Las texturas se crean con `shaders/textures/generar_texturas.gd`.
 - **Clima** (`scripts/world/BiomeHazardController.gd`): mezcla los peligros de los biomas cercanos en `HazardState`, avisa y lanza el evento de cada uno, y pone niebla, partículas (`WeatherParticles.gd`) y zonas peligrosas (`BiomeHazardZone.gd`).
+- **Clima elegido:** en la pausa, **Ajustes → Partida → Clima**: el de cada bioma, despejado, lluvia, tormenta, ventisca, viento, niebla, arena, ceniza o huracán.
+  Vale para toda la partida, se guarda con ella y en compañía lo decide quien la abrió. También en el mundo de prueba. Para añadir otro, una línea en `FORCED_CHOICES`.
 - **Jugador** (`jugador/exposicion.gd`): frío, calor y mojado, de 0 a 100. A partir de 50 la estamina se recupera peor; a 100 se pierde vida.
 
 | Peligro | Qué hace | Cómo se combate |
@@ -526,7 +563,7 @@ blender -b --factory-startup --python tools/blender/build_ruins.py -- selva_kars
 
 La isla se reparte en anillos (`mundo/biomas/anillos.gd`): tier 0 en el centro, tier 1 alrededor y tier 2 hasta la
 costa. El orden dentro de cada anillo sale de la semilla. Las zonas especiales son manchas entre el tier 1 y el 2.
-Fiordos tiene un lago hondo (no se cruza) y Archipiélago uno que se vadea, con islas. El clasificador por clima
+Fiordos tiene un lago hondo (se cruza nadando) y Archipiélago uno que se vadea, con islas. El clasificador por clima
 (`BiomeClassifier`) ya solo lo usa `world_root.tscn`.
 
 **Niveles** (`mundo/isla/dificultad.gd`): dos contadores, no un decimal. 1,0 = 100 %, 0,1 = 10 %, 0,10 = 100 %.

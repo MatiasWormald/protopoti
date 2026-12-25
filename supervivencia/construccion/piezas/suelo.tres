@@ -4,8 +4,9 @@
 
 [resource]
 script = ExtResource("1")
-nombre = "Suelo de madera"
+nombre = "Suelo"
 tipo = "suelo"
+categoria = "estructura"
+descripcion = "Se une a otros suelos, a lo alto de las paredes y a las escaleras."
 coste = Dictionary[String, int]({"madera": 2})
-orden = 0
-necesita_banco = true
+orden = 1

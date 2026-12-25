@@ -44,11 +44,30 @@ const WINDY: Array[BiomeData.HazardEvent] = [
 const WATERY: Array[BiomeData.HazardEvent] = [
 	BiomeData.HazardEvent.TIDE, BiomeData.HazardEvent.FLOOD, BiomeData.HazardEvent.HURRICANE]
 
+## Weather chosen by the player in the match settings, instead of each biome's own.
+const FORCED_NONE: StringName = &""
+const FORCED_CLEAR: StringName = &"despejado"
+## Key -> [name shown in the menu, event]. "" = each biome decides.
+const FORCED_CHOICES: Dictionary[StringName, Array] = {
+	&"": ["El de cada bioma", BiomeData.HazardEvent.NONE],
+	&"despejado": ["Despejado", BiomeData.HazardEvent.NONE],
+	&"lluvia": ["Lluvia", BiomeData.HazardEvent.FLOOD],
+	&"tormenta": ["Tormenta eléctrica", BiomeData.HazardEvent.THUNDERSTORM],
+	&"ventisca": ["Ventisca", BiomeData.HazardEvent.BLIZZARD],
+	&"viento": ["Viento fuerte", BiomeData.HazardEvent.WIND_GUST],
+	&"niebla": ["Niebla", BiomeData.HazardEvent.FOG_BANK],
+	&"arena": ["Tormenta de arena", BiomeData.HazardEvent.SANDSTORM],
+	&"ceniza": ["Lluvia de ceniza", BiomeData.HazardEvent.ASH_FALL],
+	&"huracan": ["Huracán", BiomeData.HazardEvent.HURRICANE],
+}
+
 ## Estado para quien no tiene el controlador a mano (proyectiles, enemigos). null fuera de la isla.
 static var active: HazardState
 
 var state: HazardState = HazardState.new()
 var event_biome: BiomeData
+## Every biome of the game: forced weather borrows its events from here.
+var catalog: Array[BiomeData] = []
 
 var _observer: Node3D
 var _probe: Callable
@@ -68,6 +87,9 @@ var _zone_left: float = 8.0
 var _lightning_left: float = 5.0
 var _dominant: BiomeData
 var _wind_angle: float = 0.0
+var _forced: StringName = FORCED_NONE
+## Biome whose event is borrowed while the weather is forced.
+var _forced_biome: BiomeData
 
 
 ## `observer`: a quién sigue el clima. `probe(x, z) -> Array`: [Array[BiomeData], PackedFloat32Array].
@@ -118,6 +140,59 @@ func _process(delta: float) -> void:
 	_update_visuals()
 
 
+## Fija el clima de toda la partida, o lo devuelve a cada bioma con "". Ver FORCED_CHOICES.
+func force_weather(key: StringName) -> void:
+	if not FORCED_CHOICES.has(key):
+		key = FORCED_NONE
+	if key == _forced:
+		return
+	_forced = key
+	_warning_left = -1.0
+	_next_event.clear()
+	_forced_biome = null
+	var event: BiomeData.HazardEvent = FORCED_CHOICES[key][1]
+	if event != BiomeData.HazardEvent.NONE:
+		# The biome with the strongest version of that event lends its numbers.
+		for biome: BiomeData in catalog:
+			if biome.hazard_event == event and (_forced_biome == null or biome.event_intensity > _forced_biome.event_intensity):
+				_forced_biome = biome
+
+
+func forced_weather() -> StringName:
+	return _forced
+
+
+## Cold, heat, wind and fog of the borrowed event, wherever you are.
+func _apply_forced() -> void:
+	if _forced == FORCED_NONE:
+		return
+	if _forced_biome == null:
+		state.visibility = 600.0
+		state.fog_density = 0.004
+		state.wind_strength = minf(state.wind_strength, 2.0)
+		state.tint *= 0.35
+		return
+	var b: BiomeData = _forced_biome
+	state.event_visibility = b.event_visibility
+	state.lightning_per_minute = b.lightning_per_minute
+	state.gust_multiplier = maxf(state.gust_multiplier, b.gust_multiplier)
+	state.wind_strength = maxf(state.wind_strength, b.wind_strength)
+	state.wetness_rate = maxf(state.wetness_rate, b.wetness_rate)
+	if b.hazard_event == BiomeData.HazardEvent.BLIZZARD:
+		state.cold_rate = maxf(state.cold_rate, b.cold_rate)
+	elif b.hazard_event == BiomeData.HazardEvent.SANDSTORM:
+		state.heat_rate = maxf(state.heat_rate, b.heat_rate)
+	var fog: Color = b.fog_color
+	if _forced == &"lluvia":
+		# Plain rain: grey and with room to see, not the green haze of the jungle it comes from.
+		fog = Color(0.6, 0.65, 0.7)
+		state.event_visibility = 95.0
+	state.fog_color = state.fog_color.lerp(fog, 0.75 * state.event_level)
+	if _forced != &"lluvia":
+		state.sun_color = state.sun_color.lerp(b.sun_color, 0.6 * state.event_level)
+	state.tint = maxf(state.tint, state.event_level)
+
+
 ## Adelanta el evento del bioma actual (teclas de prueba).
 func trigger_event() -> void:
 	if _dominant and _dominant.hazard_event != BiomeData.HazardEvent.NONE and event_biome == null:
@@ -149,9 +224,27 @@ func _update_biomes() -> void:
 			tint += weights[i]
 	state.tint = lerpf(state.tint, tint, 0.12)
 	_dominant = biomes[best]
+	_apply_forced()
 
 
 func _update_event(delta: float) -> void:
+	if _forced != FORCED_NONE:
+		# It stays for as long as it is chosen; the previous event fades out first.
+		if event_biome and event_biome != _forced_biome:
+			state.event_level = move_toward(state.event_level, 0.0, delta / RAMP_TIME)
+			if state.event_level <= 0.0:
+				var over: BiomeData = event_biome
+				event_biome = null
+				state.event = BiomeData.HazardEvent.NONE
+				event_ended.emit(over)
+		elif _forced_biome:
+			if event_biome == null:
+				event_biome = _forced_biome
+				state.event = _forced_biome.hazard_event
+				event_started.emit(event_biome)
+			_event_left = 1.0
+			state.event_level = move_toward(state.event_level, 1.0, delta / RAMP_TIME)
+		return
 	if event_biome == null:
 		if _dominant == null or _dominant.hazard_event == BiomeData.HazardEvent.NONE:
 			_warning_left = -1.0
@@ -202,7 +295,8 @@ func _update_wind(delta: float) -> void:
 	state.wind = Vector3(cos(_wind_angle), 0.0, sin(_wind_angle)) * strength * 0.5
 
 	var rise: float = state.tide_amplitude * TIDE_SCALE * 0.25 * (sin(_time * TAU / 180.0) + 1.0) * 0.5
-	if state.event in WATERY:
+	# Chosen rain only rains: the sea would stay flooded for the whole match.
+	if state.event in WATERY and _forced == FORCED_NONE:
 		rise += maxf(state.tide_amplitude * TIDE_SCALE, 0.8) * state.event_level
 	state.water_rise = move_toward(state.water_rise, minf(rise, MAX_WATER_RISE), delta * 0.12)
 

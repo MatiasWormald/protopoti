@@ -4,11 +4,9 @@ extends CanvasLayer
 ## Se construye por código; lo crea el jugador. El juego no se pausa (como en Valheim).
 ##
 ##   Izquierda: el cinturón (teclas 1-9) y la mochila. Todo se arrastra de una casilla a otra.
-##              Clic = detalles · clic derecho o doble clic = usar · Mayús + clic = pasar del
-##              cinturón a la mochila o al revés.
-##   Derecha:   dos pestañas: Fabricar y Maestría (todas las armas con su nivel; al
-##              pulsar una, sus movimientos y estilos).
-##              Fabricar: recetas que conoces; se fabrican junto a su estación.
+##              Clic = ver qué es (otro clic lo suelta) · clic derecho o doble clic = usar ·
+##              Mayús + clic = pasar del cinturón a la mochila o al revés.
+##   Derecha:   las recetas que conoces. Las Maestrías tienen su propia ventana (MenuMaestria, tecla K).
 
 var jugador: Node  # el Jugador
 
@@ -33,10 +31,9 @@ var boton_usar: Button
 var etiqueta_comida: Label
 var titulo_fabricar: Label
 var lista_recetas: VBoxContainer
-var _pestanas: Array[Button] = []
-var _en_maestria := false
-## Arma cuyo detalle se ve en Maestría; null = la lista de todas.
-var _arma_vista: DatosArma
+var maestria: MenuMaestria
+var _caja_info: PanelContainer
+var _recoger: Button
 
 ## Hueco elegido, o -1.
 var _seleccion := -1
@@ -48,6 +45,9 @@ func _ready() -> void:
 	layer = 10
 	visible = false
 	_construir()
+	maestria = MenuMaestria.new()
+	maestria.jugador = get_parent()
+	add_child(maestria)
 	var iconos := Iconos.preparar(self)
 	iconos.listos.connect(refrescar)
 	iconos.listos.connect(func() -> void: jugador.hud.actualizar_cinturon())
@@ -61,7 +61,10 @@ func alternar() -> void:
 
 
 func abrir() -> void:
+	if maestria.visible:
+		maestria.cerrar()
 	visible = true
+	_seleccion = -1
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if jugador and not jugador.is_connected("inventario_cambiado", refrescar):
 		jugador.connect("inventario_cambiado", refrescar)
@@ -119,9 +122,7 @@ func _construir() -> void:
 	var hueco := Control.new()
 	hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cabecera.add_child(hueco)
-	var ayuda := _etiqueta("Arrastra: mover · Clic der.: usar · Mayús+clic: cinturón ↔ mochila · %s: cerrar" % Controles.tecla("inventario"), 14)
-	ayuda.modulate = Color(1, 1, 1, 0.55)
-	cabecera.add_child(ayuda)
+	cabecera.add_child(_boton("Maestrías  (%s)" % Controles.tecla("maestria"), func() -> void: maestria.abrir()))
 
 	var columnas := HBoxContainer.new()
 	columnas.add_theme_constant_override("separation", 18)
@@ -132,7 +133,7 @@ func _construir() -> void:
 	izq.add_theme_constant_override("separation", 8)
 	columnas.add_child(izq)
 
-	izq.add_child(_etiqueta("Cinturón  (teclas 1-9)", 16))
+	izq.add_child(_etiqueta("Cinturón", 16))
 	fila_cinturon = HBoxContainer.new()
 	fila_cinturon.add_theme_constant_override("separation", 5)
 	izq.add_child(fila_cinturon)
@@ -159,14 +160,19 @@ func _construir() -> void:
 	lista.add_child(cuadricula)
 
 	# Detalles del objeto elegido
+	# Vacío hasta que eliges algo, pero con su sitio guardado: así la ventana no da saltos.
+	var sitio_info := Control.new()
+	sitio_info.custom_minimum_size = Vector2(0, 96)
+	izq.add_child(sitio_info)
 	var caja_info := PanelContainer.new()
+	_caja_info = caja_info
+	caja_info.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var fondo_info := StyleBoxFlat.new()
 	fondo_info.bg_color = Color(0.12, 0.1, 0.08, 0.9)
 	fondo_info.set_corner_radius_all(4)
 	fondo_info.set_content_margin_all(10)
 	caja_info.add_theme_stylebox_override("panel", fondo_info)
-	caja_info.custom_minimum_size = Vector2(0, 96)
-	izq.add_child(caja_info)
+	sitio_info.add_child(caja_info)
 	var fila_info := HBoxContainer.new()
 	caja_info.add_child(fila_info)
 	var textos := VBoxContainer.new()
@@ -193,15 +199,15 @@ func _construir() -> void:
 	der.custom_minimum_size = Vector2(390, 0)
 	der.add_theme_constant_override("separation", 8)
 	columnas.add_child(der)
-	var fila_pestanas := HBoxContainer.new()
-	der.add_child(fila_pestanas)
-	for nombre in ["Fabricar", "Maestría"]:
-		var b := _boton(nombre, _ver_maestria.bind(nombre == "Maestría"))
-		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(130, 32)
-		fila_pestanas.add_child(b)
-		_pestanas.append(b)
-	titulo_fabricar = _etiqueta("Fabricar", 17)
+	var fila_fabricar := HBoxContainer.new()
+	der.add_child(fila_fabricar)
+	var fabricar := _etiqueta("Fabricar", 20)
+	fabricar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila_fabricar.add_child(fabricar)
+	_recoger = _boton("Recoger el banco", _recoger_banco)
+	fila_fabricar.add_child(_recoger)
+	titulo_fabricar = _etiqueta("", 15)
+	titulo_fabricar.modulate = Color(1, 1, 1, 0.65)
 	titulo_fabricar.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	der.add_child(titulo_fabricar)
 	var scroll := ScrollContainer.new()
@@ -276,12 +282,8 @@ func refrescar() -> void:
 	if _seleccion >= 0 and jugador.hueco(_seleccion) == "":
 		_seleccion = -1
 	_llenar_huecos()
-	_pestanas[0].button_pressed = not _en_maestria
-	_pestanas[1].button_pressed = _en_maestria
-	if _en_maestria:
-		_llenar_maestria()
-	else:
-		_llenar_recetas(jugador.call("materiales"), estaciones)
+	_recoger.visible = _banco_mio() != null
+	_llenar_recetas(jugador.call("materiales"), estaciones)
 	_mostrar_info(_seleccion)
 	_actualizar_texto_comida()
 
@@ -310,23 +312,40 @@ func _crear_casilla(padre: Control) -> void:
 		jugador.usar_hueco(i)
 		refrescar())
 	h.paso_rapido.connect(func(i: int) -> void: jugador.mover_rapido(i))
-	h.mouse_entered.connect(func() -> void: _mostrar_info(h.indice))
-	h.mouse_exited.connect(func() -> void: _mostrar_info(_seleccion))
 	casillas.append(h)
 	padre.add_child(h)
 
 
 func _elegir(i: int) -> void:
-	_seleccion = i
+	_seleccion = -1 if i == _seleccion else i
 	refrescar()
+
+
+## El banco puesto por ti que tienes al lado (los de la base no se recogen).
+func _banco_mio() -> Pieza:
+	for p in jugador.get_tree().get_nodes_in_group("piezas"):
+		var pieza := p as Pieza
+		if pieza and pieza.datos.tipo == "banco" and not pieza.is_queued_for_deletion() \
+		and pieza.global_position.distance_to(jugador.global_position) <= jugador.RADIO_ESTACION:
+			return pieza
+	return null
+
+
+func _recoger_banco() -> void:
+	var b := _banco_mio()
+	if b:
+		b.set_meta("de_objeto", true)
+		jugador.constructor.desmontar_pieza(b)
+		refrescar()
 
 
 func _mostrar_info(i: int) -> void:
 	var clave: String = jugador.hueco(i) if i >= 0 else ""
 	var arma: DatosArma = jugador.arma_de(clave)
 	var obj := Catalogo.objeto(clave) if clave != "" else null
-	boton_usar.visible = i == _seleccion and (arma != null or (obj != null and obj.es_comida))
-	boton_usar.text = "Equipar" if arma else "Comer"
+	_caja_info.visible = arma != null or obj != null
+	boton_usar.visible = arma != null or (obj != null and (obj.es_comida or obj.coloca != ""))
+	boton_usar.text = "Equipar" if arma else ("Comer" if obj and obj.es_comida else "Colocar")
 	if arma:
 		info_nombre.text = arma.nombre
 		var ligero := _danos(arma.combo_ligero)
@@ -340,8 +359,6 @@ func _mostrar_info(i: int) -> void:
 			arma.multiplicador_critico, VERDE, roundi(arma.reduccion_bloqueo * 100.0), roundi(arma.multiplicador_velocidad * 100.0)]
 		return
 	if obj == null:
-		info_nombre.text = ""
-		info_texto.text = "[color=%s]Arrastra las cosas para moverlas. Lo que pongas en el cinturón se usa con su número.[/color]" % GRIS
 		return
 	info_nombre.text = "%s  ×%d" % [obj.nombre, int(jugador.inventario.get(clave, 0))]
 	var texto := obj.descripcion
@@ -418,142 +435,6 @@ func _llenar_recetas(inventario: Dictionary, estaciones: Array[String]) -> void:
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		fila.add_child(b)
 		lista_recetas.add_child(fila)
-
-
-func _ver_maestria(si: bool) -> void:
-	_en_maestria = si
-	# Pulsar la pestaña vuelve siempre a la lista.
-	_arma_vista = null
-	refrescar()
-
-
-func _llenar_maestria() -> void:
-	for h in lista_recetas.get_children():
-		h.queue_free()
-	if _arma_vista:
-		_llenar_detalle(_arma_vista)
-	else:
-		_llenar_lista_armas()
-
-
-func _abrir_arma(arma: DatosArma) -> void:
-	_arma_vista = arma
-	refrescar()
-
-
-## Todas las armas del juego: primero las que tienes.
-func _llenar_lista_armas() -> void:
-	var tengo: Array = jugador.armas
-	titulo_fabricar.text = "Pulsa un arma para ver sus movimientos"
-	var todas: Array = tengo.duplicate()
-	for arma: DatosArma in jugador.armas_del_juego():
-		if not arma in todas:
-			todas.append(arma)
-	for arma: DatosArma in todas:
-		lista_recetas.add_child(_fila_arma(arma, arma in tengo))
-
-
-func _fila_arma(arma: DatosArma, la_tengo: bool) -> Control:
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 50)
-	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	b.pressed.connect(_abrir_arma.bind(arma))
-	var fila := HBoxContainer.new()
-	fila.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
-	fila.add_theme_constant_override("separation", 10)
-	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(fila)
-	fila.add_child(_icono_pequeno(Iconos.de("arma:" + arma.resource_path), 40))
-	var textos := VBoxContainer.new()
-	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	textos.alignment = BoxContainer.ALIGNMENT_CENTER
-	textos.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fila.add_child(textos)
-	var nombre := _etiqueta(arma.nombre + ("  ·  en la mano" if arma == jugador._arma_actual() else ""), 16)
-	textos.add_child(nombre)
-	textos.add_child(_barra_nivel(arma))
-	var nivel := _etiqueta("Nivel %d" % jugador.dominio.nivel(arma) if la_tengo else "Sin conseguir", 15)
-	nivel.modulate = Color(1, 0.86, 0.55) if la_tengo else Color(1, 1, 1, 0.5)
-	fila.add_child(nivel)
-	if not la_tengo:
-		nombre.modulate = Color(1, 1, 1, 0.5)
-	return b
-
-
-func _barra_nivel(arma: DatosArma) -> ProgressBar:
-	var barra := ProgressBar.new()
-	barra.max_value = 1.0
-	barra.value = jugador.dominio.progreso(arma)
-	barra.show_percentage = false
-	barra.custom_minimum_size = Vector2(0, 7)
-	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return barra
-
-
-## Nivel, estilos y movimientos de un arma. Lo bloqueado se ve con el nivel que pide.
-func _llenar_detalle(arma: DatosArma) -> void:
-	var dominio: Dominio = jugador.dominio
-	var nivel := dominio.nivel(arma)
-	titulo_fabricar.text = "%s  ·  nivel %d  ·  daño +%d %%" % [arma.nombre, nivel, roundi((dominio.multiplicador(arma) - 1.0) * 100.0)]
-	lista_recetas.add_child(_boton("‹  Todas las armas", _abrir_arma.bind(null)))
-	lista_recetas.add_child(_barra_nivel(arma))
-	var falta := "Nivel máximo." if nivel >= Maestria.NIVEL_MAX else "Faltan %d golpes para el nivel %d." % [
-		ceili(Maestria.golpes_para(nivel) * (1.0 - dominio.progreso(arma))), nivel + 1]
-	if not arma in jugador.armas:
-		falta = "Todavía no la has conseguido."
-	elif Dominio.mejoras(arma).is_empty():
-		falta += " Sus movimientos y estilos nuevos aún están por diseñar."
-	lista_recetas.add_child(_texto_rico("[font_size=14][color=%s]%s[/color][/font_size]" % [GRIS, falta]))
-	if arma in jugador.armas and nivel < Maestria.NIVEL_MAX and (jugador.materiales_ilimitados or Guardado.ruta == Isla.RUTA_PRUEBAS):
-		lista_recetas.add_child(_boton("+5 niveles (solo en mundos de prueba)", func() -> void:
-			for i in 5:
-				dominio.ganar(arma, Maestria.golpes_para(dominio.nivel(arma)))
-			refrescar()))
-	for ranura: String in MejoraMaestria.RANURAS:
-		var nuevos := Dominio.mejoras(arma).filter(func(m: MejoraMaestria) -> bool: return m.ranura == ranura)
-		# Una ranura sin nada nuevo solo se enseña si es un golpe que el arma ya tiene.
-		if nuevos.is_empty() and (_de_siempre(arma, ranura) == "" or ranura == "ligero" \
-		or (ranura == "estilo" and not Dominio.mejoras(arma).is_empty())):
-			continue
-		var cabecera := _etiqueta(MejoraMaestria.RANURAS[ranura], 15)
-		cabecera.modulate = Color(1, 0.86, 0.55)
-		lista_recetas.add_child(cabecera)
-		var puesta := dominio.puesta(arma, ranura)
-		lista_recetas.add_child(_fila_mejora(arma, ranura, null, puesta == null, nivel))
-		for m in Dominio.mejoras(arma):
-			if m.ranura == ranura:
-				lista_recetas.add_child(_fila_mejora(arma, ranura, m, puesta == m, nivel))
-
-
-func _fila_mejora(arma: DatosArma, ranura: String, m: MejoraMaestria, puesta: bool, nivel: int) -> Control:
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 8)
-	var nombre := m.nombre if m else _de_siempre(arma, ranura)
-	if nombre == "":
-		nombre = "Ninguno"
-	var libre: bool = (m == null or m.nivel <= nivel) and arma in jugador.armas
-	var texto := "[b]%s[/b]" % nombre if libre else "[color=%s][b]%s[/b][/color]" % [GRIS, nombre]
-	if m:
-		texto += "\n[font_size=13][color=%s]%s[/color][/font_size]" % [GRIS, m.descripcion]
-	fila.add_child(_texto_rico(texto))
-	var b := _boton("En uso" if puesta else ("Usar" if libre else ("Nivel %d" % m.nivel if m else "—")), func() -> void:
-		jugador.dominio.elegir(arma, ranura, m)
-		refrescar(), libre and not puesta)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fila.add_child(b)
-	return fila
-
-
-## Nombre del movimiento original de esa ranura, o "" si el arma no lo tiene.
-static func _de_siempre(arma: DatosArma, ranura: String) -> String:
-	var ataque: DatosAtaque
-	match ranura:
-		"estilo": return "De siempre"
-		"ligero": ataque = arma.combo_ligero[0] if not arma.combo_ligero.is_empty() else null
-		"pesado": ataque = arma.combo_pesado[0] if not arma.combo_pesado.is_empty() else null
-		_: ataque = arma.get(MejoraMaestria.CAMPOS[ranura])
-	return ataque.nombre if ataque else ""
 
 
 func _actualizar_texto_comida() -> void:

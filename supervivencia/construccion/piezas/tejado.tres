@@ -6,6 +6,7 @@
 script = ExtResource("1")
 nombre = "Tejado"
 tipo = "tejado"
+categoria = "techo"
+descripcion = "Encaja en lo alto de una pared. Dos enfrentados hacen un tejado a dos aguas."
 coste = Dictionary[String, int]({"madera": 2})
-orden = 4
-necesita_banco = true
+orden = 0

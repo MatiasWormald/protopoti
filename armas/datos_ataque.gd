@@ -77,6 +77,24 @@ extends Resource
 ## Atraviesa a los enemigos en vez de clavarse en el primero.
 @export var atraviesa: bool = false
 
+@export_group("Tajo volador")
+## Cada golpe suelta además un tajo que sale hacia la mira. Esto es el daño del tajo (0 = no suelta ninguno).
+## A quien ya le ha dado el arma no le da también el tajo.
+@export var tajo_dano: float = 0.0
+## Metros que llega y metros por segundo.
+@export var tajo_alcance: float = 10.0
+@export var tajo_rapidez: float = 24.0
+## Medio largo del tajo, en metros.
+@export var tajo_ancho: float = 1.5
+## Inclinación de cada golpe en grados: 0 = llano, 90 = de arriba abajo, -45 = de abajo a la izquierda hacia arriba a la derecha.
+@export var tajo_giros: PackedFloat32Array = [0.0]
+@export var tajo_color: Color = Color(0.42, 1.0, 0.3, 1.0)
+
+@export_group("Destello de punta (solo visual)")
+## Metros que se alarga el destello de una estocada (0 = sin destello).
+@export var destello: float = 0.0
+@export var color_destello: Color = Color(0.92, 0.97, 1.0, 0.8)
+
 @export_group("Onda (solo visual)")
 ## Radio del anillo que se abre en cada golpe (0 = sin onda).
 @export var onda: float = 0.0
@@ -91,8 +109,10 @@ extends Resource
 @export var impulso_vertical: float = 0.0
 ## Embestida: metros por segundo sin frenar, desde frame_avance hasta que deja de golpear.
 @export var embestida: float = 0.0
-## Se queda flotando mientras dura (golpes en el aire).
+## Se queda flotando mientras dura. Solo para golpes con espera larga: si no, se podría volar con ellos.
 @export var levita: bool = false
+## Golpes en el aire que se hacen cayendo despacio. Solo sostiene el primero de cada salto, y cada vez menos.
+@export var cae_despacio: bool = false
 ## Fotograma en que empiezan el avance y el impulso (1 = desde el principio). Que coincida con el paso.
 @export var frame_avance: float = 1.0
 ## Las piernas son siempre las de la animación (giros y saltos). Si no, al moverte andan solas.

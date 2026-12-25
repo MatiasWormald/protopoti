@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DatosPieza" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/construccion/datos_pieza.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Media pared"
+tipo = "media_pared"
+categoria = "estructura"
+descripcion = "La mitad de alta. Sirve de barandilla o para dejar una terraza."
+coste = Dictionary[String, int]({"madera": 1})
+orden = 5

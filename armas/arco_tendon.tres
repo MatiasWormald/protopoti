@@ -129,7 +129,7 @@ angulo_arco = 120.0
 proyectil = ExtResource("4_flecha")
 velocidad_proyectil = 55.0
 alcance_proyectil = 45.0
-levita = true
+cae_despacio = true
 hitstop = 0.06
 cuerpo_entero = true
 
@@ -268,7 +268,7 @@ permite_moverse = true
 script = ExtResource("5_mejora")
 nivel = 10
 nombre = "Flecha en el aire"
-descripcion = "Te quedas flotando mientras tensas y la flecha pega más."
+descripcion = "Te giras de lado y tensas a fondo mientras caes despacio: la flecha pega más."
 ranura = "aereo"
 ataque = SubResource("a6")
 

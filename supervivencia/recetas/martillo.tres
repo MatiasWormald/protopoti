@@ -6,6 +6,6 @@
 script = ExtResource("1")
 nombre = "Martillo"
 ingredientes = Dictionary[String, int]({"madera": 3, "piedra": 2})
-estacion = "banco"
+estacion = ""
 resultado = "martillo"
 cantidad = 1

@@ -60,8 +60,8 @@ alcance = 2.6
 radio = 0.9
 angulo_arco = 40.0
 hitstop = 0.09
-onda = 0.6
-color_onda = Color(0.7, 0.92, 1, 0.7)
+destello = 2.4
+color_destello = Color(0.7, 0.92, 1, 0.7)
 
 [sub_resource type="Resource" id="a4"]
 script = ExtResource("2_ataque")
@@ -212,8 +212,8 @@ alcance = 2.7
 radio = 0.9
 angulo_arco = 50.0
 hitstop = 0.15
-onda = 0.8
-color_onda = Color(0.7, 0.92, 1, 0.7)
+destello = 2.9
+color_destello = Color(0.7, 0.92, 1, 0.7)
 
 [sub_resource type="Resource" id="a12"]
 script = ExtResource("2_ataque")
@@ -271,8 +271,8 @@ radio = 1.0
 angulo_arco = 45.0
 protege = 0.7
 hitstop = 0.16
-onda = 0.9
-color_onda = Color(0.7, 0.92, 1, 0.7)
+destello = 3.2
+color_destello = Color(0.7, 0.92, 1, 0.7)
 
 [sub_resource type="Resource" id="a15"]
 script = ExtResource("2_ataque")

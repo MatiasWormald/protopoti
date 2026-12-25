@@ -16,6 +16,7 @@ const ANDANDO := 2.7
 const RAIZ := "Cadera"
 const PELVIS := "Hueso"
 const TRONCO := "Hueso.001"
+const PECHO := "Hueso.002"
 const PIERNAS: PackedStringArray = ["Cadera", "Hueso", "Hueso.004.L.001", "Hueso.004.R.001",
 	"Hueso.006.L", "Hueso.006.R", "Hueso.007.L", "Hueso.007.R", "Pie.L", "Pie.R"]
 ## Altura del suelo en las unidades del esqueleto: el cuerpo se inclina desde los pies.
@@ -30,6 +31,10 @@ var defensa: CapaDefensa
 var atras := false
 ## Parte del ciclo de pasos (0-1), para empalmar sin cruzar los pies.
 var fase := 0.0
+## Radianes que se levanta el pecho para apuntar (arco). Positivo = hacia arriba.
+var apunta := 0.0
+var _apunta := 0.0
+var _i_pecho := -1
 
 var _anims: Dictionary[String, Animation] = {}
 var _pistas: Dictionary[String, Array] = {}
@@ -55,6 +60,7 @@ func preparar(ap: AnimationPlayer) -> void:
 	_i_raiz = sk.find_bone(RAIZ)
 	_i_pelvis = sk.find_bone(PELVIS)
 	_i_tronco = sk.find_bone(TRONCO)
+	_i_pecho = sk.find_bone(PECHO)
 	for nombre in PASOS:
 		if not ap.has_animation(nombre):
 			continue
@@ -103,6 +109,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	var sk := get_skeleton()
 	var rapidez := _vel.length()
+	_apunta = lerpf(_apunta, apunta, 1.0 - exp(-12.0 * delta))
 
 	# Inclinarse hacia donde aceleras, visto desde el personaje.
 	_vel_antes = _vel_antes.lerp(_vel, 1.0 - exp(-9.0 * delta))
@@ -132,6 +139,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _peso <= 0.0 and absf(giro) < 0.002 and lado.length() < 0.002:
 		if defensa:
 			defensa.extra = Quaternion.IDENTITY
+		_apuntar(sk)
 		return
 
 	var raiz := sk.get_bone_pose(_i_raiz)
@@ -163,3 +171,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	sk.set_bone_pose_rotation(_i_tronco, ((raiz * pelvis).basis.orthonormalized().inverse() * (arriba * tronco)).get_rotation_quaternion())
 	if defensa:
 		defensa.extra = arriba.get_rotation_quaternion()
+	_apuntar(sk)
+
+
+## Echa el pecho atrás o adelante desde la cintura para que el arma siga a la mira.
+func _apuntar(sk: Skeleton3D) -> void:
+	if absf(_apunta) < 0.004 or _i_pecho < 0:
+		return
+	var padre := sk.get_bone_global_pose(sk.get_bone_parent(_i_pecho)).basis.get_rotation_quaternion()
+	sk.set_bone_pose_rotation(_i_pecho, (padre.inverse() * Quaternion(Vector3.RIGHT, -_apunta) * padre * sk.get_bone_pose_rotation(_i_pecho)).normalized())

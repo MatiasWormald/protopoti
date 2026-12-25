@@ -37,6 +37,10 @@ func _ready() -> void:
 # HUIR (sustituye a perseguir y buscar)
 # =========================================================
 
+func _sabe_nadar() -> bool:
+	return nada_en_agua
+
+
 ## Levanta la cabeza y se queda mirando, pero no se acerca.
 func _va_a_mirar() -> bool:
 	return false

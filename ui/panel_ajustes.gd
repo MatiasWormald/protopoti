@@ -129,7 +129,7 @@ func _graficos() -> void:
 
 
 func _pantalla() -> void:
-	for k in ["ver_enemigos", "ver_minimapa", "ver_dificultad", "ver_sigilo", "ver_ayuda"]:
+	for k in ["ver_enemigos", "ver_minimapa", "ver_dificultad", "ver_sigilo"]:
 		_casilla(k)
 
 

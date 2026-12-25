@@ -116,6 +116,7 @@ func _ready() -> void:
 	clima = BiomeHazardController.new()
 	clima.name = "Clima"
 	clima.setup(jugador, mapa.clima_en, mapa.altura)
+	clima.catalog = BiomasIsla.base_de_datos().biomes
 	clima.event_announced.connect(func(b: BiomeData, texto: String) -> void:
 		_avisar(texto)
 		Red.empieza_evento(b.id))
@@ -308,18 +309,7 @@ func _process(_delta: float) -> void:
 	var p := jugador.global_position
 	agua.global_position = Vector3(snappedf(p.x, 32.0), MapaBiomas.NIVEL_AGUA + clima.state.water_rise, snappedf(p.z, 32.0))
 	# La niebla tapa el borde de lo cargado.
-	var vista := (terreno.radio_vista - 0.5) * TerrenoTrozos.LADO
-	var e := clima.state
-	vista = minf(vista, e.current_visibility)
-	ciclo.entorno.fog_depth_begin = maxf(vista * lerpf(0.05, 0.3, smoothstep(20.0, 90.0, vista)), 4.5)
-	# La cámara va 4 m detrás: la niebla empieza después del personaje.
-	ciclo.entorno.fog_depth_end = vista + 4.0
-	# Con niebla cerrada tampoco se ve el cielo.
-	ciclo.entorno.fog_sky_affect = lerpf(0.95, 0.25, smoothstep(30.0, 220.0, vista))
-	ciclo.peso_clima = e.tint
-	ciclo.color_niebla_clima = e.fog_color
-	ciclo.color_sol_clima = e.sun_color
-	ciclo.fuerza_sol = e.sun_energy / 1.2 * (1.0 - 0.5 * e.event_level * float(e.event != BiomeData.HazardEvent.WIND_GUST))
+	ciclo.aplicar_clima(clima.state, (terreno.radio_vista - 0.5) * TerrenoTrozos.LADO)
 	if _tapa:
 		_frames += 1
 		if _frames > 5 and not terreno.cargando_cerca():
@@ -412,14 +402,31 @@ func _anunciar(b: DatosBioma, p: Vector3) -> void:
 	t.tween_property(_cartel, "modulate:a", 0.0, 1.2)
 
 
-## Todavía no se puede nadar: ni mar adentro ni en los lagos hondos.
+## Mar adentro la corriente te va devolviendo a la costa: desde aquí ya tira.
+const MAR_ABIERTO := 1.12
+
+
 func _physics_process(_delta: float) -> void:
 	var p := jugador.global_position
-	# Por encima del agua (un puente, un muelle) sí se puede.
-	if p.y < 1.0 and mapa.es_hondo(p.x, p.z):
-		jugador.global_position = Vector3(_ultimo_seguro.x, maxf(p.y, _ultimo_seguro.y), _ultimo_seguro.z)
+	var natacion: Natacion = jugador.get("natacion")
+	var lejos := mapa.distancia(p.x, p.z) - MAR_ABIERTO
+	if lejos > 0.0 and natacion.nadando:
+		if natacion.corriente == Vector3.ZERO:
+			_avisar("La corriente te devuelve a la costa")
+		natacion.corriente = Vector3(-p.x, 0.0, -p.z).normalized() * clampf(lejos * 90.0, 1.0, 9.0)
+	else:
+		natacion.corriente = Vector3.ZERO
+	# Por si algo te saca del mundo.
+	if p.y < MapaBiomas.FONDO_MAR - 12.0:
+		jugador.global_position = _ultimo_seguro + Vector3.UP
+		jugador.set("velocity", Vector3.ZERO)
 	elif jugador.call("is_on_floor"):
 		_ultimo_seguro = p
+
+
+## Altura de la superficie del agua. Es la misma en toda la isla: donde el suelo queda por encima, está seco.
+func nivel_agua_en(_x: float, _z: float) -> float:
+	return MapaBiomas.NIVEL_AGUA + clima.state.water_rise
 
 
 func _unhandled_key_input(evento: InputEvent) -> void:
@@ -520,6 +527,7 @@ func _crear_agua() -> void:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
+render_mode cull_disabled;
 uniform vec3 color_hondo : source_color = vec3(0.05, 0.2, 0.28);
 uniform vec3 color_claro : source_color = vec3(0.25, 0.5, 0.56);
 varying vec3 mundo;
@@ -534,10 +542,15 @@ void fragment() {
 		cos(p.x * 0.9 + TIME * 1.1) * 0.06 + cos(p.x * 0.5 + p.y * 0.8 - TIME * 0.8) * 0.05,
 		1.0 / max(cerca, 0.05),
 		cos(p.y * 0.8 - TIME * 0.9) * 0.06 + cos(p.y * 0.6 - p.x * 0.7 + TIME) * 0.05));
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = mix(color_hondo, color_claro, fres);
 	ALPHA = mix(0.75, 0.95, fres);
+	if (!FRONT_FACING) {
+		// Desde abajo, un techo claro que se mueve.
+		ALBEDO = mix(vec3(0.35, 0.62, 0.68), vec3(0.75, 0.93, 0.95), smoothstep(0.02, 0.1, abs(n.x) + abs(n.z)));
+		ALPHA = 0.55;
+	}
 	ROUGHNESS = 0.08;
 	SPECULAR = 0.6;
 }

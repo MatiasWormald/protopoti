@@ -78,6 +78,12 @@ func _generar() -> void:
 		mi.mesh = MallasNaturaleza.objeto(obj.id)
 		await _renderizar(obj.id, mi)
 
+	for d in Catalogo.piezas():
+		if not _cache.has(clave_pieza(d)):
+			var mi := MeshInstance3D.new()
+			mi.mesh = Planos.malla(d.celdas) if d.tipo == "plano" else Pieza.malla(d.tipo)
+			await _renderizar(clave_pieza(d), mi, d.tipo in ["poste", "antorcha"])
+
 	for arma in _todas_las_armas():
 		var clave := "arma:" + arma.resource_path
 		if _cache.has(clave) or arma.modelo == null:
@@ -92,6 +98,11 @@ func _generar() -> void:
 		raiz.add_child(modelo)
 		await _renderizar(clave, raiz, true)
 	listos.emit()
+
+
+## Clave del icono de una pieza de construcción.
+static func clave_pieza(d: DatosPieza) -> String:
+	return "pieza:" + d.resource_path.get_file().get_basename()
 
 
 func _todas_las_armas() -> Array[DatosArma]:

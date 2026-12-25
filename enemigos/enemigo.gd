@@ -172,6 +172,13 @@ var mira_a := 0
 ## Un golpe por sorpresa solo cuenta una vez.
 var _t_sorpresa := 0.0
 
+## Agua por encima de esto (desde los pies) y ya no hace pie: flota y vuelve a su sitio.
+const HACE_PIE := 1.25
+var _tierra: Node
+var _t_agua := 0.0
+var _hondura := 0.0
+var _hondo_delante := false
+
 ## Cada cuánto se nota el sangrado.
 const PULSO_SANGRE := 0.5
 var _sangra := 0.0
@@ -296,11 +303,52 @@ func _physics_process(delta: float) -> void:
 		Estado.ATRAIDO:
 			deseada = _volar_atraido()
 
+	deseada = _respetar_agua(deseada, delta)
 	deseada *= _pasar_efectos(delta)
 	velocity.x = deseada.x + empuje_actual.x
 	velocity.z = deseada.z + empuje_actual.z
 
 	move_and_slide()
+
+
+# =========================================================
+# AGUA
+# =========================================================
+
+func _sabe_nadar() -> bool:
+	return false
+
+
+## No se mete donde no hace pie: se queda en la orilla mirándote. Si lo tiran al agua, flota y vuelve.
+func _respetar_agua(deseada: Vector3, delta: float) -> Vector3:
+	if _sabe_nadar():
+		return deseada
+	_t_agua -= delta
+	if _t_agua <= 0.0:
+		_t_agua = 0.2
+		if _tierra == null or not is_instance_valid(_tierra):
+			_tierra = get_tree().get_first_node_in_group("generador_mundo")
+		_hondura = 0.0
+		_hondo_delante = false
+		if _tierra and _tierra.has_method("nivel_agua_en"):
+			var p := global_position
+			var nivel := float(_tierra.call("nivel_agua_en", p.x, p.z))
+			# Lejos del agua no hace falta mirar nada más.
+			if p.y < nivel + 2.5:
+				_hondura = nivel - p.y
+				if deseada.length() > 0.1:
+					var q := p + Vector3(deseada.x, 0.0, deseada.z).normalized() * 1.8
+					_hondo_delante = nivel - float(_tierra.call("altura_en", q.x, q.z)) > HACE_PIE
+	if _hondura > HACE_PIE:
+		velocity.y = lerpf(velocity.y, clampf((_hondura - HACE_PIE) * 5.0, -1.0, 3.0), 1.0 - exp(-14.0 * delta))
+		if estado in [Estado.ATURDIDO, Estado.MUERTO, Estado.ATRAIDO]:
+			return deseada
+		var casa := posicion_inicial - global_position
+		casa.y = 0.0
+		return casa.normalized() * velocidad_caminar
+	if _hondo_delante and estado != Estado.ATRAIDO:
+		return Vector3.ZERO
+	return deseada
 
 
 # =========================================================

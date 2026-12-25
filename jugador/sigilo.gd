@@ -144,6 +144,8 @@ func _mirar_alrededor(rapidez: float) -> void:
 		visibilidad = VISTO_ESCONDIDO if escondido else VISTO_AGACHADO
 		if rapidez < 0.3:
 			visibilidad *= 0.8
+	if jugador.natacion and jugador.natacion.sumergido:
+		visibilidad *= 0.15
 	if _noche == null:
 		_noche = get_tree().get_first_node_in_group("ciclo_dia")
 	if _noche and _noche.has_method("es_de_noche") and _noche.call("es_de_noche"):

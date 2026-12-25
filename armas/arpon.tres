@@ -270,8 +270,8 @@ alcance = 2.4
 radio = 0.9
 angulo_arco = 55.0
 hitstop = 0.14
-onda = 0.7
-color_onda = Color(0.7, 0.92, 1, 0.7)
+destello = 2.7
+color_destello = Color(0.7, 0.92, 1, 0.7)
 
 [sub_resource type="Resource" id="a15"]
 script = ExtResource("2_ataque")

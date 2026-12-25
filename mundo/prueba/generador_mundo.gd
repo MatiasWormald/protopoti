@@ -49,6 +49,9 @@ var _n := 0
 var _ocupado: Dictionary[Vector2i, Array] = {}
 
 var ciclo: CicloDia
+## Aquí siempre hace bueno, salvo que elijas otra cosa en Ajustes > Partida.
+var clima: BiomeHazardController
+var _con_clima := false
 ## Si una partida guardada usa otra semilla, el gestor la pone aquí y recarga la escena.
 static var semilla_pendiente := -1
 
@@ -83,6 +86,12 @@ func _ready() -> void:
 	rebrote.timeout.connect(_rebrotar_sueltos)
 	add_child(rebrote)
 
+	clima = BiomeHazardController.new()
+	clima.name = "Clima"
+	clima.setup(get_node("Jugador"), func(_x: float, _z: float) -> Array: return [[BiomasIsla.datos()[0]], PackedFloat32Array([1.0])], altura_en)
+	clima.catalog = BiomasIsla.base_de_datos().biomes
+	add_child(clima)
+
 	Calidad.aplicar(get_tree())
 
 	var oleadas := Oleadas.new()
@@ -95,6 +104,19 @@ func _ready() -> void:
 	var gestor := GestorPartida.new()
 	gestor.name = "GestorPartida"
 	add_child(gestor)
+
+
+func _process(_delta: float) -> void:
+	var toca := clima.forced_weather() != BiomeHazardController.FORCED_NONE or clima.state.event_level > 0.0
+	if toca:
+		ciclo.aplicar_clima(clima.state, 140.0)
+	elif _con_clima:
+		ciclo.peso_clima = 0.0
+		ciclo.fuerza_sol = 1.0
+		ciclo.entorno.fog_depth_begin = 25.0
+		ciclo.entorno.fog_depth_end = 140.0
+		ciclo.entorno.fog_sky_affect = 0.25
+	_con_clima = toca
 
 
 # =========================================================
@@ -135,6 +157,10 @@ func _altura_cruda(x: float, z: float) -> float:
 	# Lago hundido.
 	var d_lago := Vector2(x, z).distance_to(LAGO_CENTRO)
 	h = lerpf(h, -3.2, _suave(LAGO_RADIO * 1.5, LAGO_RADIO * 0.55, d_lago))
+	# El centro es hondo de verdad, para bucear. La orilla no cambia: los árboles salen donde siempre.
+	if d_lago < LAGO_RADIO * 1.3 and h < -1.6:
+		var hondo := -1.6 - h
+		h = -1.6 - hondo * (1.0 + 3.0 * pow(minf(hondo / 1.6, 1.0), 2.0))
 
 	# Claro central casi plano para la base.
 	var d_claro := Vector2(x, z).length()
@@ -179,6 +205,12 @@ func altura_en(x: float, z: float) -> float:
 	if tx >= tz:
 		return h00 + (_h(ix + 1, iz) - h00) * tx + (h11 - _h(ix + 1, iz)) * tz
 	return h00 + (h11 - _h(ix, iz + 1)) * tx + (_h(ix, iz + 1) - h00) * tz
+
+
+## Altura de la superficie del lago, o -INF fuera de él.
+func nivel_agua_en(x: float, z: float) -> float:
+	var lado := LAGO_RADIO * 1.7
+	return altura_agua if absf(x - LAGO_CENTRO.x) < lado and absf(z - LAGO_CENTRO.y) < lado else -INF
 
 
 ## Normal aproximada del terreno (para la pendiente).

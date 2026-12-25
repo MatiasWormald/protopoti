@@ -206,8 +206,9 @@ func _process(delta: float) -> void:
 
 
 func _escribir() -> void:
-	_panel.visible = not jugador.menu.visible
-	var t := "%s: invocar oleadas" % Controles.tecla("oleadas")
+	# Sin oleadas en marcha no hay nada que contar (se abren con su tecla o desde la pausa).
+	_panel.visible = activa and not jugador.menu.visible
+	var t := ""
 	if activa:
 		t = "Oleada %d\n" % numero
 		t += "Siguiente en %d" % ceili(_descanso) if _descanso > 0.0 else "Quedan %d" % quedan()

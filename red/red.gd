@@ -15,7 +15,7 @@ extends Node
 signal estado_cambiado
 
 ## Súbela al cambiar los mensajes: dos versiones distintas no se pueden mezclar.
-const VERSION := 7
+const VERSION := 8
 const PUERTO := 24545
 const MAX_JUGADORES := 4
 const CADA_JUGADOR := 1.0 / 15.0
@@ -548,6 +548,21 @@ func onda_vista(centro: Vector3, eje: Vector3, radio: float, color: Color, avanc
 		OndaExpansiva.crear(isla, centro, eje, clampf(radio, 0.1, 8.0), color, clampf(avance, 0.0, 6.0))
 
 
+## Los tajos que sueltan los demás (solo se ven: el daño lo cuenta quien golpea).
+static func tajo(desde: Vector3, hacia: Vector3, giro: float, atk: DatosAtaque) -> void:
+	if en_linea():
+		_nodo.tajo_visto.rpc(desde, hacia, giro, atk.tajo_ancho, atk.tajo_alcance, atk.tajo_rapidez, atk.tajo_color)
+
+
+@rpc("any_peer", "unreliable")
+func tajo_visto(desde: Vector3, hacia: Vector3, giro: float, ancho: float, alcance: float, rapidez: float, color: Color) -> void:
+	if _de() == 0 or isla == null or not desde.is_finite() or not hacia.is_finite() or hacia.length() < 0.1 or not is_finite(giro):
+		return
+	if isla.jugador.global_position.distance_to(desde) < 90.0:
+		var t := TajoVolador.crear_visto(isla, desde, hacia, giro, clampf(ancho, 0.2, 5.0), clampf(alcance, 1.0, 30.0), clampf(rapidez, 4.0, 60.0), color)
+		t.jugador = isla.jugador
+
+
 # =========================================================
 # ENEMIGOS
 # =========================================================
@@ -854,6 +869,23 @@ static func empieza_evento(bioma: StringName) -> void:
 func evento(bioma: StringName) -> void:
 	if _de() and isla:
 		isla.clima.join_event(bioma)
+
+
+## Cambia el clima de la partida para todos. Solo quien la abrió (o jugando solo). Ver BiomeHazardController.FORCED_CHOICES.
+static func poner_clima(clave: String) -> void:
+	if invitado():
+		return
+	if en_linea():
+		_nodo.clima_elegido.rpc(clave)
+	var mundo := nodo().get_tree().get_first_node_in_group("clima") as BiomeHazardController
+	if mundo:
+		mundo.force_weather(StringName(clave))
+
+
+@rpc("authority", "reliable")
+func clima_elegido(clave: String) -> void:
+	if isla:
+		isla.clima.force_weather(StringName(clave))
 
 
 # =========================================================

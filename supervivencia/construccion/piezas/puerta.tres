@@ -6,6 +6,7 @@
 script = ExtResource("1")
 nombre = "Puerta"
 tipo = "puerta"
+categoria = "estructura"
+descripcion = "Una pared con su puerta."
 coste = Dictionary[String, int]({"madera": 4})
-orden = 2
-necesita_banco = true
+orden = 3

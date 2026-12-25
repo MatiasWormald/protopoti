@@ -257,23 +257,51 @@ cuerpo_entero = true
 
 [sub_resource type="Resource" id="m_pesado"]
 script = ExtResource("2_ataque")
-nombre = "Tajo largo"
-animacion = &"Hacha_TajoLargo"
-frame_cancelar = 23.0
-frame_golpe = 18.0
-frame_fin = 45.0
+nombre = "Primer filo"
+animacion = &"Hacha_Filo1"
+frame_cancelar = 20.0
+frame_golpe = 15.0
+frame_fin = 34.0
 frames_activos = 4.0
-dano = 30.0
+dano = 17.0
+empuje = 5.0
+hitstop = 0.08
+alcance = 2.0
+radio = 1.4
+angulo_arco = 120.0
+tajo_dano = 12.0
+tajo_ancho = 2.0
+tajo_alcance = 11.0
+tajo_rapidez = 25.0
+tajo_giros = PackedFloat32Array(62)
+avance = 5.0
+estamina = 16.0
+frame_avance = 11.0
+
+
+[sub_resource type="Resource" id="m_pesado2"]
+script = ExtResource("2_ataque")
+nombre = "Segundo filo"
+animacion = &"Hacha_Filo2"
+frame_cancelar = 20.0
+frame_golpe = 12.0
+frame_fin = 36.0
+frames_activos = 4.0
+dano = 20.0
 empuje = 7.0
 hitstop = 0.1
-alcance = 2.4
-radio = 1.5
-angulo_arco = 70.0
-onda = 1.3
-color_onda = Color(1, 0.85, 0.6, 0.6)
-avance = 2.0
-estamina = 25.0
-frame_avance = 14.0
+alcance = 2.0
+radio = 1.4
+angulo_arco = 130.0
+tajo_dano = 15.0
+tajo_ancho = 2.3
+tajo_alcance = 13.0
+tajo_rapidez = 27.0
+tajo_giros = PackedFloat32Array(24)
+avance = 4.0
+estamina = 18.0
+frame_avance = 9.0
+empuje_vertical = 2.0
 
 
 [sub_resource type="Resource" id="v_1"]
@@ -413,6 +441,129 @@ estamina = 38.0
 frame_avance = 32.0
 
 
+[sub_resource type="Resource" id="e_1"]
+script = ExtResource("2_ataque")
+nombre = "Paso y tajo"
+animacion = &"Hacha_Errante1"
+frame_cancelar = 14.0
+frame_golpe = 10.0
+frame_fin = 24.0
+frames_activos = 4.0
+dano = 10.0
+empuje = 3.0
+hitstop = 0.04
+alcance = 1.9
+radio = 1.2
+angulo_arco = 130.0
+tajo_dano = 7.0
+tajo_ancho = 1.6
+tajo_alcance = 10.0
+tajo_rapidez = 25.0
+tajo_giros = PackedFloat32Array(6)
+avance = 6.0
+estamina = 10.0
+frame_avance = 7.0
+
+
+[sub_resource type="Resource" id="e_2"]
+script = ExtResource("2_ataque")
+nombre = "Revés"
+animacion = &"Hacha_Errante2"
+frame_cancelar = 14.0
+frame_golpe = 9.0
+frame_fin = 24.0
+frames_activos = 4.0
+dano = 10.0
+empuje = 3.0
+hitstop = 0.04
+alcance = 1.8
+radio = 1.3
+angulo_arco = 140.0
+tajo_dano = 7.0
+tajo_ancho = 1.6
+tajo_alcance = 10.0
+tajo_rapidez = 25.0
+tajo_giros = PackedFloat32Array(20)
+avance = 5.0
+estamina = 10.0
+frame_avance = 6.0
+
+
+[sub_resource type="Resource" id="e_3"]
+script = ExtResource("2_ataque")
+nombre = "De abajo arriba"
+animacion = &"Hacha_Errante3"
+frame_cancelar = 17.0
+frame_golpe = 12.0
+frame_fin = 28.0
+frames_activos = 4.0
+dano = 14.0
+empuje = 4.0
+hitstop = 0.07
+alcance = 1.7
+radio = 1.2
+angulo_arco = 100.0
+tajo_dano = 9.0
+tajo_ancho = 1.9
+tajo_alcance = 11.0
+tajo_rapidez = 26.0
+tajo_giros = PackedFloat32Array(90)
+avance = 4.0
+estamina = 13.0
+frame_avance = 8.0
+empuje_vertical = 3.5
+
+
+[sub_resource type="Resource" id="e_4"]
+script = ExtResource("2_ataque")
+nombre = "Vuelta entera"
+animacion = &"Hacha_Errante4"
+frame_cancelar = 26.0
+frame_golpe = 18.0
+frame_fin = 38.0
+frames_activos = 4.0
+dano = 17.0
+empuje = 6.0
+hitstop = 0.08
+alcance = 0.0
+radio = 2.2
+angulo_arco = 360.0
+tajo_dano = 12.0
+tajo_ancho = 2.8
+tajo_alcance = 12.0
+tajo_rapidez = 24.0
+tajo_giros = PackedFloat32Array(0)
+avance = 0.0
+estamina = 17.0
+frame_avance = 1.0
+cuerpo_entero = true
+
+
+[sub_resource type="Resource" id="e_p"]
+script = ExtResource("2_ataque")
+nombre = "Gran filo"
+animacion = &"Hacha_ErrantePesado"
+frame_cancelar = 33.0
+frame_golpe = 24.0
+frame_fin = 46.0
+frames_activos = 4.0
+dano = 38.0
+empuje = 8.0
+hitstop = 0.14
+alcance = 2.0
+radio = 1.4
+angulo_arco = 90.0
+tajo_dano = 26.0
+tajo_ancho = 3.2
+tajo_alcance = 16.0
+tajo_rapidez = 24.0
+tajo_giros = PackedFloat32Array(90)
+avance = 5.0
+estamina = 34.0
+frame_avance = 15.0
+cuerpo_entero = true
+
+
 [sub_resource type="Resource" id="mj1"]
 script = ExtResource("5_mejora")
 nivel = 10
@@ -449,10 +600,10 @@ ataque = SubResource("m_remate")
 [sub_resource type="Resource" id="mj5"]
 script = ExtResource("5_mejora")
 nivel = 40
-nombre = "Tajo largo"
-descripcion = "Más alcance que el hachazo cargado, con algo menos de daño."
+nombre = "Filo doble"
+descripcion = "Dos golpes a dos manos y cada uno suelta un tajo que cruza el campo: el primero cae cruzado, el segundo vuelve subiendo."
 ranura = "pesado"
-ataque = SubResource("m_pesado")
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("m_pesado"), SubResource("m_pesado2")])
 
 [sub_resource type="Resource" id="mj6"]
 script = ExtResource("5_mejora")
@@ -463,9 +614,18 @@ ranura = "estilo"
 combo_ligero = Array[ExtResource("2_ataque")]([SubResource("d_1"), SubResource("d_2")])
 combo_pesado = Array[ExtResource("2_ataque")]([SubResource("d_p")])
 
+[sub_resource type="Resource" id="mj7"]
+script = ExtResource("5_mejora")
+nivel = 75
+nombre = "Filo errante"
+descripcion = "Cada golpe suelta un tajo y ninguno se mueve igual: paso largo, revés, de abajo arriba y vuelta entera. De cerca pega menos que el hacha de siempre."
+ranura = "estilo"
+combo_ligero = Array[ExtResource("2_ataque")]([SubResource("e_1"), SubResource("e_2"), SubResource("e_3"), SubResource("e_4")])
+combo_pesado = Array[ExtResource("2_ataque")]([SubResource("e_p")])
+
 [sub_resource type="Resource" id="maestria"]
 script = ExtResource("4_maestria")
-desbloqueos = Array[ExtResource("5_mejora")]([SubResource("mj1"), SubResource("mj2"), SubResource("mj3"), SubResource("mj4"), SubResource("mj5"), SubResource("mj6")])
+desbloqueos = Array[ExtResource("5_mejora")]([SubResource("mj1"), SubResource("mj2"), SubResource("mj3"), SubResource("mj4"), SubResource("mj5"), SubResource("mj6"), SubResource("mj7")])
 
 [sub_resource type="Resource" id="sigilo"]
 script = ExtResource("2_ataque")

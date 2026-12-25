@@ -30,7 +30,6 @@ const LISTA := {
 	"ver_minimapa": ["Minimapa", true, "interfaz"],
 	"ver_dificultad": ["Dificultad por tier", true, "interfaz"],
 	"ver_sigilo": ["Ojo de sigilo al agacharte", true, "interfaz"],
-	"ver_ayuda": ["Teclas abajo de la pantalla", true, "interfaz"],
 }
 
 static var _valores := {}

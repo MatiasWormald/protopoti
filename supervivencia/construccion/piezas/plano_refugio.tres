@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DatosPieza" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/construccion/datos_pieza.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Refugio"
+tipo = "plano"
+categoria = "planos"
+descripcion = "Una casa pequeña de 3 x 6 metros, entera y de una vez."
+coste = Dictionary[String, int]({})
+orden = 0
+celdas = Vector2i(1, 2)

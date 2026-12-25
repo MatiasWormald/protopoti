@@ -67,6 +67,24 @@ func _ready() -> void:
 
 ## Lo que la pestaña Partida tiene de más durante el juego.
 func _ajustes_partida(col: VBoxContainer) -> void:
+	var clima := get_tree().get_first_node_in_group("clima") as BiomeHazardController
+	if clima:
+		col.add_child(EstiloMenu.etiqueta("Clima", 17, EstiloMenu.ORO))
+		var lista := OptionButton.new()
+		lista.name = "Clima"
+		lista.custom_minimum_size = Vector2(0, 38)
+		lista.add_theme_font_size_override("font_size", 17)
+		var claves := BiomeHazardController.FORCED_CHOICES.keys()
+		for k: StringName in claves:
+			lista.add_item(BiomeHazardController.FORCED_CHOICES[k][0])
+		lista.select(claves.find(clima.forced_weather()))
+		lista.disabled = Red.invitado()
+		lista.item_selected.connect(func(i: int) -> void: Red.poner_clima(String(claves[i])))
+		col.add_child(lista)
+		var nota := EstiloMenu.etiqueta("Lo decide quien abrió la partida." if Red.invitado() else "Vale para toda la partida y se guarda con ella. Tarda unos segundos en cambiar.", 14, Color(1, 1, 1, 0.65))
+		nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nota.custom_minimum_size = Vector2(480, 0)
+		col.add_child(nota)
 	col.add_child(EstiloMenu.boton("Armas al máximo", func() -> void:
 		cerrar()
 		gestor.desbloquear_armas(), 0))

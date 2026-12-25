@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DatosPieza" format=3]
+
+[ext_resource type="Script" path="res://supervivencia/construccion/datos_pieza.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nombre = "Valla"
+tipo = "valla"
+categoria = "estructura"
+descripcion = "Encaja en un suelo o en otra valla, y también suelta en el campo."
+coste = Dictionary[String, int]({"madera": 1})
+orden = 8

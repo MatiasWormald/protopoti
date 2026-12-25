@@ -6,6 +6,7 @@
 script = ExtResource("1")
 nombre = "Escalera"
 tipo = "escalera"
+categoria = "estructura"
+descripcion = "Sube media planta: dos seguidas llegan al piso de arriba."
 coste = Dictionary[String, int]({"madera": 3})
-orden = 5
-necesita_banco = true
+orden = 6

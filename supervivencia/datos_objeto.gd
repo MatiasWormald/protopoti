@@ -11,6 +11,8 @@ extends Resource
 @export var pila: int = 50
 ## Herramientas como el martillo: solo se puede tener uno (su receta se oculta al tenerlo).
 @export var unico: bool = false
+## Se coloca en el mundo al usarlo: el `tipo` de la pieza de construcción que pone (vacío = no se coloca).
+@export var coloca: String = ""
 
 @export_group("Comida")
 ## Si es comida se puede comer desde el inventario (tecla I).

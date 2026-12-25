@@ -216,6 +216,8 @@ static func arbusto(con_bayas: bool, semilla: int = 0) -> ArrayMesh:
 # ---------------------------------------------------------
 
 static func objeto(tipo: String) -> ArrayMesh:
+	if tipo == "banco_portatil":
+		return banco()
 	var st := _nuevo()
 	match tipo:
 		"madera":

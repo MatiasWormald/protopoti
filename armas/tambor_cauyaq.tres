@@ -219,7 +219,7 @@ angulo_arco = 360.0
 onda = 3.2
 color_onda = Color(0.45, 0.8, 1, 0.7)
 onda_por_el_suelo = true
-levita = true
+cae_despacio = true
 hitstop = 0.09
 cuerpo_entero = true
 
@@ -451,7 +451,7 @@ ataque = SubResource("a9")
 script = ExtResource("5_mejora")
 nivel = 20
 nombre = "Trueno"
-descripcion = "Un toque desde el aire que cae sobre todos los que estén debajo."
+descripcion = "Un toque mientras caes, que alcanza a todos los que estén debajo."
 ranura = "aereo"
 ataque = SubResource("a10")
 
