@@ -29,7 +29,7 @@ const LISTA := {
 	"ver_enemigos": ["Vida y daño de los enemigos", true, "interfaz"],
 	"ver_minimapa": ["Minimapa", true, "interfaz"],
 	"ver_dificultad": ["Dificultad por tier", true, "interfaz"],
-	"ver_sigilo": ["Indicador de sigilo", true, "interfaz"],
+	"ver_sigilo": ["Ojo de sigilo al agacharte", true, "interfaz"],
 	"ver_ayuda": ["Teclas abajo de la pantalla", true, "interfaz"],
 }
 

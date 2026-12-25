@@ -165,8 +165,6 @@ var _golpeado := false
 ## Cuánto cree que hay alguien (0-1): desde DUDA mira hacia allí, en 1 te descubre. Se llena al verte u oírte.
 var sospecha := 0.0
 const DUDA := 0.3
-## Metros a los que alcanza su aviso a los compañeros.
-const AVISAR := 9.0
 const COLOR_DUDA := Color(1.0, 0.85, 0.2)
 const COLOR_VISTO := Color(1.0, 0.35, 0.25)
 ## En una marioneta: número del jugador que tiene en la cabeza.
@@ -454,7 +452,7 @@ func _distancia_jugador() -> float:
 func _patrullar() -> Vector3:
 
 	if puede_ver:
-		_descubrir()
+		_cambiar_estado(Estado.ALERTA)
 		return Vector3.ZERO
 	if sospecha >= DUDA:
 		_cambiar_estado(Estado.SOSPECHA)
@@ -479,7 +477,7 @@ func _patrullar() -> Vector3:
 func _sospechar(delta: float) -> Vector3:
 
 	if puede_ver:
-		_descubrir()
+		_cambiar_estado(Estado.ALERTA)
 		return Vector3.ZERO
 	if sospecha <= 0.02 and tiempo_estado > 1.5:
 		destino_patrulla = posicion_inicial
@@ -502,17 +500,6 @@ func _sospechar(delta: float) -> Vector3:
 ## Los animales no se acercan a mirar (ver Animal).
 func _va_a_mirar() -> bool:
 	return true
-
-
-## Te ha visto. Avisa a los compañeros que tenga cerca.
-func _descubrir() -> void:
-	_cambiar_estado(Estado.ALERTA)
-	for nodo in get_tree().get_nodes_in_group("enemigos"):
-		var otro := nodo as Enemigo
-		if otro and otro != self and not otro.marioneta and otro.estado in [Estado.PATRULLA, Estado.SOSPECHA] \
-		and not otro.is_in_group("animales") and otro.global_position.distance_to(global_position) < AVISAR:
-			otro.sospecha = maxf(otro.sospecha, 0.6)
-			otro.ultima_pos_conocida = ultima_pos_conocida
 
 
 func _alerta(delta: float) -> void:
@@ -601,7 +588,7 @@ func _del_jugador(que: StringName, si_no: Variant) -> Variant:
 
 
 ## De lo barato a lo caro: distancia, cono de visión y por último un raycast.
-## En combate, verte es verte. Si aún no sabe que estás, verte u oírte va llenando `sospecha`.
+## De pie, verte es verte. Agachado se va llenando `sospecha`; oírte cerca solo le hace ir a mirar.
 func _percibir() -> void:
 
 	puede_ver = false
@@ -628,6 +615,11 @@ func _percibir() -> void:
 
 	var dt := intervalo_percepcion
 	if _ve(hacia, agachado):
+		if not agachado:
+			sospecha = 1.0
+			puede_ver = true
+			ultima_pos_conocida = jugador.global_position
+			return
 		var cerca := 1.0 - clampf(hacia.length() / rango_vision, 0.0, 1.0)
 		var vista: float = _del_jugador(&"visibilidad", 1.0)
 		sospecha += (1.1 + 5.0 * cerca * cerca) * lerpf(0.25, 1.0, vista) * (1.8 if te_busca else 1.0) * dt
@@ -637,10 +629,10 @@ func _percibir() -> void:
 			puede_ver = true
 	elif _oye(hacia.length()):
 		# De oídas no llega a descubrirte, pero va a mirar.
-		sospecha = maxf(sospecha, minf(sospecha + 1.6 * dt, 0.85))
+		sospecha = maxf(sospecha, minf(sospecha + 1.6 * dt, 0.6))
 		ultima_pos_conocida = jugador.global_position
 	else:
-		sospecha = maxf(sospecha - 0.22 * dt, 0.0)
+		sospecha = maxf(sospecha - 0.4 * dt, 0.0)
 
 
 func _ve(hacia: Vector3, agachado: bool) -> bool:

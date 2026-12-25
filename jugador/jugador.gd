@@ -2299,7 +2299,8 @@ func _al_agacharse(si: bool) -> void:
 
 ## Agachado: hay cosas que te ponen de pie.
 func _atender_agachado(moviendo: bool) -> void:
-	if muerto or aturdido > 0.0 or not is_on_floor():
+	# Un bache no cuenta como caer: solo si llevas un rato en el aire.
+	if muerto or aturdido > 0.0 or tiempo_coyote < -0.25:
 		sigilo.levantarse(true)
 	elif moviendo and Input.is_action_pressed("run") and estamina > 0.0 and not esquivando and not atacando:
 		sigilo.levantarse()

@@ -1,25 +1,26 @@
 class_name Sigilo
 extends Node
-## Agacharse y que no te descubran. Lo crea jugador.gd.
+## Agacharse para que no te vean y pegar por sorpresa. Es algo secundario, como en Valheim: de pie todo va como
+## siempre y no sale nada en pantalla. Lo crea jugador.gd.
 ##
-##   Vista  -> `visibilidad` (1 = de pie a plena luz). Agachado, de noche o junto a un arbusto te ven
-##             desde menos lejos y tardan más en darse cuenta.
-##   Oído   -> `ruido`: metros a los que se te oye ahora mismo. Correr y pelear suenan; ir agachado, casi nada.
-##   Sorpresa -> el primer golpe a quien no sabe que estás ahí hace mucho más daño.
+##   Vista  -> agachado, `visibilidad` baja (más aún de noche o junto a un arbusto): te ven desde menos lejos y
+##             tardan en darse cuenta. De pie te ven en el acto.
+##   Oído   -> `ruido`: metros a los que se te oye. Solo importa cerca; agachado, casi nada.
+##   Sorpresa -> el primer golpe a quien no sabe que estás ahí hace más daño.
 ##
-## Los enemigos lo miran en Enemigo._percibir() y van llenando su `sospecha`. El indicador es ui/indicador_sigilo.gd.
+## Los enemigos lo miran en Enemigo._percibir(). El ojo bajo la mira es ui/indicador_sigilo.gd.
 
 signal cambio(agachado: bool)
 
 ## Metros a los que se oyen los pasos.
-const RUIDO_AGACHADO := 1.0
-const RUIDO_ANDAR := 4.0
-const RUIDO_CORRER := 10.0
-const RUIDO_GOLPE := 7.0
-const RUIDO_ONDA := 13.0
-const RUIDO_SIGILO := 2.0
-const RUIDO_ESQUIVA := 5.0
-const RUIDO_CAER := 7.0
+const RUIDO_AGACHADO := 0.6
+const RUIDO_ANDAR := 2.5
+const RUIDO_CORRER := 5.0
+const RUIDO_GOLPE := 4.5
+const RUIDO_ONDA := 6.0
+const RUIDO_SIGILO := 1.0
+const RUIDO_ESQUIVA := 3.0
+const RUIDO_CAER := 4.0
 ## Cuánto se te ve de pie, agachado y agachado junto a un arbusto.
 const VISTO_AGACHADO := 0.5
 const VISTO_ESCONDIDO := 0.18
@@ -38,11 +39,9 @@ var agachado := false
 var ruido := 0.0
 var visibilidad := 1.0
 var escondido := false
-## La sospecha más alta de los que te están notando (0-1) y si alguno ya va a por ti.
+## Agachado: la sospecha más alta de los que te están notando (0-1) y si alguno ya va a por ti.
 var alarma := 0.0
 var visto := false
-## Quién te nota: [enemigo, sospecha].
-var miradas: Array[Array] = []
 
 var _pulso := 0.0
 var _t_pulso := 0.0
@@ -73,7 +72,7 @@ func alternar() -> void:
 
 
 func agacharse() -> void:
-	if agachado or jugador.muerto or jugador.aturdido > 0.0 or not jugador.is_on_floor() or jugador.atacando:
+	if agachado or jugador.muerto or jugador.aturdido > 0.0 or jugador.tiempo_coyote <= 0.0 or jugador.atacando:
 		return
 	agachado = true
 	_medir()
@@ -150,22 +149,20 @@ func _mirar_alrededor(rapidez: float) -> void:
 	if _noche and _noche.has_method("es_de_noche") and _noche.call("es_de_noche"):
 		visibilidad *= DE_NOCHE
 
-	miradas.clear()
 	alarma = 0.0
 	visto = false
+	if not agachado:
+		return
 	for nodo in get_tree().get_nodes_in_group("enemigos"):
 		var e := nodo as Enemigo
 		if e == null or e.muerto or not e.te_nota():
 			continue
-		var animal := e.is_in_group("animales")
 		var combate := e._en_combate() or e.estado == Enemigo.Estado.ALERTA
-		if combate and animal:
-			continue
+		if e.is_in_group("animales") and combate:
+			continue  # el que huye no delata a nadie
 		if combate and e.estado != Enemigo.Estado.BUSCAR:
 			visto = true
-		miradas.append([e, 1.0 if combate else e.sospecha])
-		if not animal:
-			alarma = maxf(alarma, 1.0 if visto else (0.75 if combate else e.sospecha))
+		alarma = maxf(alarma, 1.0 if visto else (0.75 if combate else e.sospecha))
 
 
 func _junto_a_un_arbusto() -> bool:

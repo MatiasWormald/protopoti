@@ -272,19 +272,19 @@ primeros golpes frenan un poco la caída. Para que un ataque lance al suelo, dal
 Con **C** te agachas: vas a la mitad de velocidad, casi no haces ruido y te ven desde menos lejos. Correr, saltar, bloquear
 o el golpe pesado te ponen de pie; el dash, no.
 
-- **Te ven:** los enemigos tienen un cono delante. Verte no es inmediato: llenan su *sospecha*, más deprisa cuanto más cerca y
-  menos si vas agachado, si es de noche o si estás **junto a un arbusto**. Un muro bajo o una roca te tapan si te agachas.
-- **Te oyen:** correr a 10 m, andar a 4 m, agachado a 1 m. Pelear se oye a 7 m y las ondas, a 13.
-- **Qué hacen:** con un poco de sospecha sale **?**, se giran y van a mirar. Si se llena, **!**, avisan a los compañeros de cerca y
-  van a por ti. Si te pierden, buscan donde te vieron por última vez.
+Es algo secundario, como en Valheim: de pie todo va como siempre y no sale nada en pantalla.
+
+- **Te ven:** los enemigos tienen un cono delante. De pie te descubren en el acto. Agachado tienen que estar más cerca y tardan
+  (*sospecha*); aún más de noche o si estás **junto a un arbusto**. Un muro bajo o una roca te tapan.
+- **Te oyen** solo de cerca: correr a 5 m, andar a 2,5 m, agachado a medio metro. Entonces sale **?** y van a mirar.
 - **Por sorpresa:** el primer golpe a quien no sabe que estás hace x1,5 de pie. Agachado, el crítico del arma x1,25 (el cuchillo,
   más de x4); a los jefes, x1,5 como mucho. Agachado, el clic izquierdo es un **golpe silencioso** propio de cada arma.
-- **Los animales** levantan la cabeza y no huyen hasta descubrirte: así se cazan mejor.
-- **El indicador** (arriba, en el centro) es un ojo que se abre con la sospecha; las ondas a los lados son tu ruido y los arcos
-  alrededor de la mira apuntan a quien te nota. Se quita en Ajustes → Pantalla.
+- **Los animales** tampoco te ven venir: así se cazan mejor.
+- **El ojo** bajo la mira sale solo agachado: cerrado, nadie te nota; amarillo, sospechan; rojo, te han visto. Se quita en
+  Ajustes → Pantalla.
 
 Los números están en `jugador/sigilo.gd` (ruido, visibilidad, daño) y en `_percibir()` de `enemigos/enemigo.gd` (lo que tardan en verte).
-El indicador es `ui/indicador_sigilo.gd`. Para dar a un arma otro golpe silencioso, cambia `ataque_sigilo` en su `.tres`.
+El ojo es `ui/indicador_sigilo.gd`. Para dar a un arma otro golpe silencioso, cambia `ataque_sigilo` en su `.tres`.
 
 ### Ajustes
 
