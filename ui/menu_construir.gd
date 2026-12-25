@@ -149,6 +149,7 @@ func _celda(d: DatosPieza, i: int) -> Control:
 
 func _crear_ventana() -> void:
 	_ventana = Control.new()
+	_ventana.add_to_group("ventanas")
 	_ventana.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ventana.visible = false
 	add_child(_ventana)

@@ -12,6 +12,7 @@ var _ajustes: PanelAjustes
 
 
 func _ready() -> void:
+	add_to_group("ventanas")
 	layer = 30
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("menu_pausa")

@@ -49,6 +49,7 @@ func _ready() -> void:
 	_mini.draw.connect(_pintar_mini)
 	isla.jugador.get("hud").poner_minimapa(_mini)
 	_crear_grande()
+	_panel.add_to_group("ventanas")
 
 
 func _exit_tree() -> void:

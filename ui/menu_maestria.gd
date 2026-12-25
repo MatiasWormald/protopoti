@@ -53,6 +53,7 @@ var _prueba: Button
 
 
 func _ready() -> void:
+	add_to_group("ventanas")
 	layer = 11
 	visible = false
 
@@ -99,6 +100,8 @@ func _construir() -> void:
 	add_child(oscuro)
 	var marco := MarginContainer.new()
 	marco.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Ningún clic pasa al juego de detrás.
+	marco.mouse_filter = Control.MOUSE_FILTER_STOP
 	for lado in ["left", "right", "top", "bottom"]:
 		marco.add_theme_constant_override("margin_" + lado, MARGEN)
 	add_child(marco)

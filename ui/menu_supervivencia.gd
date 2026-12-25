@@ -42,6 +42,7 @@ var _t_revisar := 0.0
 
 
 func _ready() -> void:
+	add_to_group("ventanas")
 	layer = 10
 	visible = false
 	_construir()

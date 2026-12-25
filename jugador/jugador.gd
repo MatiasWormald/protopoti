@@ -651,7 +651,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# MOUSE
 	# -----------------------------------------------------
 
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.pressed and not hay_ventana():
 
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_objetivo = clampf(zoom_objetivo - zoom_paso, zoom_min, zoom_max)
@@ -659,13 +659,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoom_objetivo = clampf(zoom_objetivo + zoom_paso, zoom_min, zoom_max)
 
-		elif not menu.visible:
+		else:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 	# -----------------------------------------------------
 	# ESCAPE
 	# -----------------------------------------------------
 
+
+
+## ¿Hay alguna ventana abierta (mochila, Maestrías, mapa, pausa...)? Entonces el ratón es suyo. Cada una se
+## apunta en el grupo "ventanas".
+func hay_ventana() -> bool:
+	for v in get_tree().get_nodes_in_group("ventanas"):
+		if (v as CanvasLayer).visible if v is CanvasLayer else (v as CanvasItem).is_visible_in_tree():
+			return true
+	return false
 
 
 ## Los enemigos y animales no empujan la cámara al pasar por delante de ella.
