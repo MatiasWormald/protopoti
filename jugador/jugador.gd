@@ -364,6 +364,7 @@ func _ready() -> void:
 	brazo_camara.add_excluded_object(get_rid())
 	for otro in get_tree().get_nodes_in_group("enemigos"):
 		ignorar_en_camara(otro)
+	floor_snap_length = PEGADO_AL_SUELO
 	brazo_camara.spring_length = zoom_objetivo
 	brazo_camara.position = Vector3(camara_hombro, 0.0, 0.0)
 	pivote_camara.position = Vector3(0.0, camara_altura, 0.0)
@@ -939,29 +940,64 @@ func _physics_process(delta: float) -> void:
 	_actualizar_animacion(moviendo, corriendo_ahora, delta)
 	_actualizar_cuerpo()
 
-	_subir_escalon(delta)
-	move_and_slide()
+	_moverse(delta)
 
 
 ## Altura de los escalones que se suben andando: el borde de un suelo, una piedra baja...
 ## Se prueba de menos a más: bajo el dintel de una puerta no cabe levantarse mucho.
 const ESCALONES: PackedFloat32Array = [0.24, 0.42, 0.62]
-## Lo que falta para que el cuerpo alcance a la cápsula tras subir uno: así no da un brinco.
+## Lo que el suelo te sujeta al bajar cuestas y escalones, en metros. Más allá, caes.
+const PEGADO_AL_SUELO := 0.45
+## Cuesta abajo los pies siguen agarrados hasta esta inclinación. Para subir manda floor_max_angle (45 grados).
+const AGARRE_BAJANDO := 60.0
+## Lo que le falta al cuerpo para alcanzar a la cápsula tras un escalón (positivo = al subir): así no da un brinco.
 var _hundido := 0.0
 
 
-func _subir_escalon(delta: float) -> void:
-	if _hundido > 0.0:
-		_hundido = lerpf(_hundido, 0.0, 1.0 - exp(-14.0 * delta))
-		if _hundido < 0.005:
+func _moverse(delta: float) -> void:
+	if _hundido != 0.0:
+		_hundido = lerpf(_hundido, 0.0, 1.0 - exp(-13.0 * delta))
+		if absf(_hundido) < 0.004:
 			_hundido = 0.0
 		modelo.position.y = -0.0075 - _hundido
+	var pisaba := is_on_floor()
+	if pisaba:
+		_subir_escalon(delta)
+	var antes := global_position
+	move_and_slide()
+	# Un tramo demasiado empinado para subirlo también se baja corriendo, en vez de salir volando.
+	if pisaba and not is_on_floor() and velocity.y <= 0.0 and global_position.y <= antes.y + 0.01:
+		var subiendo := floor_max_angle
+		floor_max_angle = deg_to_rad(AGARRE_BAJANDO)
+		apply_floor_snap()
+		floor_max_angle = subiendo
+	# Al bajar un escalón la cápsula baja de golpe: el cuerpo y la cámara la siguen poco a poco.
+	if pisaba and is_on_floor():
+		var baja := antes.y - global_position.y
+		var avanza := Vector2(global_position.x - antes.x, global_position.z - antes.z).length()
+		if baja > avanza * 1.8 + 0.08:
+			_acompasar(-baja)
+
+
+func _acompasar(cuanto: float) -> void:
+	_hundido = clampf(_hundido + cuanto, -0.7, 0.7)
+	modelo.position.y = -0.0075 - _hundido
+	pivote_camara.position.y -= cuanto
+
+
+func _subir_escalon(delta: float) -> void:
 	var plana := Vector3(velocity.x, 0.0, velocity.z)
-	if not is_on_floor() or plana.length() < 0.6 or velocity.y > 0.1:
+	if plana.length() < 0.6 or velocity.y > 0.1:
 		return
 	var hacia := plana.normalized()
-	if not test_move(global_transform, hacia * (plana.length() * delta + 0.06)):
+	var choque := KinematicCollision3D.new()
+	if not test_move(global_transform, hacia * (plana.length() * delta + 0.06), choque):
 		return
+	# Una cuesta por la que se puede andar no es un escalón: de eso ya se encarga move_and_slide.
+	var limite := cos(floor_max_angle) - 0.02
+	for i in choque.get_collision_count():
+		if choque.get_normal(i).y > limite:
+			return
 	for alto in ESCALONES:
 		var arriba := global_transform.translated(Vector3.UP * alto)
 		if test_move(global_transform, Vector3.UP * alto):
@@ -969,16 +1005,23 @@ func _subir_escalon(delta: float) -> void:
 		if test_move(arriba, hacia * 0.36):
 			continue
 		var suelo := KinematicCollision3D.new()
-		if not test_move(arriba.translated(hacia * 0.36), Vector3.DOWN * alto, suelo) or suelo.get_normal().y < 0.75:
+		if not test_move(arriba.translated(hacia * 0.36), Vector3.DOWN * alto, suelo) or suelo.get_normal().y < 0.8:
 			return
 		var sube := alto - suelo.get_travel().length()
 		if sube < 0.04:
 			return
 		global_position += Vector3.UP * (sube + 0.01) + hacia * 0.05
-		_hundido += sube
-		modelo.position.y = -0.0075 - _hundido
-		pivote_camara.position.y -= sube
+		_acompasar(sube)
 		return
+
+
+## Con los pies fuera del suelo de verdad: un bache o rozar una pared empinada no cuentan como caer.
+func _en_el_aire() -> bool:
+	if is_on_floor():
+		return false
+	if en_aire or velocity.y > 0.5:
+		return true
+	return tiempo_coyote < TIEMPO_COYOTE - 0.05 and not test_move(global_transform, Vector3.DOWN * 0.4)
 
 
 # =========================================================
@@ -2294,7 +2337,7 @@ func _actualizar_animacion(moviendo: bool, corriendo: bool, delta: float) -> voi
 	# SALTO
 	# -----------------------------------------------------
 
-	if not is_on_floor():
+	if _en_el_aire():
 
 		tiempo_quieto = 0.0
 		afk_reproduciendo = false
